@@ -17,6 +17,10 @@ CREATE TABLE IF NOT EXISTS pms.journal_entries (
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS journal_entries_employee_id_idx ON pms.journal_entries (employee_id);
+CREATE INDEX IF NOT EXISTS journal_entries_author_id_idx ON pms.journal_entries (author_id);
+CREATE INDEX IF NOT EXISTS journal_entries_cycle_id_idx ON pms.journal_entries (cycle_id);
+
 -- Stores notices to explain, their deadlines, and workflow state.
 CREATE TABLE IF NOT EXISTS pms.nte_notices (
     notice_id               uuid PRIMARY KEY,
@@ -41,6 +45,8 @@ CREATE TABLE IF NOT EXISTS pms.nte_notices (
     updated_at              timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE INDEX IF NOT EXISTS nte_notices_employee_id_idx ON pms.nte_notices (employee_id);
+
 -- Records when an employee opens a notice.
 CREATE TABLE IF NOT EXISTS pms.nte_read_receipts (
     receipt_id   uuid PRIMARY KEY,
@@ -49,3 +55,6 @@ CREATE TABLE IF NOT EXISTS pms.nte_read_receipts (
     opened_at    timestamptz NOT NULL,
     UNIQUE (notice_id, employee_id)
 );
+
+-- notice_id leads the UNIQUE key above, which serves as its index.
+CREATE INDEX IF NOT EXISTS nte_read_receipts_employee_id_idx ON pms.nte_read_receipts (employee_id);
