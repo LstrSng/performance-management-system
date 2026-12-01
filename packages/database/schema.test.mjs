@@ -463,3 +463,31 @@ test("a cycle says whether a later reviewer reads earlier answers, and an old cy
   const table = /CREATE TABLE IF NOT EXISTS pms\.cycle_result_visibility \(([\s\S]*?)\n\);/.exec(schema)?.[1] ?? "";
   assert.match(table, /earlier_answers_visible\s+boolean NOT NULL DEFAULT false/, "the schema file");
 });
+
+test("every foreign key of the 202 Files tables leads an index, in the schema file and in its migration", () => {
+  const script = readFileSync(new URL("./migrations/2026-12-01-202-files-indexes.sql", import.meta.url), "utf8");
+  const schema = readFileSync(new URL("./schema/202-files.sql", import.meta.url), "utf8");
+  const statements = script.replace(/^\s*--.*$/gm, "");
+  assert.match(statements, /^BEGIN;[\s\S]*^COMMIT;/m);
+  // It only adds indexes: no row changes and no other schema.
+  assert.doesNotMatch(statements, /\b(UPDATE|DROP|TRUNCATE|INSERT|ALTER)\b|DELETE FROM/i);
+  assert.doesNotMatch(statements, /\bpublic\./i);
+  const keys = [
+    ["journal_entries", "employee_id"],
+    ["journal_entries", "author_id"],
+    ["journal_entries", "cycle_id"],
+    ["nte_notices", "employee_id"],
+    ["nte_read_receipts", "employee_id"],
+  ];
+  for (const [where, sql] of [["the migration", statements], ["the schema file", schema]]) {
+    for (const [name, column] of keys) {
+      assert.match(
+        sql,
+        new RegExp("CREATE INDEX IF NOT EXISTS \\w+\\s+ON pms\\." + name + " \\(" + column + "\\);"),
+        where + " lacks an index on " + name + "." + column,
+      );
+    }
+  }
+  // nte_read_receipts.notice_id leads UNIQUE (notice_id, employee_id) already.
+  assert.match(schema, /UNIQUE \(notice_id, employee_id\)/);
+});

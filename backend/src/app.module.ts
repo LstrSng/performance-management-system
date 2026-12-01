@@ -22,6 +22,7 @@ import { KpiIndicatorMatrixRow } from "./modules/kpi-goals/entities/kpi-indicato
 import { KpiIndicatorMatrixColumn } from "./modules/kpi-goals/entities/kpi-indicator-matrix-column.entity.js";
 import { KpiIndicatorMatrixCell } from "./modules/kpi-goals/entities/kpi-indicator-matrix-cell.entity.js";
 import { ReviewCyclesModule } from "./modules/review-cycles/review-cycles.module.js";
+import { EmployeeFilesModule } from "./modules/202-files/employee-files.module.js";
 import { Cycle } from "./modules/review-cycles/entities/cycle.entity.js";
 import { CycleParticipant } from "./modules/review-cycles/entities/cycle-participant.entity.js";
 import { CycleStage } from "./modules/review-cycles/entities/cycle-stage.entity.js";
@@ -78,6 +79,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     EmployeeModule,
     KpiGoalsModule,
     ReviewCyclesModule,
+    EmployeeFilesModule,
 
     ObserveModule.forRoot({ appKey: "YOUR_APP_KEY", appSecret: "YOUR_APP_SECRET", serviceId: "pms" }),
   ],

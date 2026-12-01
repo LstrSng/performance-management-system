@@ -177,12 +177,20 @@ export type SubmitBehavioralAssessmentRequestDto = z.infer<
   typeof submitBehavioralAssessmentRequestSchema
 >;
 
+/** Limits at the API boundary only: the columns are plain `text`. */
+const JOURNAL_TYPE_MAX = 100;
+const JOURNAL_TITLE_MAX = 200;
+const JOURNAL_DESCRIPTION_MAX = 20_000;
+
+/** A new journal entry (PRD 11.5: every field but the cycle is required). An entry is never edited. */
 export const createJournalEntryRequestSchema = z.object({
   employeeId: idSchema,
   entryDate: dateOnlySchema,
-  entryType: requiredTextSchema,
-  title: requiredTextSchema,
-  description: requiredTextSchema,
+  entryType: requiredTextSchema.max(JOURNAL_TYPE_MAX).pipe(storableTextSchema),
+  title: requiredTextSchema.max(JOURNAL_TITLE_MAX).pipe(storableTextSchema),
+  description: requiredTextSchema
+    .max(JOURNAL_DESCRIPTION_MAX)
+    .pipe(storableTextSchema),
   cycleId: idSchema.nullable().default(null),
 });
 export type CreateJournalEntryRequestDto = z.infer<
