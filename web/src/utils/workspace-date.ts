@@ -34,3 +34,10 @@ export function formatWorkspaceDateTimeWithMilliseconds(value: string | null): s
 export function formatWorkspaceDateTimeWithTimezone(value: string | null): string {
   return value ? new Date(value).toLocaleString("en-PH", { timeZone: WORKSPACE_TIME_ZONE, dateStyle: "medium", timeStyle: "medium", timeZoneName: "short" }) : "Not set";
 }
+/** `en-CA` writes a day as YYYY-MM-DD, as a date input and a date column hold it. */
+const WORKSPACE_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: WORKSPACE_TIME_ZONE });
+
+/** The calendar day of an instant in Manila, "YYYY-MM-DD", as the API counts deadlines. */
+export function workspaceDay(instant: Date): string {
+  return WORKSPACE_DAY.format(instant);
+}
