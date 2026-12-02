@@ -39,13 +39,22 @@ const filterWords = () =>
     .queryAllByRole("combobox")
     .map((box) => box.querySelector('[data-slot="select-value"]')?.textContent)
     .filter((text) => !text?.includes("per page"));
-/** Dark and bold, as in Figma: the link shows on hover and focus. */
+/** Dark and bold, as in Figma. The link spreads over its whole row, so the row opens, and it shows no underline. */
 const expectNameLink = (link: HTMLElement) => {
-  expect(link).toHaveClass("font-semibold", "text-foreground", "hover:underline", "focus-visible:underline", "after:h-pms-touch");
-  // The touch height comes from an invisible area, so the link does not make its row taller.
+  expect(link).toHaveClass("font-semibold", "text-foreground", "after:absolute", "after:inset-0");
+  expect(link).not.toHaveClass("hover:underline", "focus-visible:underline", "after:h-pms-touch", "relative");
+  // The row is the area, so the link does not make its row taller.
   expect(link).not.toHaveClass("min-h-pms-touch");
   expect(link.innerHTML).not.toContain("text-primary");
 };
+
+describe("a row of the table", () => {
+  it("is the area that a link in it spreads over", () => {
+    render(<DataTable caption="People" rows={["Ana"]} columns={[{ id: "name", heading: "Name", renderCell: (row: string) => row }]} getRowId={(row) => row} emptyMessage="None" />);
+
+    expect(screen.getAllByRole("row")[1]).toHaveClass("relative");
+  });
+});
 
 describe("the sort icon", () => {
   const column = { id: "due", heading: "Due Date", sortable: true, renderCell: (row: string) => row };

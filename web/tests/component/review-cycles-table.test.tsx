@@ -87,8 +87,8 @@ describe("ReviewCyclesTable", () => {
     expect(progress.closest("td")).toHaveClass("py-3");
     expect(progress.closest("td")).not.toHaveClass("py-4");
     const link = screen.getByRole("link", { name: "CY2026-Q4" });
-    expect(link).toHaveClass("relative", "after:h-pms-touch", "text-primary");
-    expect(link).not.toHaveClass("min-h-pms-touch");
+    expect(link).toHaveClass("after:absolute", "after:inset-0", "text-primary");
+    expect(link).not.toHaveClass("relative", "hover:underline", "min-h-pms-touch");
   });
 
   it("names every review type in words", () => {

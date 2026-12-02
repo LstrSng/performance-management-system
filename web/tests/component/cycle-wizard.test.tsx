@@ -81,7 +81,9 @@ describe("CycleWizard, steps", () => {
     renderWizard();
 
     expect(screen.getByLabelText("Cycle Name")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     await next(user);
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Select Iging DotTech" })).toBeTruthy();
     await next(user);
     expect(screen.getByRole("combobox", { name: "Default behavioral template" })).toBeTruthy();

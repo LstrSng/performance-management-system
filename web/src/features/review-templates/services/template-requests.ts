@@ -4,8 +4,8 @@ import {
   saveGoalTemplateRequestSchema,
 } from "@pms/shared-types";
 
-import type { BehavioralTemplate } from "@/features/review-templates/components/behavioral-template-editor";
-import type { KpiGoalTemplate } from "@/features/review-templates/components/kpi-goal-template-editor";
+import type { BehavioralTemplate } from "@/features/review-templates/services/behavioral-template-state";
+import type { KpiGoalTemplate } from "@/features/review-templates/services/kpi-goal-template-model";
 import { toMatrixInput } from "@/features/review-templates/services/indicator-matrix";
 
 /**

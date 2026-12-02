@@ -1,7 +1,7 @@
 "use client";
 
-import { REVIEW_TEXT_MAX_LENGTH, type ReviewSectionDto, type SubmitBehavioralAssessmentRequestDto } from "@pms/shared-types";
-import { ChevronLeftIcon, MessageSquareTextIcon, TargetIcon } from "lucide-react";
+import type { ReviewSectionDto, SubmitBehavioralAssessmentRequestDto } from "@pms/shared-types";
+import { ChevronLeftIcon, TargetIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
@@ -9,66 +9,23 @@ import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
 import { LeaveGuardProvider } from "@/components/molecules/guarded-link";
 import { SectionCard } from "@/components/molecules/section-card";
 import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { ReviewCompletion } from "@/features/evaluations/components/review-completion";
-import { ANSWER_BOX_CLASS } from "@/features/evaluations/components/review-question-field";
 import { ReviewSections } from "@/features/evaluations/components/review-sections";
+import { WrittenFeedback } from "@/features/evaluations/components/written-feedback";
 import { toSubmitBehavioralAssessmentRequest } from "@/features/evaluations/services/assessment-request";
+import { REQUIRED_MESSAGE, differs, missingRequired, requiredOf, type Values } from "@/features/evaluations/services/scoring-form-rules";
 import { useProblemFocus } from "@/hooks/use-problem-focus";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 import type { FormActionResult } from "@/types/form-action";
 import { withoutProblems } from "@/utils/form-problems";
 
 type Send = (body: SubmitBehavioralAssessmentRequestDto) => Promise<FormActionResult>;
-type Values = Readonly<Record<string, string>>;
 
 /** A pending action stays focusable: the `disabled` attribute would drop the focus to the page body. */
 const ACTION_CLASS = "min-h-pms-touch rounded-pms-control data-disabled:opacity-50";
 const NO_PROBLEMS: FormActionResult = { message: null, fieldErrors: {} };
-const REQUIRED_MESSAGE = "Answer every required question before you submit.";
-
-const requiredOf = (sections: readonly ReviewSectionDto[]) =>
-  sections.flatMap((section) => section.questions).filter((question) => question.isRequired);
-
-/** The required questions with no value, each with its problem. */
-function missingRequired(sections: readonly ReviewSectionDto[], values: Values): Record<string, string> {
-  const missing = requiredOf(sections).filter((question) => !values[question.questionId]?.trim());
-  return Object.fromEntries(missing.map((question) => [question.questionId, "Answer this question."]));
-}
-
-/** True when a value differs from the saved one. Spaces around a text are not a change: the API trims them. */
-function differs(sections: readonly ReviewSectionDto[], values: Values, saved: Values): boolean {
-  return sections
-    .flatMap((section) => section.questions)
-    .some(({ questionId }) => (values[questionId]?.trim() ?? "") !== (saved[questionId]?.trim() ?? ""));
-}
-
-/** The free text of the review (the sample calls it Written Feedback). A reader sees it only when there is one. */
-function WrittenFeedback({ isEditable, value, onChange }: { isEditable: boolean; value: string; onChange: (value: string) => void }) {
-  if (!isEditable && !value) return null;
-  return (
-    <SectionCard title="Written Feedback" icon={MessageSquareTextIcon} description={isEditable ? "Optional" : undefined}>
-      {isEditable ? (
-        <div className="grid min-w-0">
-          <label htmlFor="written-feedback" className="sr-only">
-            Written Feedback (optional)
-          </label>
-          <Textarea
-            id="written-feedback"
-            maxLength={REVIEW_TEXT_MAX_LENGTH}
-            className="min-h-24 rounded-pms-control bg-muted"
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-          />
-        </div>
-      ) : (
-        <p className={ANSWER_BOX_CLASS}>{value}</p>
-      )}
-    </SectionCard>
-  );
-}
 
 export interface EvaluatorScoringFormProps {
   sections: readonly ReviewSectionDto[];

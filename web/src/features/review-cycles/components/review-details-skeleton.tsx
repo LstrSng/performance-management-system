@@ -3,7 +3,7 @@ import { CalendarCheckIcon, ChartColumnIncreasingIcon, TargetIcon } from "lucide
 import { PageHeader } from "@/components/molecules/page-header";
 import { SectionCard } from "@/components/molecules/section-card";
 import { SkeletonRegion } from "@/components/molecules/skeleton-region";
-import { DataTableSkeleton } from "@/components/organisms/data-table";
+import { DataTableSkeleton } from "@/components/organisms/data-table-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** The columns of the goals table. A test keeps them equal to the real ones. */

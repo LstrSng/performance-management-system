@@ -1,8 +1,33 @@
 import type {
-  Question,
-  Section,
-} from "@/features/review-templates/components/behavioral-template-editor";
-import type { BehavioralTemplate } from "@/features/review-templates/components/behavioral-template-editor";
+  BehavioralQuestionType,
+  BehavioralReviewType,
+  BehavioralTemplateCategory,
+} from "@pms/shared-types";
+
+export interface Question {
+  id: string;
+  title: string;
+  type: BehavioralQuestionType;
+  /** Multiple choice only: one entry per answer option, in order. */
+  choices: string[];
+  required: boolean;
+  /** Read for a rating scale question only. */
+  notObserved: boolean;
+}
+
+export interface Section {
+  id: string;
+  name: string;
+  questions: Question[];
+}
+
+export interface BehavioralTemplate {
+  name: string;
+  description: string;
+  category: BehavioralTemplateCategory;
+  reviewType: BehavioralReviewType;
+  sections: Section[];
+}
 
 /** A new rating question: the legacy builder starts with one. */
 export function newQuestion(): Question {

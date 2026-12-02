@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { StatusBadge } from "@/components/atoms/status-badge";
 import { ListingPagination } from "@/components/molecules/listing-pagination";
 import { ListingTabs } from "@/components/molecules/listing-tabs";
-import { DataTable, DataTableSkeleton } from "@/components/organisms/data-table";
+import { DataTable } from "@/components/organisms/data-table";
+import { DataTableSkeleton } from "@/components/organisms/data-table-skeleton";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 

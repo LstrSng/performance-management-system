@@ -49,6 +49,10 @@ export interface CycleDraft {
 
 export type WizardStep = "details" | "participants" | "templates" | "stages";
 
+export const STEP_ORDER: readonly WizardStep[] = ["details", "participants", "templates", "stages"];
+/** The step after the four: the review of the draft, where it is saved and launched. */
+export const REVIEW_STEP = STEP_ORDER.length + 1;
+
 export type KpiMatch =
   | { kind: "matched"; template: ReviewCycleOptionsDto["kpiTemplates"][number] }
   | { kind: "choose"; templates: ReviewCycleOptionsDto["kpiTemplates"] }

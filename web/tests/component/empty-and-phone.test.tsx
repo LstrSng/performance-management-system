@@ -5,7 +5,8 @@ import type { ReviewListQueryDto } from "@pms/shared-types";
 
 import { ListingToolbar } from "@/components/molecules/listing-toolbar";
 import { PersonCell } from "@/components/molecules/person-cell";
-import { DataTable, DataTableSkeleton } from "@/components/organisms/data-table";
+import { DataTable } from "@/components/organisms/data-table";
+import { DataTableSkeleton } from "@/components/organisms/data-table-skeleton";
 import { FilteredTable } from "@/components/organisms/filtered-table";
 import { ReviewList } from "@/features/review-cycles/components/review-list";
 import { BehavioralTemplateList } from "@/features/review-templates/components/behavioral-template-list";

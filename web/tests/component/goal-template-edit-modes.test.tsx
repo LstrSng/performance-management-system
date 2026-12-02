@@ -1,10 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import {
-  KpiGoalTemplateEditor,
-  type KpiGoalTemplate,
-} from "@/features/review-templates/components/kpi-goal-template-editor";
+import { KpiGoalTemplateEditor } from "@/features/review-templates/components/kpi-goal-template-editor";
+import type { KpiGoalTemplate } from "@/features/review-templates/services/kpi-goal-template-model";
 import { noMatrix } from "@/features/review-templates/services/indicator-matrix";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));

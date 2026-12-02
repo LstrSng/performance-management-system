@@ -101,7 +101,7 @@ export function CycleProgressTab({ participants, onReopen, listKey }: CycleProgr
                   <Button
                     type="button"
                     variant="outline"
-                    className="min-h-pms-touch rounded-pms-control"
+                    className="relative z-10 min-h-pms-touch rounded-pms-control"
                     aria-label={`Reopen the ${EVALUATOR_TYPE_LABELS[row.perspective]} review of ${row.person.name}`}
                     onClick={() => onReopen({ person: row.person, assignmentId: row.assignmentId })}
                   >

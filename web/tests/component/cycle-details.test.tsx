@@ -474,6 +474,12 @@ describe("the reopening", () => {
     expect(buttons()[0]).toHaveAccessibleName("Reopen the Self review of Ana Done");
   });
 
+  it("stays above the link that spreads over its row", () => {
+    renderDetails("progress");
+
+    expect(buttons()[0]).toHaveClass("relative", "z-10");
+  });
+
   it.each(CLOSED)("is not offered for %s cycle", (_what, change) => {
     renderDetails("progress", change, SUBMITTED);
 

@@ -8,7 +8,7 @@ import {
 import { PinnedBody } from "@/components/molecules/pinned-body";
 import { SkeletonRegion } from "@/components/molecules/skeleton-region";
 import { TableCard } from "@/components/molecules/table-card";
-import { DataTableSkeleton } from "@/components/organisms/data-table";
+import { DataTableSkeleton } from "@/components/organisms/data-table-skeleton";
 import { PINNED_STACK_CLASS } from "@/constants/pinned-layout";
 
 /** Shared with `ListingPageSkeleton` so the two never drift apart. */

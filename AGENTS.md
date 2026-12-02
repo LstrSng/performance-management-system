@@ -39,6 +39,17 @@ Apply to every change to production code: a feature, a bug fix, or a refactor. D
 5. Report the red run and the green run in the closing message, each with its command and result.
 6. Load the `test-driven-development` skill when available.
 
+## Split a large file
+
+Apply when a file passes 300 lines or holds more than one domain, and a split is asked for. A split changes no behavior: it never mixes with a feature or a fix. Where this section differs from the `split-file` skill, this section wins.
+
+1. Load the `split-file` skill. It reads its own reference files: module organization and naming conventions.
+2. Map the responsibilities first. Stop when the file is one cohesive domain under 250 lines.
+3. Move the code exactly, with no barrel and no `export *`. Delete the original file when nothing is left in it, or keep it as the shell. Update every consumer import by hand. A type or a constant that a component and a service share lives in `services/` or `constants/`.
+4. Aim for each new file under 250 lines. A shell that stays above it because it is one cohesive component is allowed when the report says why.
+5. Run the full suite green before and after. A split has no red run: write a unit test for each new exported pure function and prove it by mutation (break a rule, see the test fail, restore it). Say in the report that the split ran under a green suite.
+6. Commit one file per commit, apart from any feature change.
+
 ## Security
 
 - Apply `security-best-practices` during every module or feature implementation when the skill is available. Validate external input at the server boundary, enforce authorization where data is accessed or changed, parameterize database queries, and keep secrets out of code, logs, and client responses. Check cookie flags and token handling when the change affects authentication.

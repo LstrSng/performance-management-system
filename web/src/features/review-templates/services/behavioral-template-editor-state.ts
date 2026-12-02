@@ -4,7 +4,7 @@ import type {
   BehavioralTemplate,
   Question,
   Section,
-} from "@/features/review-templates/components/behavioral-template-editor";
+} from "@/features/review-templates/services/behavioral-template-state";
 
 /**
  * The API tree to the text the builder shows. The API sends the sections,

@@ -8,7 +8,7 @@ import { ListingToolbarSkeleton } from "@/components/molecules/listing-toolbar";
 import { PINNED_BODY_CLASS } from "@/components/molecules/pinned-body";
 import { SkeletonRegion } from "@/components/molecules/skeleton-region";
 import { TableCard } from "@/components/molecules/table-card";
-import { DataTableSkeleton } from "@/components/organisms/data-table";
+import { DataTableSkeleton } from "@/components/organisms/data-table-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PINNED_STACK_CLASS } from "@/constants/pinned-layout";
 import { useStoredPageSize } from "@/hooks/use-stored-page-size";

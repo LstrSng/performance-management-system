@@ -5,10 +5,8 @@ import type { BehavioralTemplateTreeResponseDto } from "@pms/shared-types";
 
 import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
 import { BEHAVIORAL_TEMPLATE_PATH } from "@/constants/behavioral-template-path";
-import {
-  BehavioralTemplateEditor,
-  type BehavioralTemplate,
-} from "@/features/review-templates/components/behavioral-template-editor";
+import { BehavioralTemplateEditor } from "@/features/review-templates/components/behavioral-template-editor";
+import type { BehavioralTemplate } from "@/features/review-templates/services/behavioral-template-state";
 import { fromBehavioralTemplateTree } from "@/features/review-templates/services/behavioral-template-editor-state";
 import { PUBLISH_CONFIRMATION } from "@/features/review-templates/services/publish-confirmation";
 import { saveBehavioralTemplateEdits } from "@/features/review-templates/services/manage-behavioral-template";

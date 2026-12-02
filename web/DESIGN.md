@@ -190,7 +190,7 @@ Changes from Figma, for the designer to confirm:
 
 #### Rows and pinned pages
 
-A table cell is padded 12 px above and below. A link in a row gets its 44 px touch height from an invisible area (`constants/table-name-link.ts`), so a row is as tall as its text. The Review Cycles register writes its progress as one line of counts over the bar.
+A table cell is padded 12 px above and below. A link in a row spreads its invisible area over the whole row (`constants/table-name-link.ts`; the row is the positioned parent), so a click anywhere in the row opens it and the row is as tall as its text. A button in the same row sits above it (`relative z-10`). The Review Cycles register writes its progress as one line of counts over the bar.
 
 | Variant (`globals.css`) | Where it holds | What it does |
 | --- | --- | --- |
@@ -247,7 +247,7 @@ Reviews follow the Figma of 2026-12-01. Every tab holds Employee Name, Review Cy
 
 Neither list has tabs. The version, the category, and the review type of a behavioral template left the lists; the template itself still shows them. The name column asks for a quarter of the table, and each create button reads "Create Template". Every status filter of the app reads "All Statuses".
 
-A name that opens a row in these three tables is dark and semibold, with an underline on hover and focus (`constants/table-name-link.ts`). The Goals list keeps the blue person link: it has no new design.
+A name that opens a row in these three tables is dark and semibold, with no underline: the whole row opens, and the row shows the hover (`constants/table-name-link.ts`). The Goals list keeps the blue person link: it has no new design.
 
 Deviations chosen by the user on 2026-12-01:
 

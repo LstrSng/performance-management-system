@@ -93,7 +93,7 @@ describe("page headings and descriptions", () => {
 
 describe("table columns", () => {
   // The name and the position sit together, as in the sample. The touch target reaches past the text.
-  it("keeps the name of an employee close to the position, with a full touch target", () => {
+  it("keeps the name of an employee close to the position, and opens the whole row", () => {
     render(
       <AccomplishmentsTable
         caption="Goals"
@@ -104,8 +104,8 @@ describe("table columns", () => {
     );
 
     const link = screen.getByRole("link");
-    expect(link).toHaveClass("after:h-pms-touch");
-    expect(link).not.toHaveClass("min-h-pms-touch");
+    expect(link).toHaveClass("after:absolute", "after:inset-0");
+    expect(link).not.toHaveClass("relative", "hover:underline", "min-h-pms-touch");
   });
 
   it("orders All Reviews", () => {

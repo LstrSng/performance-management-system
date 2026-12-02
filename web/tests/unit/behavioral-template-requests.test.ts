@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BehavioralTemplate } from "@/features/review-templates/components/behavioral-template-editor";
+import type { BehavioralTemplate } from "@/features/review-templates/services/behavioral-template-state";
 import { toSaveBehavioralTemplateRequest } from "@/features/review-templates/services/template-requests";
 
 const TEMPLATE: BehavioralTemplate = {
