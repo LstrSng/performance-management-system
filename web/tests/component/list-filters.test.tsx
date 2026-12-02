@@ -12,7 +12,6 @@ import { accomplishmentRow, guid } from "../utils/accomplishment";
 
 type User = ReturnType<typeof userEvent.setup>;
 const rows = () => screen.getAllByRole("row").slice(1);
-const rowTexts = () => rows().map((row) => within(row).queryByRole("link")?.textContent ?? row.textContent ?? "");
 const tab = (user: User, name: string) => user.click(screen.getByRole("tab", { name }));
 async function choose(user: User, filter: RegExp, option: string) {
   await user.click(screen.getByRole("combobox", { name: filter }));
@@ -100,23 +99,21 @@ const template = (n: number, name: string, change: Partial<BehavioralTemplateLis
 
 describe("the behavioral templates", () => {
   const TEMPLATES = [template(111, "Quarterly"), template(112, "Probation", { status: "draft", reviewType: "manager" })];
-  const names = () => rowTexts().map((text) => text.replace(/Version.*$/, ""));
+  const names = () => screen.getAllByRole("row").slice(1).map((row) => within(row).getByRole("link").textContent);
   const setup = () => {
     render(<BehavioralTemplateList templates={TEMPLATES} />);
     return userEvent.setup();
   };
 
-  it("offers the tabs and the search of the sample", () => {
+  it("offers the search and the status of the design, with no tab", () => {
     setup();
 
-    expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["All Templates", "Draft", "Published"]);
+    expect(screen.queryByRole("tab")).toBeNull();
     expect(screen.getByRole("searchbox")).toHaveAttribute("placeholder", "Search templates...");
   });
 
   it.each([
-    ["the Draft tab", (user: User) => tab(user, "Draft"), ["Probation"]],
     ["the search", (user: User) => user.type(screen.getByRole("searchbox"), "quart"), ["Quarterly"]],
-    ["the review type", (user: User) => choose(user, /review type/i, "Manager"), ["Probation"]],
     ["the status", (user: User) => choose(user, /^status$/i, "Published"), ["Quarterly"]],
   ])("narrows by %s", async (_what, act, expected) => {
     const user = setup();

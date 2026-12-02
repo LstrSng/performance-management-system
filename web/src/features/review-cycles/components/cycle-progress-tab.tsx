@@ -9,6 +9,7 @@ import { FilteredTable } from "@/components/organisms/filtered-table";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { EVALUATION_STATUS_LABELS, EVALUATION_STATUS_TONES, EVALUATOR_TYPE_LABELS } from "@/constants/domain-labels";
+import { TABLE_PRIMARY_LINK_CLASS } from "@/constants/table-name-link";
 import { countWork } from "@/features/review-cycles/services/cycle-progress";
 import { matchesStatus, STATUS_FILTER_OPTIONS } from "@/features/review-cycles/services/status-filter";
 
@@ -44,8 +45,7 @@ export function CycleProgressTab({ participants, onReopen, listKey }: CycleProgr
         </p>
       </section>
 
-      <div className="rounded-pms-card border border-border bg-card p-4">
-        <FilteredTable
+      <FilteredTable
           caption="Assignments of the cycle"
           listKey={listKey}
           rows={rows}
@@ -62,7 +62,7 @@ export function CycleProgressTab({ participants, onReopen, listKey }: CycleProgr
               options: EVALUATOR_TYPES.map((value) => ({ value, label: EVALUATOR_TYPE_LABELS[value] })),
               matches: (row, value) => row.perspective === value,
             },
-            { id: "status", label: "Status", allLabel: "All statuses", options: STATUS_FILTER_OPTIONS, matches: matchesStatus },
+            { id: "status", label: "Status", allLabel: "All Statuses", options: STATUS_FILTER_OPTIONS, matches: matchesStatus },
           ]}
           columns={[
             {
@@ -89,7 +89,7 @@ export function CycleProgressTab({ participants, onReopen, listKey }: CycleProgr
                 <span className="flex flex-wrap items-center gap-3">
                 <Link
                   href={`/reviews/${row.assignmentId}?from=cycle`}
-                  className="inline-grid min-h-pms-touch content-center rounded-pms-control font-medium text-primary hover:underline focus-visible:underline"
+                  className={TABLE_PRIMARY_LINK_CLASS}
                 >
                   View response
                   <span className="sr-only">
@@ -113,7 +113,6 @@ export function CycleProgressTab({ participants, onReopen, listKey }: CycleProgr
             },
           ]}
         />
-      </div>
     </div>
   );
 }

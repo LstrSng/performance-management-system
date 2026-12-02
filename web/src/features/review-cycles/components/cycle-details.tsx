@@ -49,11 +49,7 @@ function TabBody({ tab, cycle, participants, onReopen, results, history }: TabBo
     case "overview":
       return <CycleOverview cycle={cycle} />;
     case "participants":
-      return (
-        <div className="rounded-pms-card border border-border bg-card p-4">
-          <CycleParticipantsTab participants={participants} listKey={`participants:${cycle.cycleId}`} />
-        </div>
-      );
+      return <CycleParticipantsTab participants={participants} listKey={`participants:${cycle.cycleId}`} />;
     case "progress":
       return <CycleProgressTab participants={participants} onReopen={onReopen} listKey={`progress:${cycle.cycleId}`} />;
     case "results":

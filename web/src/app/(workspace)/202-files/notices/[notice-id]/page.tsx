@@ -11,7 +11,7 @@ export const metadata: Metadata = { title };
 
 export default function NoticePage({ params }: NoticeContentProps) {
   return (
-    <div className="grid w-full min-w-0 gap-4 px-3 py-6">
+    <div className="grid w-full min-w-0 gap-4 px-pms-gutter py-6">
       <PageHeader title={title} />
       <Suspense
         fallback={

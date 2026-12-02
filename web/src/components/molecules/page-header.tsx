@@ -9,13 +9,13 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4">
+    <header className="flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0">
         <h1 className="text-pms-page-title text-balance wrap-break-word">
           {title}
         </h1>
         {description && (
-          <p className="mt-2 max-w-pms-copy text-pms-body text-muted-foreground">
+          <p className="mt-2 max-w-pms-copy text-pms-table text-(color:--pms-subtitle)">
             {description}
           </p>
         )}
@@ -46,12 +46,12 @@ export function PageHeaderSkeleton({
   return (
     <header
       aria-hidden="true"
-      className="flex flex-wrap items-start justify-between gap-4"
+      className="flex flex-wrap items-center justify-between gap-4"
     >
       <div className="min-w-0">
         <Skeleton className="h-[1lh] w-56 max-w-full text-pms-page-title" />
         {description && (
-          <Skeleton className="mt-2 h-[1lh] w-72 max-w-full text-pms-body" />
+          <Skeleton className="mt-2 h-[1lh] w-72 max-w-full text-pms-table" />
         )}
       </div>
       {actions > 0 && (

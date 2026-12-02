@@ -81,6 +81,7 @@ export const accomplishmentDetail = (change: Partial<AccomplishmentDetailDto> = 
   position: "Software Engineer",
   kpiTemplateName: "Engineer goals",
   kpiTemplateVersion: 2,
+  kpiTemplateDescription: "Deliver the plan.",
   remarks: null,
   returnReason: null,
   submittedAt: null,

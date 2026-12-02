@@ -62,19 +62,8 @@ describe("parseReviewListParams", () => {
 });
 
 describe("scopeReviewParams", () => {
-  it("keeps every filter of an administrator", () => {
-    expect(scopeReviewParams(ALL, "ADMIN")).toEqual(ALL);
-  });
-
-  it("drops the cycle state of anyone else, because their page shows no control to clear it", () => {
-    expect(scopeReviewParams(ALL, "USER")).toEqual({
-      cycleId: CYCLE_ID,
-      perspective: "hr",
-      state: "locked",
-      q: "maria",
-      page: 3,
-      pageSize: 50,
-    });
+  it.each(["ADMIN", "USER"])("drops the filters with no control on the page, for %s", (role) => {
+    expect(scopeReviewParams(ALL, role)).toEqual({ cycleId: CYCLE_ID, state: "locked", q: "maria", page: 3, pageSize: 50 });
   });
 });
 
@@ -100,6 +89,11 @@ describe("toReviewSearch and buildReviewListHref", () => {
 
   it("encodes the search text", () => {
     expect(toReviewSearch({ q: "a&state=done", page: 1, pageSize: 10 })).toBe("?q=a%26state%3Ddone");
+  });
+
+  it("drops the finished tab, which the page no longer has", () => {
+    expect(scopeReviewParams({ ...ALL, view: "completed" }, "ADMIN").view).toBeUndefined();
+    expect(scopeReviewParams({ ...ALL, view: "mine" }, "ADMIN").view).toBe("mine");
   });
 
   it("keeps the team tab for a manager only, who is the one with that tab (D3)", () => {

@@ -6,6 +6,7 @@ import type { ResultDetailDto, ResultRowDto, ReviewCycleDetailDto } from "@pms/s
 import { ResultContent } from "@/app/(workspace)/reviews/results/[participant-id]/result-content";
 import { ResultsContent } from "@/app/(workspace)/reviews/results/results-content";
 import { CycleResultsTab } from "@/features/review-cycles/components/cycle-results-tab";
+import { cellText } from "../helpers/cell-text";
 
 const { notFound, getResult, getResults } = vi.hoisted(() => ({ notFound: vi.fn(), getResult: vi.fn(), getResults: vi.fn() }));
 vi.mock("next/navigation", () => ({ notFound }));
@@ -41,7 +42,7 @@ function renderTab(change: Partial<ReviewCycleDetailDto> = {}, results: ResultRo
 const cellsOf = (table: string, name: RegExp) =>
   within(within(screen.getByRole("table", { name: table })).getByRole("row", { name }))
     .getAllByRole("cell")
-    .map((cell) => cell.textContent);
+    .map((cell) => cellText(cell));
 
 beforeEach(() => {
   for (const mock of [notFound, getResult, getResults, onFinalize, onRelease]) mock.mockReset();

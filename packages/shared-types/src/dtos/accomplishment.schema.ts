@@ -53,6 +53,8 @@ export const accomplishmentDetailSchema = accomplishmentListRowSchema
   .omit({ isOwn: true })
   .extend({
     participantId: idSchema,
+    /** What the frozen KPI template is for, as the template says today. Null for none. */
+    kpiTemplateDescription: z.string().nullable(),
     evaluationStart: dateOnlySchema,
     remarks: z.string().nullable(),
     returnReason: z.string().nullable(),

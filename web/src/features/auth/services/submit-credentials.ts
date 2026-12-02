@@ -17,11 +17,15 @@ import {
 const NOT_CONFIGURED = "The authentication service is not configured.";
 const COULD_NOT_COMPLETE = "Authentication could not be completed. Try again.";
 const TOO_MANY = "Too many attempts. Wait a minute and try again.";
+const PAUSED = "Too many attempts. Log in is paused.";
+/** The longest wait that the form counts down. */
+const MAX_RETRY_SECONDS = 60 * 60;
 
 type SubmitResult = {
   message: string;
   isSuccess?: boolean;
-  kind?: "invalidCredentials";
+  kind?: "invalidCredentials" | "locked";
+  retryAfterSeconds?: number;
   details?: ApiErrorDetail[];
 };
 
@@ -30,6 +34,14 @@ function backendFailure(data: unknown, fallback: string): SubmitResult {
   return error
     ? { message: error.message, ...(error.details.length && { details: error.details }) }
     : { message: fallback };
+}
+
+/** A 429 of the account lock or of the rate limit. Both send the seconds in Retry-After. */
+function tooMany(header: unknown): SubmitResult {
+  const seconds = Number(header);
+  return Number.isInteger(seconds) && seconds > 0 && seconds <= MAX_RETRY_SECONDS
+    ? { kind: "locked", retryAfterSeconds: seconds, message: PAUSED }
+    : { message: TOO_MANY };
 }
 
 /** Logs in. "login" is the only mode: the backend has no sign-up or register route. */
@@ -44,11 +56,13 @@ export async function submitCredentials(
 
   let status: number;
   let data: unknown;
+  let retryAfter: unknown;
   try {
     const response = await postCredentials(body);
     if (!response) return { message: NOT_CONFIGURED };
     status = response.status;
     data = response.data;
+    retryAfter = response.headers?.["retry-after"];
   } catch {
     return { message: "The authentication service is unavailable. Try again." };
   }
@@ -63,7 +77,7 @@ export async function submitCredentials(
     };
   }
   if (status === 429) {
-    return { message: TOO_MANY };
+    return tooMany(retryAfter);
   }
   if (status < 200 || status >= 300) {
     return { message: COULD_NOT_COMPLETE };

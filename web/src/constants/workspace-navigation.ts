@@ -17,23 +17,18 @@ export const WORKSPACE_ROLE_LABELS = {
 
 export interface WorkspaceNavigationItem {
   label: string;
-  icon:
+  /** A file of public/icons/navigation. Nested items have none, as in Figma. */
+  icon?:
     | "dashboard"
+    | "my-team"
     | "goals"
     | "reviews"
-    | "people"
-    | "files"
+    | "202-files"
     | "pip"
     | "reports"
-    | "templates"
-    | "cycles";
+    | "user";
   href?: string;
   children?: readonly WorkspaceNavigationItem[];
-}
-
-interface WorkspaceNavigationGroup {
-  label?: string;
-  items: readonly WorkspaceNavigationItem[];
 }
 
 const DASHBOARD: WorkspaceNavigationItem = {
@@ -43,7 +38,7 @@ const DASHBOARD: WorkspaceNavigationItem = {
 };
 const MY_TEAM: WorkspaceNavigationItem = {
   label: "My Team",
-  icon: "people",
+  icon: "my-team",
   href: "/my-team",
 };
 const GOALS: WorkspaceNavigationItem = {
@@ -58,7 +53,7 @@ const REVIEWS: WorkspaceNavigationItem = {
 };
 const FILES: WorkspaceNavigationItem = {
   label: "202 Files",
-  icon: "files",
+  icon: "202-files",
   href: "/202-files",
 };
 const PIP: WorkspaceNavigationItem = {
@@ -76,48 +71,31 @@ const REVIEW_SETUP: WorkspaceNavigationItem = {
   label: "Reviews",
   icon: "reviews",
   children: [
-    { label: "All Reviews", icon: "reviews", href: "/reviews" },
+    { label: "All Reviews", href: "/reviews" },
     {
       label: "Templates",
-      icon: "templates",
       children: [
+        { label: "KPI Goals", href: "/reviews/templates/kpi-goal-template" },
         {
-          label: "KPI Goal Templates",
-          icon: "goals",
-          href: "/reviews/templates/kpi-goal-template",
-        },
-        {
-          label: "Behavioral Assessment Templates",
-          icon: "reviews",
+          label: "Behavioral Assessment",
           href: "/reviews/templates/behavioral-assessment-template",
         },
       ],
     },
-    { label: "Cycles", icon: "cycles", href: "/review-cycles" },
+    { label: "Cycles", href: "/review-cycles" },
   ],
 };
-const ADMINISTRATION: WorkspaceNavigationGroup = {
-  label: "Management",
-  items: [
-    FILES,
-    PIP,
-    REPORTS,
-    { label: "Employees", icon: "people", href: "/employees" },
-  ],
+const EMPLOYEES: WorkspaceNavigationItem = {
+  label: "Employees",
+  icon: "user",
+  href: "/employees",
 };
 
 export const WORKSPACE_NAVIGATION: Record<
   WorkspaceRole,
-  readonly WorkspaceNavigationGroup[]
+  readonly WorkspaceNavigationItem[]
 > = {
-  employee: [{ items: [DASHBOARD, GOALS, REVIEWS, FILES, PIP] }],
-  manager: [
-    {
-      items: [DASHBOARD, MY_TEAM, GOALS, REVIEWS, FILES, PIP, REPORTS],
-    },
-  ],
-  hr: [
-    { label: "Workspace", items: [DASHBOARD, REVIEW_SETUP] },
-    ADMINISTRATION,
-  ],
+  employee: [DASHBOARD, GOALS, REVIEWS, FILES, PIP],
+  manager: [DASHBOARD, MY_TEAM, GOALS, REVIEWS, FILES, PIP, REPORTS],
+  hr: [DASHBOARD, REVIEW_SETUP, FILES, PIP, REPORTS, EMPLOYEES],
 };

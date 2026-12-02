@@ -1,17 +1,19 @@
 "use client";
 
 import { REVIEW_TEXT_MAX_LENGTH, type ReviewSectionDto, type SubmitBehavioralAssessmentRequestDto } from "@pms/shared-types";
-import { ChevronLeftIcon } from "lucide-react";
+import { ChevronLeftIcon, MessageSquareTextIcon, TargetIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
+import { SectionCard } from "@/components/molecules/section-card";
 import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { FieldError, FieldLegend, FieldSet } from "@/components/ui/field";
+import { FieldError } from "@/components/ui/field";
 import { ReviewCompletion } from "@/features/evaluations/components/review-completion";
-import { ReviewAnswerText, ReviewQuestionField } from "@/features/evaluations/components/review-question-field";
+import { ANSWER_BOX_CLASS } from "@/features/evaluations/components/review-question-field";
+import { ReviewSections } from "@/features/evaluations/components/review-sections";
 import { toSubmitBehavioralAssessmentRequest } from "@/features/evaluations/services/assessment-request";
 import { useProblemFocus } from "@/hooks/use-problem-focus";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
@@ -21,7 +23,6 @@ import { withoutProblems } from "@/utils/form-problems";
 type Send = (body: SubmitBehavioralAssessmentRequestDto) => Promise<FormActionResult>;
 type Values = Readonly<Record<string, string>>;
 
-const SECTION_CLASS = "min-w-0 gap-4 rounded-pms-card border border-border bg-card p-4";
 /** A pending action stays focusable: the `disabled` attribute would drop the focus to the page body. */
 const ACTION_CLASS = "min-h-pms-touch rounded-pms-control data-disabled:opacity-50";
 const NO_PROBLEMS: FormActionResult = { message: null, fieldErrors: {} };
@@ -47,16 +48,24 @@ function differs(sections: readonly ReviewSectionDto[], values: Values, saved: V
 function WrittenFeedback({ isEditable, value, onChange }: { isEditable: boolean; value: string; onChange: (value: string) => void }) {
   if (!isEditable && !value) return null;
   return (
-    <section className={SECTION_CLASS}>
-      <label htmlFor="written-feedback" className="text-pms-section-title">
-        {isEditable ? "Written Feedback (optional)" : "Written Feedback"}
-      </label>
+    <SectionCard title="Written Feedback" icon={MessageSquareTextIcon} description={isEditable ? "Optional" : undefined}>
       {isEditable ? (
-        <Textarea id="written-feedback" maxLength={REVIEW_TEXT_MAX_LENGTH} value={value} onChange={(event) => onChange(event.target.value)} />
+        <div className="grid min-w-0">
+          <label htmlFor="written-feedback" className="sr-only">
+            Written Feedback (optional)
+          </label>
+          <Textarea
+            id="written-feedback"
+            maxLength={REVIEW_TEXT_MAX_LENGTH}
+            className="min-h-24 rounded-pms-control bg-muted"
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        </div>
       ) : (
-        <p className="max-w-pms-copy text-pms-body whitespace-pre-wrap wrap-break-word">{value}</p>
+        <p className={ANSWER_BOX_CLASS}>{value}</p>
       )}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -75,20 +84,29 @@ export interface EvaluatorScoringFormProps {
   backHref: string;
   /** The words of the way back, when it is not the review list. */
   backLabel?: string;
-  /** What the page says about the review, between the way back and the questions. */
+  /** The heading of the page. It stays with the way back, over the part that scrolls. */
+  header?: ReactNode;
+  /** What the page says about the review, over the questions. */
   summary?: ReactNode;
-  /** What stands over the questions, in their column. */
-  intro?: ReactNode;
+  /** The earlier versions, under the review. */
+  history?: ReactNode;
+  /** The assessment that the progress counts. */
+  progressTitle?: string;
+  /** What holds the caller back: in the progress, or under the summary where no progress shows. */
+  note?: string | null;
   onSave: Send;
   onSubmit: Send;
 }
 
 /**
- * The questions of one review. An evaluator saves a draft or submits it after a confirmation.
- * A review that cannot be changed shows its answers as words.
+ * One review. An evaluator saves a draft or submits it after a confirmation; a review that cannot
+ * be changed shows its answers as words. On a wide screen only the review scrolls: the header and
+ * the progress stay in place.
  */
 export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
-  const { sections, initialAnswers, initialFeedback = "", isEditable, isSubmitBlocked = false, isRestricted = false, backHref, backLabel = "Back to Reviews", summary, intro, onSave, onSubmit } = props;
+  const { sections, initialAnswers, initialFeedback = "", isEditable, isSubmitBlocked = false, isRestricted = false, backHref, backLabel = "Back to Reviews", onSave, onSubmit } = props;
+  const { header, summary, history, progressTitle, note } = props;
+  const [openSectionId, setOpenSectionId] = useState<string | null>(sections[0]?.sectionId ?? null);
   const router = useRouter();
   const [values, setValues] = useState<Values>(initialAnswers);
   const [problems, setProblems] = useState(NO_PROBLEMS);
@@ -103,6 +121,13 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
   const showProblems = useProblemFocus(formRef, problems, setProblems);
 
   const resultRef = useRef<HTMLParagraphElement>(null);
+  /** Shows what an action found. The section of the first problem opens, so its control can take the focus. */
+  function show(found: FormActionResult) {
+    const failed = sections.find((section) => section.questions.some((question) => found.fieldErrors[question.questionId]));
+    if (failed) setOpenSectionId(failed.sectionId);
+    showProblems(found);
+  }
+
   // A submitted review has no more actions: the focus goes to what happened.
   useEffect(() => {
     if (!isEditable && done) resultRef.current?.focus();
@@ -125,7 +150,7 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
     startTransition(async () => {
       try {
         const result = await action(body.data);
-        showProblems(result);
+        show(result);
         if (result.message === null) setDone(success);
       } catch {
         setProblems({ message: "Something went wrong. Try again.", fieldErrors: {} });
@@ -136,7 +161,7 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
   function askToSubmit() {
     const missing = missingRequired(sections, values);
     if (Object.keys(missing).length > 0) {
-      showProblems({ message: REQUIRED_MESSAGE, fieldErrors: missing });
+      show({ message: REQUIRED_MESSAGE, fieldErrors: missing });
       return;
     }
     setProblems(NO_PROBLEMS);
@@ -144,8 +169,9 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
   }
 
   const required = requiredOf(sections).length;
-  const answered = required - Object.keys(missingRequired(sections, values)).length;
-  const hasNotObserved = sections.some((section) => section.questions.some((question) => question.allowNotObserved));
+  const answered = required - Object.keys(missingRequired(sections, isEditable ? values : initialAnswers)).length;
+  // A reader with no answer to count gets no progress: it would say that nothing is done.
+  const showsProgress = isEditable || Object.keys(initialAnswers).length > 0;
 
   function leave() {
     setDialog(null);
@@ -157,81 +183,86 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
   }
 
   return (
-    <form ref={formRef} noValidate className="grid min-w-0 gap-4" onSubmit={(event) => event.preventDefault()}>
-      <Button
-        type="button"
-        variant="ghost"
-        className="min-h-pms-touch w-fit rounded-pms-control text-pms-label text-muted-foreground"
-        onClick={() => (isDirty ? setDialog("leave") : router.push(backHref))}
+    <form ref={formRef} noValidate className="flex min-w-0 flex-col gap-4 split:min-h-0 split:flex-1" onSubmit={(event) => event.preventDefault()}>
+      <div data-slot="sticky-page-header" className="grid min-w-0 gap-1 bg-background pinned:sticky pinned:top-0 pinned:z-10 pinned:py-3">
+        <Button
+          type="button"
+          variant="link"
+          className="min-h-pms-touch w-fit gap-1 rounded-pms-control px-0 text-primary"
+          onClick={() => (isDirty ? setDialog("leave") : router.push(backHref))}
+        >
+          <ChevronLeftIcon aria-hidden="true" />
+          <span className="text-pms-label">{backLabel}</span>
+        </Button>
+        {header}
+      </div>
+      {/* The progress sits beside the review on a wide screen, and under it on a narrow one. */}
+      <div
+        className={`grid min-w-0 gap-4 split:min-h-0 split:flex-1 split:grid-rows-[minmax(0,1fr)] ${showsProgress ? "split:grid-cols-[minmax(0,1fr)_18rem]" : ""}`}
       >
-        <ChevronLeftIcon aria-hidden="true" />
-        {backLabel}
-      </Button>
-      {summary}
-      {/* The actions sit beside the questions on a wide screen, and under them on a narrow one. */}
-      <div className={isEditable ? "grid min-w-0 gap-4 lg:grid-cols-3" : "grid min-w-0 gap-4"}>
-        <div className={isEditable ? "grid min-w-0 content-start gap-4 lg:col-span-2" : "grid min-w-0 gap-4"}>
-          {intro}
-          {sections.length === 0 && !isRestricted && <p className="text-pms-body">This review has no questions.</p>}
-          {sections.map((section, index) => (
-            <FieldSet key={section.sectionId} className={SECTION_CLASS}>
-              <FieldLegend className="text-pms-section-title">
-                <span aria-hidden="true" className="me-2 text-pms-label text-muted-foreground tabular-nums">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                {section.title}
-              </FieldLegend>
-              <p className="text-pms-label text-muted-foreground">
-                {section.questions.length === 1 ? "1 question" : `${section.questions.length} questions`}
-              </p>
-              {section.questions.map((question) =>
-                isEditable ? (
-                  <ReviewQuestionField
-                    key={question.questionId}
-                    question={question}
-                    value={values[question.questionId] ?? ""}
-                    error={problems.fieldErrors[question.questionId]}
-                    onChange={(value) => change(question.questionId, value)}
-                  />
+        {/* The padding leaves room for a focus outline. `relative` keeps the hidden labels inside the box. */}
+        <div
+          role="region"
+          aria-label="Assessment"
+          tabIndex={0}
+          className="relative min-w-0 rounded-pms-control focus-visible:-outline-offset-3 split:-mx-1.5 split:overflow-y-auto split:px-1.5 split:pt-1.5 split:pb-6"
+        >
+          <div className="grid min-w-0 gap-4">
+            {summary}
+            {!showsProgress && note && <p className="text-pms-body text-muted-foreground">{note}</p>}
+            {!isRestricted && (
+              <SectionCard title="Behavioral Performance" icon={TargetIcon}>
+                {sections.length === 0 ? (
+                  <p className="text-pms-body">This review has no questions.</p>
                 ) : (
-                  <ReviewAnswerText key={question.questionId} question={question} value={initialAnswers[question.questionId] ?? ""} />
-                ),
-              )}
-            </FieldSet>
-          ))}
-          <WrittenFeedback
-            isEditable={isEditable}
-            value={isEditable ? feedback : initialFeedback}
-            onChange={(next) => {
-              setFeedback(next);
-              setDone("");
-            }}
-          />
+                  <ReviewSections
+                    sections={sections}
+                    openSectionId={openSectionId}
+                    onOpenChange={setOpenSectionId}
+                    values={isEditable ? values : initialAnswers}
+                    errors={problems.fieldErrors}
+                    onChange={isEditable ? change : undefined}
+                  />
+                )}
+              </SectionCard>
+            )}
+            <WrittenFeedback
+              isEditable={isEditable}
+              value={isEditable ? feedback : initialFeedback}
+              onChange={(next) => {
+                setFeedback(next);
+                setDone("");
+              }}
+            />
+            {history}
+          </div>
         </div>
-        <div className="grid min-w-0 content-start gap-4 lg:sticky lg:top-4 lg:self-start">
-          {isEditable && (
-            <ReviewCompletion answered={answered} required={required} hasNotObserved={hasNotObserved}>
-              <div className="grid gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={ACTION_CLASS}
-                  disabled={isPending}
-                  focusableWhenDisabled
-                  onClick={() => send(onSave, "Draft saved.")}
-                >
-                  Save as Draft
-                </Button>
-                <Button
-                  type="button"
-                  className={ACTION_CLASS}
-                  disabled={isPending || isSubmitBlocked}
-                  focusableWhenDisabled
-                  onClick={askToSubmit}
-                >
-                  Submit Review
-                </Button>
-              </div>
+        <div className="relative grid min-w-0 content-start gap-4 split:overflow-y-auto split:pt-1.5 split:pb-6">
+          {showsProgress && (
+            <ReviewCompletion answered={answered} required={required} title={progressTitle} note={note}>
+              {isEditable && (
+                <div className="grid gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className={ACTION_CLASS}
+                    disabled={isPending}
+                    focusableWhenDisabled
+                    onClick={() => send(onSave, "Draft saved.")}
+                  >
+                    Save as Draft
+                  </Button>
+                  <Button
+                    type="button"
+                    className={ACTION_CLASS}
+                    disabled={isPending || isSubmitBlocked}
+                    focusableWhenDisabled
+                    onClick={askToSubmit}
+                  >
+                    Submit Review
+                  </Button>
+                </div>
+              )}
             </ReviewCompletion>
           )}
           <FieldError>{problems.message}</FieldError>

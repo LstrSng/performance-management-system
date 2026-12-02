@@ -6,5 +6,5 @@
 - Outline the blast radius before a change that touches more than one workspace (`web`, `backend`, `packages/*`).
 - Ask before a destructive command: `git reset --hard`, `git push --force`, `rm -rf`, dropping a table.
 - Read the `AGENTS.md` and `CLAUDE.md` inside `web/` or `backend/` when you work in that folder.
-- Call the `advisor` tool before you commit to an approach on a complex task: a change across workspaces, an access rule or schema decision, a new shared contract, or a bug that resists a first fix. Call it again before you report the work complete. Skip it for small, dictated edits.
+- The reviewer in the `Second review` section is the `advisor` tool. It takes no input and reads the conversation, so first write the plan, the change, or the conflict into the conversation or the plan file. In plan mode, call it after you write the plan file and before `ExitPlanMode`. If a call fails or is interrupted, call it once more before you treat the review as not possible.
 - Finish every module or feature with a new handoff file in `docs/handoffs/`, as `AGENTS.md` describes, so another developer can take over from it. Never edit an existing handoff: its file name carries a date. Use the `handoff` skill when available.

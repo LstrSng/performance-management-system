@@ -53,6 +53,7 @@ export class ReviewsController {
   @ApiQuery({ name: 'perspective', required: false, enum: EVALUATOR_TYPES })
   @ApiQuery({ name: 'state', required: false, enum: EVALUATION_STATUSES })
   @ApiQuery({ name: 'q', required: false, description: 'a name of the subject, the evaluator, or the cycle' })
+  @ApiQuery({ name: 'dueOrder', required: false, enum: ['asc', 'desc'], description: 'the order of the due date, earliest first by default' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'pageSize', required: false, enum: [...REVIEW_PAGE_SIZES] })
   @ApiOkResponse({ description: 'one page of assignments, with the total of the same set' })

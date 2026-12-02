@@ -36,8 +36,7 @@ describe("ReviewCyclesTable", () => {
     ).toBeTruthy();
     expect(row.getByText(DAY.format(new Date("2026-12-15")))).toBeTruthy();
     expect(row.getByText("3")).toBeTruthy();
-    expect(row.getByText(/1 \/ 9/)).toBeTruthy();
-    expect(row.getByText("2 submitted")).toBeTruthy();
+    expect(row.getByText("1 / 9 · 2 submitted")).toBeTruthy();
     expect(row.getByText("Active")).toBeTruthy();
     expect(row.queryByText("Results released")).toBeNull();
   });
@@ -77,6 +76,19 @@ describe("ReviewCyclesTable", () => {
     render(<ReviewCyclesTable rows={[{ ...ROW, state }]} />);
 
     expect(screen.getByRole("link", { name: "CY2026-Q4" }).getAttribute("href")).toBe(`/review-cycles/${ROW.cycleId}`);
+  });
+
+  it("keeps a row short: a tight cell, the counts on one line over the bar, and a link no taller than its text", () => {
+    render(<ReviewCyclesTable rows={[ROW]} />);
+
+    const progress = screen.getByText("1 / 9 · 2 submitted");
+    expect(progress).toHaveClass("whitespace-nowrap");
+    expect(screen.getByRole("link", { name: "CY2026-Q4" }).parentElement).toHaveClass("sm:min-w-40");
+    expect(progress.closest("td")).toHaveClass("py-3");
+    expect(progress.closest("td")).not.toHaveClass("py-4");
+    const link = screen.getByRole("link", { name: "CY2026-Q4" });
+    expect(link).toHaveClass("relative", "after:h-pms-touch", "text-primary");
+    expect(link).not.toHaveClass("min-h-pms-touch");
   });
 
   it("names every review type in words", () => {

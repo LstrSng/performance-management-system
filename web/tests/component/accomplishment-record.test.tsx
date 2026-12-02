@@ -5,6 +5,7 @@ import type { AccomplishmentDetailDto } from "@pms/shared-types";
 
 import { AccomplishmentRecord } from "@/features/position-goals/components/accomplishment-record";
 import { accomplishmentDetail, accomplishmentKpi, DEFECTS, guid, SPRINT } from "../utils/accomplishment";
+import { cellText } from "../helpers/cell-text";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -45,7 +46,7 @@ const indicators = () => within(screen.getByRole("table", { name: "Performance i
 const cellsOf = (name: string) =>
   within(indicators().getByRole("row", { name: new RegExp(name) }))
     .getAllByRole("cell")
-    .map((cell) => cell.textContent);
+    .map((cell) => cellText(cell));
 const dialog = async () => within(await screen.findByRole("alertdialog"));
 
 beforeEach(() => {
@@ -141,7 +142,7 @@ describe("the record", () => {
     expect(defects.getByText("Lower is better")).toBeTruthy();
     expect(defects.getByText("Defect scale")).toBeTruthy();
     expect(defects.getByText("Used for scoring")).toBeTruthy();
-    expect(defects.getAllByRole("row").map((row) => row.textContent)).toEqual([
+    expect(defects.getAllByRole("row").map((row) => cellText(row))).toEqual([
       "Minimum actual (inclusive)Rating labelScore",
       "0Great5",
       "3Poor2",
@@ -171,7 +172,7 @@ describe("the record", () => {
 
     const sprint = indicatorGroup("Sprint completion");
     expect(sprint.getByText("Reference only")).toBeTruthy();
-    expect(sprint.getAllByRole("row").map((row) => row.textContent)).toEqual(["RangeMeaning", "90 and upOn track"]);
+    expect(sprint.getAllByRole("row").map((row) => cellText(row))).toEqual(["RangeMeaning", "90 and upOn track"]);
   });
 });
 
@@ -398,7 +399,7 @@ describe("a report that cannot be changed", () => {
     expect(cellsOf("Sprint completion")[3]).toBe("Not shown");
     expect(screen.queryByText("Not reported")).toBeNull();
     // The column heading only: no remarks of the report are shown.
-    expect(screen.getAllByText("Remarks")).toHaveLength(1);
+    expect(screen.getAllByText("Remarks", { ignore: '[data-slot="cell-label"]' })).toHaveLength(1);
   });
 
   it("shows each submission with its time, person, values, and correction", () => {

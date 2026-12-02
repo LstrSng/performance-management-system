@@ -25,16 +25,16 @@ const FOREIGN = guid(999);
 
 /** The rows of the database. Each repository mock answers from these, honoring the `where` of the query. */
 const CYCLES = [
-  { cycleId: ACTIVE, company: COMPANY, name: 'CY2026-Q4', state: 'active' },
-  { cycleId: DONE, company: COMPANY, name: 'CY2026-Q3', state: 'completed' },
-  { cycleId: CANCELLED, company: COMPANY, name: 'CY2026-Q2', state: 'cancelled' },
+  { cycleId: ACTIVE, company: COMPANY, name: 'CY2026-Q4', state: 'active', goalsWeight: 0.5, behavioralWeight: 0.5 },
+  { cycleId: DONE, company: COMPANY, name: 'CY2026-Q3', state: 'completed', goalsWeight: 1, behavioralWeight: 0 },
+  { cycleId: CANCELLED, company: COMPANY, name: 'CY2026-Q2', state: 'cancelled', goalsWeight: 1, behavioralWeight: 0 },
   { cycleId: FOREIGN, company: OTHER, name: 'Foreign cycle', state: 'active' },
 ];
 const PARTICIPANTS = [
-  { participantId: 'p-1', cycleId: ACTIVE, employeeId: IGING, frozenPosition: 'Software Engineer' },
+  { participantId: 'p-1', cycleId: ACTIVE, employeeId: IGING, frozenPosition: 'Software Engineer', kpiVersionId: 'k-1', behavioralVersionId: 'b-1' },
   { participantId: 'p-2', cycleId: DONE, employeeId: IGING },
   { participantId: 'p-4', cycleId: ACTIVE, employeeId: MARIA },
-  { participantId: 'p-3', cycleId: CANCELLED, employeeId: IGING },
+  { participantId: 'p-3', cycleId: CANCELLED, employeeId: IGING, kpiVersionId: null, behavioralVersionId: 'b-3' },
   { participantId: 'p-9', cycleId: FOREIGN, employeeId: guid(900) },
 ];
 const STAGES = [
@@ -166,6 +166,7 @@ describe('ReviewsService.list', () => {
           subjectPosition: 'Software Engineer',
           subjectDepartment: 'IT',
           isAssignedToCaller: false,
+          evaluationType: 'both',
         },
       ]);
       expect(() => reviewListResponseSchema.parse(page)).not.toThrow();
@@ -394,6 +395,32 @@ describe('ReviewsService.list', () => {
 
     it('orders by deadline, earliest first', async () => {
       expect(await ids()).toEqual([305, 304, 301, 302, 303].map(guid));
+    });
+
+    // 301 to 303 hold both frozen versions, 305 only the behavioral one, and 304 none: its cycle weighs goals only.
+    it('says what each review evaluates, from the versions frozen for the participant', async () => {
+      const types = Object.fromEntries((await list()).items.map((row) => [row.assignmentId, row.evaluationType]));
+
+      expect(types).toEqual({
+        [guid(301)]: 'both',
+        [guid(302)]: 'both',
+        [guid(303)]: 'both',
+        [guid(304)]: 'goals',
+        [guid(305)]: 'behavioral',
+      });
+    });
+
+    it('orders by deadline, latest first, when the query asks for it', async () => {
+      expect(await ids({ dueOrder: 'desc' })).toEqual([303, 302, 301, 304, 305].map(guid));
+    });
+
+    it.each(['asc', 'desc'])('keeps a review with no deadline at the end, %s', async (dueOrder) => {
+      assignments.find.mockImplementation(async () => [
+        assignment(guid(310), ACTIVE, 'p-1', HR, 's-hr', 'locked', null),
+        ...ASSIGNMENTS.slice(0, 2),
+      ]);
+
+      expect((await ids({ dueOrder })).at(-1)).toBe(guid(310));
     });
 
     it('cuts a page out of the filtered rows, and counts all of them', async () => {

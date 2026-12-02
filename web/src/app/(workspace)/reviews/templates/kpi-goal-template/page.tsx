@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { TableCard } from "@/components/molecules/table-card";
 import { ListingPageTemplate } from "@/components/templates/listing-page-template";
 import { GoalTemplateCreateAction } from "@/features/review-templates/components/goal-template-create-action";
 import { GoalTemplateList } from "@/features/review-templates/components/goal-template-list";
@@ -73,7 +74,7 @@ export default function KpiGoalTemplatePage({
         </Suspense>
       }
     >
-      <Suspense fallback={<GoalTemplateList templates={[]} isLoading />}>
+      <Suspense fallback={<TableCard><GoalTemplateList templates={[]} isLoading /></TableCard>}>
         <KpiGoalTemplates searchParams={searchParams} />
       </Suspense>
     </ListingPageTemplate>

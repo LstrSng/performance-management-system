@@ -14,7 +14,6 @@ interface Item {
 }
 
 const DEFAULTS: GoalTemplateListParams = {
-  tab: "all",
   status: "all",
   q: "",
   page: 1,
@@ -48,43 +47,33 @@ describe("parseGoalTemplateParams", () => {
   });
 
   it("reads valid params and trims the search", () => {
-    expect(
-      parseGoalTemplateParams({
-        tab: "draft",
-        status: "archived",
-        q: "  engineer ",
-        page: "3",
-        pageSize: "20",
-      }),
-    ).toEqual({ tab: "draft", status: "archived", q: "engineer", page: 3, pageSize: 20 });
+    expect(parseGoalTemplateParams({ status: "archived", q: "  engineer ", page: "3", pageSize: "20" })).toEqual({
+      status: "archived",
+      q: "engineer",
+      page: 3,
+      pageSize: 20,
+    });
   });
 
   it("falls back to the defaults for invalid values", () => {
-    expect(
-      parseGoalTemplateParams({ tab: "x", status: "y", page: "0", pageSize: "7" }),
-    ).toEqual(DEFAULTS);
+    expect(parseGoalTemplateParams({ status: "y", page: "0", pageSize: "7" })).toEqual(DEFAULTS);
     expect(parseGoalTemplateParams({ page: "1.5" }).page).toBe(1);
     expect(parseGoalTemplateParams({ page: "abc" }).page).toBe(1);
   });
 
   it("takes the first value of a repeated param and caps the search length", () => {
-    expect(parseGoalTemplateParams({ tab: ["published", "draft"] }).tab).toBe("published");
+    expect(parseGoalTemplateParams({ status: ["published", "draft"] }).status).toBe("published");
     expect(parseGoalTemplateParams({ q: "a".repeat(500) }).q).toHaveLength(100);
   });
 });
 
 describe("selectGoalTemplates", () => {
-  it("shows every status, archived included, on the All tab", () => {
+  it("shows every status, archived included, with no status chosen", () => {
     expect(ids({})).toEqual(["1", "2", "3", "4", "5"]);
   });
 
-  it("filters the All tab by status", () => {
+  it("filters by the status", () => {
     expect(ids({ status: "archived" })).toEqual(["3"]);
-  });
-
-  it("ignores the status filter on the Draft and Published tabs", () => {
-    expect(ids({ tab: "draft", status: "archived" })).toEqual(["2", "5"]);
-    expect(ids({ tab: "published", status: "archived" })).toEqual(["1", "4"]);
   });
 
   it("searches the position title without regard to case", () => {
@@ -104,8 +93,8 @@ describe("selectGoalTemplates", () => {
     expect(byTitle.rows.map((row) => row.id)).toEqual(["2"]);
   });
 
-  it("combines the tab and the search", () => {
-    expect(ids({ tab: "published", q: "engineer" })).toEqual(["4"]);
+  it("combines the status and the search", () => {
+    expect(ids({ status: "published", q: "engineer" })).toEqual(["4"]);
   });
 
   it("pages the rows", () => {
@@ -148,7 +137,7 @@ describe("buildGoalTemplateHref", () => {
 
   it("writes only the params that differ from the defaults", () => {
     expect(
-      buildGoalTemplateHref(PATH, { ...DEFAULTS, tab: "draft", q: "eng ineer", page: 2 }),
-    ).toBe(`${PATH}?tab=draft&q=eng+ineer&page=2`);
+      buildGoalTemplateHref(PATH, { ...DEFAULTS, status: "draft", q: "eng ineer", page: 2 }),
+    ).toBe(`${PATH}?status=draft&q=eng+ineer&page=2`);
   });
 });

@@ -26,6 +26,7 @@ const ROW = {
   subjectPosition: "Software Engineer",
   subjectDepartment: "IT",
   isAssignedToCaller: false,
+  evaluationType: "both",
   evaluatorName: "Maria Santos",
   perspective: "manager",
   state: "not_started",
@@ -73,25 +74,25 @@ describe("ReviewsContent for an administrator", () => {
   it("offers the cycles that the API sends in the cycle filter, and reads no register", async () => {
     await renderContent();
 
-    expect(await cycleChoices()).toEqual(["All cycles", "CY2026-Q4"]);
+    expect(await cycleChoices()).toEqual(["All Review Cycles", "CY2026-Q4"]);
     expect(getReviewCycles).not.toHaveBeenCalled();
   });
 
   it("keeps a way to clear a chosen cycle that has no row for the caller", async () => {
     await renderContent({ cycleId: DRAFT_ID });
 
-    expect(await cycleChoices()).toEqual(["All cycles", "CY2026-Q4", "Selected cycle"]);
+    expect(await cycleChoices()).toEqual(["All Review Cycles", "CY2026-Q4", "Selected cycle"]);
   });
 });
 
 describe("ReviewsContent for anyone else", () => {
-  it.each(["MANAGER", "USER"])("keeps the cycle filter of a %s, and drops the cycle state of the URL", async (role) => {
+  it.each(["MANAGER", "USER"])("keeps the cycle filter of a %s, and drops the filters of the URL with no control", async (role) => {
     getCurrentUser.mockResolvedValue({ role });
 
     await renderContent({ cycleId: CYCLE_ID, cycleState: "completed", perspective: "self" });
 
     expect(getReviewCycles).not.toHaveBeenCalled();
-    expect(getReviews).toHaveBeenCalledWith({ cycleId: CYCLE_ID, perspective: "self", page: 1, pageSize: 10 });
+    expect(getReviews).toHaveBeenCalledWith({ cycleId: CYCLE_ID, page: 1, pageSize: 10 });
     expect(screen.getByRole("combobox", { name: /^review cycle$/i })).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: /cycle state/i })).toBeNull();
     const words = role === "MANAGER" ? "the reviews about you, and the reviews of your team" : "and the reviews about you";

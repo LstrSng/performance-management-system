@@ -5,45 +5,39 @@ import {
   PageHeader,
   PageHeaderSkeleton,
 } from "@/components/molecules/page-header";
+import { PinnedBody } from "@/components/molecules/pinned-body";
+import { TableCard } from "@/components/molecules/table-card";
 import { DataTableSkeleton } from "@/components/organisms/data-table";
+import { PINNED_STACK_CLASS } from "@/constants/pinned-layout";
 
 /** Shared with `ListingPageSkeleton` so the two never drift apart. */
-const PAGE_CLASS = "grid w-full min-w-0 gap-4 px-3 py-6";
-const CARD_CLASS =
-  "grid min-w-0 gap-4 rounded-pms-card border border-border bg-card p-4 text-card-foreground";
-const TOOLBAR_CLASS = "flex min-w-0 flex-wrap items-end gap-3";
-const FOOTER_CLASS =
-  "flex min-w-0 flex-wrap items-center justify-between gap-3 border-t border-border pt-4";
+const PAGE_CLASS =
+  "grid w-full min-w-0 gap-4 px-pms-gutter py-6 pinned:flex pinned:h-full pinned:flex-col pinned:has-data-[slot=pinned-body]:pb-0";
 
 interface ListingPageTemplateProps {
   title: string;
   description?: ReactNode;
   actions?: ReactNode;
-  toolbar?: ReactNode;
+  /** The list has tabs: they stay in place with the header, and the list scrolls what is under them. */
+  hasTabs?: boolean;
   children: ReactNode;
-  footer?: ReactNode;
 }
 
 export function ListingPageTemplate({
   title,
   description,
   actions,
-  toolbar,
+  hasTabs = false,
   children,
-  footer,
 }: ListingPageTemplateProps) {
   return (
     <div className={PAGE_CLASS}>
       <PageHeader title={title} description={description} actions={actions} />
-      <div className={CARD_CLASS}>
-        {toolbar && (
-          <div data-slot="listing-toolbar" className={TOOLBAR_CLASS}>
-            {toolbar}
-          </div>
-        )}
-        <div className="min-w-0">{children}</div>
-        {footer && <footer className={FOOTER_CLASS}>{footer}</footer>}
-      </div>
+      {hasTabs ? (
+        <div className={`min-w-0 ${PINNED_STACK_CLASS}`}>{children}</div>
+      ) : (
+        <PinnedBody label={`${title} content`}>{children}</PinnedBody>
+      )}
     </div>
   );
 }
@@ -59,7 +53,7 @@ interface ListingPageSkeletonProps {
   selectable?: boolean;
 }
 
-/** Loading state with the same header, card, toolbar, table, and footer as the page. */
+/** Loading state with the same header, toolbar, and table card as the page. */
 export function ListingPageSkeleton({
   description = true,
   actions = 1,
@@ -73,22 +67,15 @@ export function ListingPageSkeleton({
     <div role="status" aria-busy="true" className={PAGE_CLASS}>
       <span className="sr-only">Loading</span>
       <PageHeaderSkeleton description={description} actions={actions} />
-      <div className={CARD_CLASS}>
-        <div className={TOOLBAR_CLASS}>
-          <ListingToolbarSkeleton filters={filters} />
-        </div>
-        <div className="min-w-0">
-          <DataTableSkeleton
-            headings={headings}
-            columnCount={columns}
-            rows={rows}
-            selectable={selectable}
-          />
-        </div>
-        <footer className={FOOTER_CLASS}>
-          <ListingPaginationSkeleton />
-        </footer>
-      </div>
+      <ListingToolbarSkeleton filters={filters} />
+      <TableCard footer={<ListingPaginationSkeleton />}>
+        <DataTableSkeleton
+          headings={headings}
+          columnCount={columns}
+          rows={rows}
+          selectable={selectable}
+        />
+      </TableCard>
     </div>
   );
 }

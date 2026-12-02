@@ -1,5 +1,6 @@
 import { TriangleAlertIcon } from "lucide-react";
 import type { ReviewCycleListRowDto } from "@pms/shared-types";
+import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ReviewCyclesTable } from "@/features/review-cycles/components/review-cycles-table";
 import type { ApiReadResult } from "@/services/api-read";
@@ -40,9 +41,17 @@ export function ReviewCycleNotice({ kind }: { kind: "signed_out" | "forbidden" |
 
 export function ReviewCyclesContent({
   result,
+  lead,
 }: {
   result: ApiReadResult<ReviewCycleListRowDto[]>;
+  /** What stands over the register, or over its notice. */
+  lead?: ReactNode;
 }) {
-  if (result.kind === "ok") return <ReviewCyclesTable rows={result.data} />;
-  return <ReviewCycleNotice kind={result.kind} />;
+  if (result.kind === "ok") return <ReviewCyclesTable rows={result.data} lead={lead} />;
+  return (
+    <div className="grid min-w-0 gap-4">
+      {lead}
+      <ReviewCycleNotice kind={result.kind} />
+    </div>
+  );
 }

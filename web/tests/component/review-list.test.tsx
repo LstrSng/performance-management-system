@@ -18,6 +18,7 @@ const ROW: ReviewListRowDto = {
   subjectPosition: "Software Engineer",
   subjectDepartment: "IT",
   isAssignedToCaller: false,
+  evaluationType: "both",
   evaluatorName: "Maria Santos",
   perspective: "manager",
   state: "in_progress",
@@ -60,31 +61,22 @@ async function choose(filter: RegExp, option: string) {
 beforeEach(() => replace.mockReset());
 
 describe("ReviewList table", () => {
-  it("shows who is reviewed, by whom, the cycle, the stage, the deadline in Manila time, and the status in words", () => {
+  it("shows who is reviewed, by whom, the cycle, what is evaluated, the deadline in Manila time, and the status in words", () => {
     renderList();
 
     const row = within(dataRows()[0]!);
-    for (const text of ["Iging DotTech", "Maria Santos", "CY2026-Q4", "Manager", "Dec 5, 2026", "In Progress"]) {
+    for (const text of ["Iging DotTech", "Maria Santos", "CY2026-Q4", "Goals & Behavioral", "Dec 5, 2026", "In Progress"]) {
       expect(row.getByText(text)).toBeTruthy();
     }
     expect(row.queryByText("Overdue")).toBeNull();
-    expect(row.queryByText("Active")).toBeNull();
   });
 
-  it("shows the position under the employee, and says when the reviewer is you", () => {
-    renderList({ rows: [{ ...ROW, isAssignedToCaller: true }] });
+  // The designer's table holds the name alone: the position, the note on your own review, and the state of the cycle left it.
+  it("writes no position, no note on your own review, and no state of the cycle", () => {
+    renderList({ rows: [{ ...ROW, isAssignedToCaller: true, cycleState: "cancelled" }] });
 
     const row = within(dataRows()[0]!);
-    expect(row.getByText("Software Engineer")).toBeTruthy();
-    expect(row.getByText("Assigned to you")).toBeTruthy();
-  });
-
-  it("shows no position when the cycle froze none, and no note on a review of someone else", () => {
-    renderList({ rows: [{ ...ROW, subjectPosition: null }] });
-
-    const row = within(dataRows()[0]!);
-    expect(row.queryByText("Software Engineer")).toBeNull();
-    expect(row.queryByText("Assigned to you")).toBeNull();
+    for (const text of ["Software Engineer", "Assigned to you", "Cancelled"]) expect(row.queryByText(text)).toBeNull();
   });
 
   it("opens each review from its row, in a link that names the review and keeps the list filters", () => {
@@ -103,12 +95,10 @@ describe("ReviewList table", () => {
     expect(row.queryByText("In Progress")).toBeNull();
   });
 
-  it("names the state of a cycle that is not active, and a deadline that is not set", () => {
-    renderList({ rows: [{ ...ROW, cycleState: "cancelled", deadline: null }] });
+  it("names a deadline that is not set", () => {
+    renderList({ rows: [{ ...ROW, deadline: null }] });
 
-    const row = within(dataRows()[0]!);
-    expect(row.getByText("Cancelled")).toBeTruthy();
-    expect(row.getByText("Not set")).toBeTruthy();
+    expect(within(dataRows()[0]!).getByText("Not set")).toBeTruthy();
   });
 
   it.each([
@@ -124,28 +114,28 @@ describe("ReviewList table", () => {
 });
 
 describe("ReviewList filters", () => {
-  it("offers an administrator the cycle, the cycle state, the stage, and the status", () => {
-    renderList();
+  it.each([
+    ["an administrator", true],
+    ["anyone else", false],
+  ])("offers %s the cycle and the status", (_who, isAdmin) => {
+    renderList({ isAdmin });
 
-    for (const name of [/^review cycle$/i, /cycle state/i, /review type/i, /^status$/i]) {
+    for (const name of [/^review cycle$/i, /^status$/i]) {
       expect(screen.getByRole("combobox", { name })).toBeTruthy();
     }
+    expect(screen.queryByRole("combobox", { name: /cycle state|review type|department/i })).toBeNull();
   });
 
-  it("offers anyone else the cycle, the stage, and the status, and says what the list holds", () => {
+  it("says what the list of anyone else holds", () => {
     renderList({ isAdmin: false });
 
-    expect(screen.getByRole("combobox", { name: /review type/i })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: /status/i })).toBeTruthy();
-    expect(screen.getByRole("combobox", { name: /^review cycle$/i })).toBeTruthy();
-    expect(screen.queryByRole("combobox", { name: /cycle state/i })).toBeNull();
     expect(screen.getByText("These are the reviews that you answer and the reviews about you, in active and completed cycles.")).toBeTruthy();
   });
 
-  it("offers a manager the Team Reviews tab, between My Reviews and Completed, and says what the list holds (D3)", async () => {
+  it("offers a manager the Team Reviews tab, after My Reviews, and says what the list holds (D3)", async () => {
     renderList({ isAdmin: false, isManager: true });
 
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["All Reviews", "My Reviews", "Team Reviews", "Completed"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["All Reviews", "My Reviews", "Team Reviews"]);
     expect(
       screen.getByText("These are the reviews that you answer, the reviews about you, and the reviews of your team, in active and completed cycles."),
     ).toBeTruthy();
@@ -165,16 +155,13 @@ describe("ReviewList filters", () => {
   it("hides the cycle filter when there is no cycle to offer", () => {
     renderList({ cycles: [] });
 
-    expect(screen.getByRole("combobox", { name: /cycle state/i })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: /^status$/i })).toBeTruthy();
     expect(screen.queryByRole("combobox", { name: /^review cycle$/i })).toBeNull();
   });
 
   it.each([
-    [/status/i, "Locked", "/reviews?state=locked"],
-    [/review type/i, "HR", "/reviews?perspective=hr"],
-    [/cycle state/i, "Cancelled", "/reviews?cycleState=cancelled"],
+    [/^status$/i, "Locked", "/reviews?state=locked"],
     [/^review cycle$/i, "CY2026-Q4", `/reviews?cycleId=${CYCLE_ID}`],
-    [/department/i, "Sales", "/reviews?department=Sales"],
     [/^status$/i, "Overdue", "/reviews?state=overdue"],
   ])("puts the %s filter in the URL and goes back to page 1", async (filter, option, href) => {
     renderList({ params: { page: 2 }, total: 45 });
@@ -205,9 +192,9 @@ describe("ReviewList filters", () => {
   });
 
   it("clears the search and every filter together", async () => {
-    renderList({ params: { cycleId: CYCLE_ID, cycleState: "active", perspective: "hr", state: "locked", q: "maria", page: 2 }, total: 45 });
+    renderList({ params: { cycleId: CYCLE_ID, state: "locked", q: "maria", page: 2 }, total: 45 });
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Clear" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Clear Filters" }));
 
     await waitFor(() => expect(lastHref()).toBe("/reviews"));
   });
@@ -216,16 +203,15 @@ describe("ReviewList filters", () => {
 describe("ReviewList tabs", () => {
   const selected = () => screen.getByRole("tab", { selected: true }).textContent;
 
-  it("offers the whole list, the reviews of the caller, and the finished ones", () => {
+  it("offers the whole list and the reviews of the caller", () => {
     renderList();
 
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["All Reviews", "My Reviews", "Completed"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["All Reviews", "My Reviews"]);
     expect(selected()).toBe("All Reviews");
   });
 
   it.each([
     ["My Reviews", {}, "/reviews?view=mine"],
-    ["Completed", {}, "/reviews?view=completed"],
     ["All Reviews", { view: "mine" as const }, "/reviews"],
   ])("puts the %s tab in the URL and goes back to page 1", async (name, params, href) => {
     renderList({ params: { page: 2, ...params }, total: 45 });
@@ -236,12 +222,12 @@ describe("ReviewList tabs", () => {
   });
 
   it("stays on its tab when the filters are cleared", async () => {
-    renderList({ params: { view: "completed", state: "submitted" } });
-    expect(selected()).toBe("Completed");
+    renderList({ params: { view: "mine", state: "submitted" } });
+    expect(selected()).toBe("My Reviews");
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Clear" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Clear Filters" }));
 
-    await waitFor(() => expect(lastHref()).toBe("/reviews?view=completed"));
+    await waitFor(() => expect(lastHref()).toBe("/reviews?view=mine"));
   });
 
   it("says that nothing matches on a tab with no row", () => {

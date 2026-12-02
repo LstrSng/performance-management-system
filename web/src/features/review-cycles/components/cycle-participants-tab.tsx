@@ -34,7 +34,7 @@ export function CycleParticipantsTab({ participants, listKey }: { participants: 
         {
           id: "status",
           label: "Status",
-          allLabel: "All statuses",
+          allLabel: "All Statuses",
           options: STATUS_FILTER_OPTIONS,
           // Late work is any late assignment. The other statuses are the one of the person.
           matches: (person, value) =>

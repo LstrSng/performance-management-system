@@ -17,10 +17,20 @@ import { PasswordInput } from "@/features/auth/components/password-input";
 import { useCredentialsForm } from "@/features/auth/hooks/use-credentials-form";
 import { leaveSignedInDocument } from "@/utils/signed-in-document";
 
+function buttonText(isSubmitting: boolean, lockSecondsLeft: number): string {
+  if (isSubmitting) return "Please wait…";
+  if (lockSecondsLeft === 0) return "Log in";
+  const minutes = String(Math.floor(lockSecondsLeft / 60)).padStart(2, "0");
+  const seconds = String(lockSecondsLeft % 60).padStart(2, "0");
+  return `Try again in ${minutes}:${seconds}`;
+}
+
 export function CredentialsForm() {
   const id = useId();
   const {
     isSubmitting,
+    lockSecondsLeft,
+    lockNotice,
     errors,
     hasInvalidCredentials,
     isIdentifierInvalid,
@@ -87,13 +97,17 @@ export function CredentialsForm() {
           <AlertDescription>{errors.root.message}</AlertDescription>
         </Alert>
       )}
+      {/* Read aloud at the start and the end of a lock. The countdown on the button is not. */}
+      <p role="status" className="text-pms-label empty:sr-only">
+        {lockNotice}
+      </p>
       <Button
         type="submit"
-        disabled={isSubmitting}
-        className="min-h-pms-touch w-full"
+        disabled={isSubmitting || lockSecondsLeft > 0}
+        className="min-h-pms-touch w-full tabular-nums"
       >
         {isSubmitting && <Spinner aria-hidden="true" role="presentation" />}
-        {isSubmitting ? "Please wait…" : "Log in"}
+        {buttonText(isSubmitting, lockSecondsLeft)}
       </Button>
     </form>
   );

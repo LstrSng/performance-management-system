@@ -42,11 +42,11 @@ const headings = () => screen.getAllByRole("columnheader").map((cell) => cell.te
 beforeEach(() => getCurrentUser.mockReset());
 
 describe("the menu", () => {
-  it("names the two template pages in the plural", () => {
+  it("names the two template pages as the Figma sidebar does", () => {
     const labels = JSON.stringify(WORKSPACE_NAVIGATION.hr);
 
-    expect(labels).toContain('"label":"KPI Goal Templates"');
-    expect(labels).toContain('"label":"Behavioral Assessment Templates"');
+    expect(labels).toContain('"label":"KPI Goals"');
+    expect(labels).toContain('"label":"Behavioral Assessment"');
   });
 });
 
@@ -111,7 +111,7 @@ describe("table columns", () => {
   it("orders All Reviews", () => {
     render(<ReviewsTable rows={[]} emptyMessage="None" />);
 
-    expect(headings()).toEqual(["Employee", "Review Cycle", "Review Type", "Reviewer", "Due Date", "Status"]);
+    expect(headings()).toEqual(["Employee Name", "Review Cycle", "Evaluation Type", "Reviewer", "Due Date", "Status"]);
   });
 
   it("shows headings in capitals by style, so they are still read as words", () => {
@@ -138,7 +138,7 @@ describe("table columns", () => {
   it("orders the KPI goal templates", () => {
     render(<GoalTemplateList templates={[]} isLoading />);
 
-    expect(headings()).toEqual(["Template Name", "Applicable Position / Role", "Indicators", "Status", "Last Updated"]);
+    expect(headings()).toEqual(["Template Name", "Applicable Position", "Indicators", "Last Updated", "Status"]);
   });
 
   it("orders the behavioral templates, with the description of each", () => {
@@ -165,7 +165,7 @@ describe("table columns", () => {
       />,
     );
 
-    expect(headings()).toEqual(["Template Name", "Description", "Review Type", "Questions", "Last Updated", "Status"]);
+    expect(headings()).toEqual(["Template Name", "Description", "Questions", "Last Updated", "Status"]);
     expect(screen.getByRole("cell", { name: "6" })).toBeTruthy();
     expect(screen.getByText("Reflect on observable behaviors.")).toBeTruthy();
   });
@@ -184,6 +184,7 @@ describe("one review", () => {
           subjectPosition: "Software Engineer",
           subjectDepartment: "IT",
           isAssignedToCaller: false,
+          evaluationType: "both",
           evaluatorName: "Iging ManagerDotTech",
           perspective: "manager",
           state: "not_started",
@@ -207,10 +208,11 @@ describe("one review", () => {
       "Employee",
       "Department",
       "Review Cycle",
-      "Review Type",
-      "Reviewer",
       "Due Date",
       "Status",
+      // The designer gives the five facts above. These two follow where no stage card names them.
+      "Reviewer",
+      "Review Type",
     ]);
     expect(screen.getByText("Overdue")).toBeTruthy();
     expect(screen.queryByText("Not Started")).toBeNull();

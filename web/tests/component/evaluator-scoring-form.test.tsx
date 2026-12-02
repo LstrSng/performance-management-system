@@ -68,7 +68,12 @@ const ratings = (name: RegExp) => screen.getByRole("radiogroup", { name });
 const rating = (question: RegExp, choice: string) => within(ratings(question)).getByRole("radio", { name: choice });
 const rate = (question: RegExp, choice: string) => userEvent.setup().click(rating(question, choice));
 const choicesOf = (question: RegExp) => within(ratings(question)).getAllByRole("radio").map((radio) => radio.getAttribute("aria-label"));
-const completion = () => within(screen.getByRole("complementary", { name: "Review completion" }));
+const completion = () => within(screen.getByRole("complementary", { name: "Review Progress" }));
+/** The big count: two sizes of text in one line. */
+const count = (words: string) => completion().getByText((_, element) => element?.tagName === "P" && element.textContent === words);
+const tiles = () => completion().getAllByRole("listitem").map((tile) => tile.textContent);
+const section = (title: string) => screen.getByRole("button", { name: new RegExp(title) });
+const openSection = (title: string) => userEvent.setup().click(section(title));
 const NUMBERS = ["1 Never", "2 Rarely", "3 Sometimes", "4 Often", "5 Always"];
 const text = (name: RegExp) => screen.getByRole("textbox", { name });
 const button = (name: string) => screen.getByRole("button", { name });
@@ -80,24 +85,52 @@ beforeEach(() => {
 });
 
 describe("EvaluatorScoringForm questions", () => {
-  it("shows each section with its questions, and marks the optional ones", () => {
+  it("shows each section with its questions, and marks the optional ones", async () => {
     renderForm();
 
-    expect(screen.getByRole("group", { name: "Collaboration" })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Ownership" })).toBeTruthy();
     expect(ratings(/Shares knowledge/)).toHaveAttribute("aria-required", "true");
     expect(text(/Tell us more/)).toHaveAccessibleDescription("Optional");
+    await openSection("Ownership");
     expect(text(/One strength/)).toHaveAccessibleDescription("Optional");
     expect(box(/Asks for help/)).toBeRequired();
   });
 
-  it("numbers the sections and counts their questions", () => {
+  it("numbers the sections, counts their questions, and numbers each question", () => {
     renderForm();
 
-    const first = screen.getByRole("group", { name: "Collaboration" });
-    expect(within(first).getByText("01")).toHaveAttribute("aria-hidden", "true");
-    expect(within(first).getByText("3 questions")).toBeTruthy();
-    expect(within(screen.getByRole("group", { name: "Ownership" })).getByText("2 questions")).toBeTruthy();
+    expect(within(section("Collaboration")).getByText("01")).toHaveAttribute("aria-hidden", "true");
+    expect(within(section("Collaboration")).getByText("3 questions")).toBeTruthy();
+    expect(within(section("Ownership")).getByText("2 questions")).toBeTruthy();
+    expect(screen.getAllByText(/^Question \d$/).map((chip) => chip.textContent)).toEqual(["Question 1", "Question 2", "Question 3"]);
+  });
+
+  it("opens the first section, keeps one open at a time, and lets that one close", async () => {
+    renderForm();
+    expect(section("Collaboration")).toHaveAttribute("aria-expanded", "true");
+    expect(section("Ownership")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("combobox")).toBeNull();
+
+    await openSection("Ownership");
+
+    expect(section("Ownership")).toHaveAttribute("aria-expanded", "true");
+    expect(section("Collaboration")).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("radiogroup")).toBeNull();
+    await openSection("Ownership");
+    expect(section("Ownership")).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("keeps the answers of a closed section, shows them again, and saves them", async () => {
+    renderForm();
+    await rate(/Meets commitments/, "4 Often");
+    await userEvent.setup().type(text(/Tell us more/), "Steady.");
+
+    await openSection("Ownership");
+    await userEvent.setup().click(button("Save as Draft"));
+
+    expect(onSave.mock.calls[0]?.[0].answers.map((answer: { questionId: string }) => answer.questionId)).toEqual([STRICT, NOTE]);
+    await openSection("Collaboration");
+    expect(rating(/Meets commitments/, "4 Often")).toBeChecked();
+    expect((text(/Tell us more/) as HTMLTextAreaElement).value).toBe("Steady.");
   });
 
   it("offers the five ratings with their words, and Not Observed where the question allows it", () => {
@@ -135,6 +168,32 @@ describe("EvaluatorScoringForm questions", () => {
     expect(onSave.mock.calls[0]?.[0].answers.map((answer: { questionId: string }) => answer.questionId)).toEqual([STRICT]);
   });
 
+  it("lays the ratings out in one row of equal tiles where there is room, however many there are", () => {
+    renderForm();
+
+    for (const name of [/Shares knowledge/, /Meets commitments/]) {
+      expect(ratings(name)).toHaveClass("grid-cols-2", "@lg:grid-flow-col", "@lg:auto-cols-fr");
+    }
+    expect(rating(/Meets commitments/, "4 Often")).toHaveClass("min-h-14", "bg-muted", "border-border", "data-checked:border-primary");
+  });
+
+  it("rules off each question, and writes it in the question size under its number", () => {
+    renderForm();
+
+    const chip = screen.getByText("Question 1");
+    expect(chip).toHaveClass("uppercase", "tracking-[0.08em]");
+    expect(chip.closest("ol")).toHaveClass("divide-y");
+    expect(screen.getByText("Shares knowledge", { exact: false, selector: "p" })).toHaveClass("text-pms-table", "font-semibold");
+  });
+
+  it("holds the written feedback in its own card, marked as optional", () => {
+    renderForm();
+
+    const card = within(screen.getByRole("region", { name: "Written Feedback" }));
+    expect(card.getByText("Optional")).toBeTruthy();
+    expect(card.getByRole("textbox", { name: "Written Feedback (optional)" })).toBeTruthy();
+  });
+
   it("limits a written answer to what the API takes", () => {
     renderForm();
 
@@ -142,16 +201,20 @@ describe("EvaluatorScoringForm questions", () => {
   });
 });
 
-describe("EvaluatorScoringForm completion", () => {
+describe("EvaluatorScoringForm progress", () => {
   it("counts the required questions answered, Not Observed among them", async () => {
-    renderForm();
-    expect(completion().getByText("0 / 3 required questions answered")).toBeTruthy();
+    renderForm({ progressTitle: "Self-Assessment" });
+    expect(completion().getByText("Self-Assessment")).toBeTruthy();
+    expect(count("0 / 3")).toBeTruthy();
+    expect(completion().getByText("Required questions answered")).toBeTruthy();
     expect(completion().getByText("0%")).toBeTruthy();
+    expect(tiles()).toEqual(["0Answered", "3Unanswered"]);
 
     await rate(/Shares knowledge/, "Not Observed");
     await userEvent.setup().type(text(/Tell us more/), "An optional note counts for nothing.");
 
-    expect(completion().getByText("1 / 3 required questions answered")).toBeTruthy();
+    expect(count("1 / 3")).toBeTruthy();
+    expect(tiles()).toEqual(["1Answered", "2Unanswered"]);
     expect(completion().getByText("33%")).toBeTruthy();
     expect(completion().getByRole("progressbar", { name: "Required questions answered" })).toHaveAttribute("aria-valuenow", "33");
   });
@@ -159,18 +222,36 @@ describe("EvaluatorScoringForm completion", () => {
   it("is complete with no required question", () => {
     renderForm({ sections: [{ sectionId: guid(121), title: "Notes", questions: [SECTIONS[0]!.questions[2]!] }] });
 
-    expect(completion().getByText("0 / 0 required questions answered")).toBeTruthy();
+    expect(count("0 / 0")).toBeTruthy();
     expect(completion().getByText("100%")).toBeTruthy();
     expect(completion().queryByText(/Not Observed is a valid answer/)).toBeNull();
   });
 
-  it("holds both actions, and says what Not Observed does", () => {
+  it("holds both actions, under the rule of the required questions", () => {
     renderForm();
 
     expect(completion().getByRole("button", { name: "Save as Draft" })).toBeTruthy();
     expect(completion().getByRole("button", { name: "Submit Review" })).toBeTruthy();
-    expect(completion().getByText("Not Observed is a valid answer and is excluded from rating averages.")).toBeTruthy();
-    expect(completion().getByText("Save your progress, then submit when you are ready.")).toBeTruthy();
+    expect(completion().getByText("Complete all required questions before submitting.")).toBeTruthy();
+    expect(completion().queryByText(/Not Observed is a valid answer/)).toBeNull();
+  });
+
+  it("says what holds the caller back, in place of that rule", () => {
+    renderForm({ note: "Waiting for the Self stage." });
+
+    expect(completion().getByText("Waiting for the Self stage.")).toBeTruthy();
+    expect(completion().queryByText(/before submitting/)).toBeNull();
+  });
+
+  it("says why a read only review cannot change, in the panel or, with no panel, over the questions", () => {
+    const { unmount } = renderForm({ isEditable: false, initialAnswers: COMPLETE, note: "This review is submitted." });
+    expect(completion().getByText("This review is submitted.")).toBeTruthy();
+    unmount();
+
+    renderForm({ isEditable: false, note: "This review is submitted.", summary: <p>Summary</p> });
+    const words = screen.getByText("This review is submitted.");
+    expect(screen.queryByRole("complementary", { name: "Review Progress" })).toBeNull();
+    expect(screen.getByText("Summary").compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
@@ -199,11 +280,36 @@ describe("EvaluatorScoringForm save and submit", () => {
 
     expect(ratings(/Meets commitments/)).toHaveAttribute("aria-invalid", "true");
     expect(ratings(/Meets commitments/)).toHaveAccessibleDescription("Answer this question.");
-    expect(box(/Asks for help/).getAttribute("aria-invalid")).toBe("true");
     expect(ratings(/Shares knowledge/)).not.toHaveAttribute("aria-invalid", "true");
     expect(screen.getByText("Answer every required question before you submit.")).toBeTruthy();
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(onSubmit).not.toHaveBeenCalled();
+    // A closed section says how many of its questions have a problem.
+    expect(within(section("Collaboration")).getByText("1 to fix")).toBeTruthy();
+    expect(within(section("Ownership")).getByText("1 to fix")).toBeTruthy();
+    await openSection("Ownership");
+    expect(box(/Asks for help/).getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("opens the section of the first problem, and moves the focus there", async () => {
+    renderForm({ initialAnswers: { [RATE]: "4", [CHOICE]: OFTEN } });
+    await openSection("Ownership");
+
+    fireEvent.click(button("Submit Review"));
+
+    expect(section("Collaboration")).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(rating(/Meets commitments/, "1 Never")).toHaveFocus());
+  });
+
+  it("opens the section of a problem that the server found", async () => {
+    onSave.mockResolvedValue({ message: "Some answers do not fit.", fieldErrors: { [SHORT]: "This text is not taken." } });
+    renderForm();
+
+    await userEvent.setup().click(button("Save as Draft"));
+
+    expect(await screen.findByText("This text is not taken.")).toBeTruthy();
+    expect(section("Ownership")).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(text(/One strength/)).toHaveFocus());
   });
 
   it("drops the problem of a question once it is answered, and keeps the others", async () => {
@@ -216,6 +322,7 @@ describe("EvaluatorScoringForm save and submit", () => {
     expect(ratings(/Meets commitments/)).not.toHaveAttribute("aria-invalid", "true");
     expect(ratings(/Meets commitments/)).not.toHaveAccessibleDescription("Answer this question.");
     expect(ratings(/Shares knowledge/)).toHaveAttribute("aria-invalid", "true");
+    await openSection("Ownership");
     expect(box(/Asks for help/)).toHaveAttribute("aria-invalid", "true");
   });
 
@@ -246,6 +353,7 @@ describe("EvaluatorScoringForm save and submit", () => {
 
     fireEvent.click(button("Submit Review"));
 
+    await waitFor(() => expect(section("Ownership")).toHaveAttribute("aria-expanded", "true"));
     await waitFor(() => expect(box(/Asks for help/)).toHaveFocus());
   });
 
@@ -341,6 +449,26 @@ describe("EvaluatorScoringForm focus after a result", () => {
   });
 });
 
+describe("EvaluatorScoringForm layout", () => {
+  it("scrolls the review between the header and the progress, which stay in place", () => {
+    renderForm({ header: <h1>Assessment Details</h1>, summary: <p>Summary</p>, history: <p>Earlier</p> });
+    const body = screen.getByRole("region", { name: "Assessment" });
+
+    expect(body).toHaveAttribute("tabindex", "0");
+    expect(body).toHaveClass("relative", "split:overflow-y-auto");
+    // A narrow progress column leaves the review room for its facts in one row at 1440.
+    expect(body.parentElement).toHaveClass("split:grid-cols-[minmax(0,1fr)_18rem]");
+    expect(screen.getByRole("complementary", { name: "Review Progress" }).parentElement).toHaveClass("relative", "split:overflow-y-auto");
+    for (const words of ["Summary", "Earlier"]) expect(within(body).getByText(words)).toBeTruthy();
+    expect(within(body).getByRole("heading", { name: "Behavioral Performance" })).toBeTruthy();
+    expect(within(body).queryByRole("heading", { name: "Assessment Details" })).toBeNull();
+    expect(within(body).queryByRole("complementary", { name: "Review Progress" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Assessment Details" }).closest('[data-slot="sticky-page-header"]')).toContainElement(
+      button("Back to Reviews"),
+    );
+  });
+});
+
 describe("EvaluatorScoringForm leaving", () => {
   const unloadIsBlocked = () => {
     const event = new Event("beforeunload", { cancelable: true });
@@ -382,21 +510,38 @@ describe("EvaluatorScoringForm leaving", () => {
 });
 
 describe("EvaluatorScoringForm read only", () => {
-  it("shows the saved answers as words, with no control to change them", () => {
+  it("shows the saved answers as words, with no control to change them", async () => {
     renderForm({
       isEditable: false,
       initialAnswers: { [RATE]: "not_observed", [STRICT]: "5", [CHOICE]: OFTEN, [NOTE]: "Steady." },
     });
 
-    for (const answer of ["Not Observed", "5 · Always", "Often", "Steady.", "No answer"]) {
+    for (const answer of ["Not Observed", "5 · Always", "Steady."]) {
       expect(screen.getByText(answer)).toBeTruthy();
     }
-    expect(screen.queryByRole("combobox")).toBeNull();
+    // The progress counts the saved answers, and offers nothing to do with them.
+    expect(tiles()).toEqual(["3Answered", "0Unanswered"]);
+    expect(completion().queryByRole("button")).toBeNull();
+    expect(completion().queryByText(/before submitting|Not Observed is a valid answer/)).toBeNull();
     expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.queryByRole("complementary", { name: "Review completion" })).toBeNull();
+    await openSection("Ownership");
+    for (const answer of ["Often", "No answer"]) expect(screen.getByText(answer)).toBeTruthy();
+    expect(screen.queryByRole("combobox")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("button", { name: /Save draft|Submit review/ })).toBeNull();
     expect(button("Back to Reviews")).toBeTruthy();
+  });
+
+  it("shows no progress where there is no answer to count", () => {
+    renderForm({ isEditable: false });
+
+    expect(screen.queryByRole("complementary", { name: "Review Progress" })).toBeNull();
+  });
+
+  it("shows no questions card to a reader who may not read the review", () => {
+    renderForm({ sections: [], isEditable: false, isRestricted: true });
+
+    expect(screen.queryByRole("heading", { name: "Behavioral Performance" })).toBeNull();
   });
 
   it("says that the template has no question", () => {

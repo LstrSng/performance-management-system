@@ -23,4 +23,7 @@ export class CurrentUserResponseDto implements CurrentUserDto {
 
   @ApiProperty({ example: "Doe", nullable: true, type: String })
   lastName: string | null;
+
+  @ApiProperty({ example: "Acme Corporation", nullable: true, type: String })
+  company: string | null;
 }

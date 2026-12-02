@@ -71,6 +71,7 @@ const DETAIL = {
   employeeName: "Iging UserDotTech",
   position: "Software Engineer",
   kpiTemplateName: "Engineer goals",
+  kpiTemplateDescription: "Deliver the plan.",
   kpiTemplateVersion: 2,
   status: "returned",
   evaluationStart: "2026-10-01",
@@ -143,6 +144,14 @@ test("a record says the position and the frozen KPI template, each of which may 
   for (const field of ["position", "kpiTemplateName", "kpiTemplateVersion"]) {
     assert.equal(parsed({ ...ROW, [field]: undefined }), false, field);
   }
+});
+
+test("a record says what its KPI template is for, which may be unknown, and a list row does not", () => {
+  const parsed = (change) => shared.accomplishmentDetailSchema.safeParse({ ...DETAIL, ...change });
+  assert.equal(parsed({}).data.kpiTemplateDescription, "Deliver the plan.");
+  assert.equal(parsed({ kpiTemplateDescription: null }).success, true);
+  assert.equal(parsed({ kpiTemplateDescription: undefined }).success, false);
+  assert.equal("kpiTemplateDescription" in shared.accomplishmentListRowSchema.shape, false);
 });
 
 test("each reported value may carry its own remarks", () => {

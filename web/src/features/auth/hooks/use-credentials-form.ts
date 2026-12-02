@@ -3,6 +3,7 @@
 import type { FocusEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+
 import type { RegisterOptions } from "react-hook-form";
 import { useForm } from "react-hook-form";
 
@@ -10,6 +11,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
 } from "@/features/auth/services/auth-credentials";
+import { useLoginLock } from "@/features/auth/hooks/use-login-lock";
 import { submitCredentials } from "@/features/auth/services/submit-credentials";
 
 interface CredentialsFields {
@@ -24,6 +26,8 @@ const REQUIRED_TEXT = (message: string) => ({
 
 export function useCredentialsForm() {
   const router = useRouter();
+  const lock = useLoginLock();
+  const { release } = lock;
   const {
     register,
     getFieldState,
@@ -41,12 +45,14 @@ export function useCredentialsForm() {
 
   useEffect(() => {
     function resetRestoredLogin(event: PageTransitionEvent) {
-      if (event.persisted) reset();
+      if (!event.persisted) return;
+      reset();
+      release();
     }
 
     window.addEventListener("pageshow", resetRestoredLogin);
     return () => window.removeEventListener("pageshow", resetRestoredLogin);
-  }, [reset]);
+  }, [reset, release]);
 
   function clearInvalidCredentials() {
     if (getFieldState("password").error?.type === "invalidCredentials") {
@@ -83,6 +89,10 @@ export function useCredentialsForm() {
       router.replace("/");
       return;
     }
+    if (result.kind === "locked" && result.retryAfterSeconds) {
+      lock.start(result.retryAfterSeconds, result.message);
+      return;
+    }
     if (result.kind === "invalidCredentials") {
       setError(
         "password",
@@ -117,6 +127,8 @@ export function useCredentialsForm() {
 
   return {
     isSubmitting,
+    lockSecondsLeft: lock.secondsLeft,
+    lockNotice: lock.notice,
     errors,
     hasInvalidCredentials,
     isIdentifierInvalid,
@@ -124,7 +136,11 @@ export function useCredentialsForm() {
     fields: {
       identifier: registerCredentialField("identifier", {
         ...REQUIRED_TEXT("Enter your email or username."),
-        onChange: clearInvalidCredentials,
+        // A lock belongs to one login name: another name may log in.
+        onChange: () => {
+          clearInvalidCredentials();
+          release();
+        },
       }),
       password: registerCredentialField("password", {
         required: "Enter your password.",

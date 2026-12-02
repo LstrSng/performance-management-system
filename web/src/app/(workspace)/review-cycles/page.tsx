@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { ListingPageTemplate } from "@/components/templates/listing-page-template";
+import { PINNED_STACK_CLASS } from "@/constants/pinned-layout";
 import { CycleAttention } from "@/features/review-cycles/components/cycle-attention";
 import { getCycleAttention } from "@/features/review-cycles/services/attention-reader";
 import { ReviewCycleSavedNotice } from "@/features/review-cycles/components/review-cycle-saved-notice";
@@ -17,13 +18,13 @@ interface ReviewCyclesPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-async function ReviewCycles({ searchParams }: ReviewCyclesPageProps) {
+async function ReviewCycles({ searchParams, lead }: ReviewCyclesPageProps & { lead: ReactNode }) {
   const [result, params] = await Promise.all([getReviewCycles(), searchParams]);
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div className={`grid min-w-0 gap-4 ${PINNED_STACK_CLASS}`}>
       <ReviewCycleSavedNotice saved={params.saved} />
-      <ReviewCyclesContent result={result} />
+      <ReviewCyclesContent result={result} lead={lead} />
     </div>
   );
 }
@@ -40,17 +41,22 @@ export default function ReviewCyclesPage({ searchParams }: ReviewCyclesPageProps
     <ListingPageTemplate
       title="Review Cycles"
       description="Plan, launch, and monitor employee performance review cycles."
+      hasTabs
       actions={
         <Suspense fallback={null}>
           <CreateCycleAction />
         </Suspense>
       }
     >
-      <Suspense fallback={null}>
-        <Attention />
-      </Suspense>
       <Suspense fallback={<ReviewCyclesTable rows={[]} isLoading />}>
-        <ReviewCycles searchParams={searchParams} />
+        <ReviewCycles
+          searchParams={searchParams}
+          lead={
+            <Suspense fallback={null}>
+              <Attention />
+            </Suspense>
+          }
+        />
       </Suspense>
     </ListingPageTemplate>
   );

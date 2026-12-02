@@ -36,6 +36,7 @@ const DETAIL = {
   subjectPosition: "Software Engineer",
   subjectDepartment: "IT",
   isAssignedToCaller: false,
+  evaluationType: "both",
   evaluatorName: "Iging UserDotTech",
   perspective: "self",
   state: "not_started",

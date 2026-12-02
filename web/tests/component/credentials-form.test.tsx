@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { CredentialsForm } from "@/features/auth/components/credentials-form";
@@ -99,4 +99,52 @@ it("marks both login fields invalid and links them to one inline error", async (
   expect(identifier).toHaveAttribute("aria-invalid", "false");
   expect(password).toHaveAttribute("aria-invalid", "false");
   expect(screen.queryByText(message)).not.toBeInTheDocument();
+});
+
+async function lockTheLogin(seconds: number) {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.mocked(submitCredentials).mockResolvedValueOnce({
+    kind: "locked",
+    retryAfterSeconds: seconds,
+    message: "Too many attempts. Log in is paused.",
+  });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(<CredentialsForm />);
+  await user.type(screen.getByLabelText("Email or username"), "admin001");
+  await user.type(screen.getByLabelText("Password"), "wrong-password");
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+  return user;
+}
+
+it("disables the login button with a countdown while the login is locked, then enables it", async () => {
+  await lockTheLogin(62);
+
+  const button = await screen.findByRole("button", { name: "Try again in 01:02" });
+  expect(button).toBeDisabled();
+  expect(screen.getByRole("status")).toHaveTextContent("Too many attempts. Log in is paused.");
+  // A region removed from the screen is not announced: it stays in the page, out of sight.
+  expect(screen.getByRole("status")).toHaveClass("empty:sr-only");
+
+  await act(() => vi.advanceTimersByTimeAsync(3_000));
+  expect(button).toHaveAccessibleName("Try again in 00:59");
+  expect(screen.getByRole("status")).not.toHaveTextContent("00:59");
+
+  await act(() => vi.advanceTimersByTimeAsync(60_000));
+  expect(screen.getByRole("button", { name: "Log in" })).toBeEnabled();
+  expect(screen.getByRole("status")).toHaveTextContent("You can try to log in again.");
+  vi.useRealTimers();
+});
+
+it("sends nothing while locked, and frees the button when another name is typed", async () => {
+  const user = await lockTheLogin(900);
+  await screen.findByRole("button", { name: "Try again in 15:00" });
+  vi.mocked(submitCredentials).mockClear();
+
+  await user.type(screen.getByLabelText("Password"), "{Enter}");
+  expect(submitCredentials).not.toHaveBeenCalled();
+
+  await user.type(screen.getByLabelText("Email or username"), "x");
+  expect(screen.getByRole("button", { name: "Log in" })).toBeEnabled();
+  expect(screen.getByRole("status").textContent).toBe("");
+  vi.useRealTimers();
 });

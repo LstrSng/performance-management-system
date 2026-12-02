@@ -23,44 +23,45 @@ export function ListingToolbar({
   onClear,
 }: ListingToolbarProps) {
   return (
-    <div className="flex w-full min-w-0 flex-wrap items-end gap-2">
-      <SearchField
-        label={searchLabel}
-        value={searchValue}
-        placeholder={searchPlaceholder}
-        onChange={(event) => onSearchChange(event.currentTarget.value)}
-      />
-      {filters}
-      {onClear && (
-        <Button
-          type="button"
-          variant="ghost"
-          className="min-h-pms-touch rounded-pms-control text-pms-label"
-          onClick={onClear}
-        >
-          Clear
-        </Button>
-      )}
+    <div className="flex w-full min-w-0 flex-wrap items-start gap-2">
+      <div className="w-full min-w-0 sm:w-64">
+        <SearchField
+          label={searchLabel}
+          value={searchValue}
+          placeholder={searchPlaceholder ?? searchLabel}
+          onChange={(event) => onSearchChange(event.currentTarget.value)}
+        />
+      </div>
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:justify-end">
+        {filters}
+        {onClear && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-pms-touch rounded-pms-control"
+            onClick={onClear}
+          >
+            Clear Filters
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
 
-/** Search field and filter selects: label line above a touch-height control. */
+/** Search field at the start and filter selects at the end, each of touch height. */
 export function ListingToolbarSkeleton({ filters = 2 }: { filters?: number }) {
   return (
     <div
       aria-hidden="true"
-      className="flex w-full min-w-0 flex-wrap items-end gap-2"
+      className="flex w-full min-w-0 flex-wrap items-center gap-2"
     >
-      {Array.from({ length: filters + 1 }, (_, index) => (
-        <div
-          key={index}
-          className={`grid min-w-0 gap-2 ${index === 0 ? "w-full sm:w-64" : "w-full sm:w-48"}`}
-        >
-          <Skeleton className="h-[1lh] w-20 text-pms-label" />
-          <Skeleton className="h-pms-touch w-full rounded-lg" />
-        </div>
-      ))}
+      <Skeleton className="h-pms-touch w-full rounded-pms-control sm:w-64" />
+      <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:justify-end">
+        {Array.from({ length: filters }, (_, index) => (
+          <Skeleton key={index} className="h-pms-touch w-full rounded-pms-control sm:w-48" />
+        ))}
+      </div>
     </div>
   );
 }

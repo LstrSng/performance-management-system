@@ -16,6 +16,7 @@ import { UserRole } from "../entities/user-role.entity.js";
 import { User } from "../entities/user.entity.js";
 import type { JwtPayload } from "../types/jwt-payload.types.js";
 import { AuthService } from "./auth.service.js";
+import { LoginLockedException, UnknownNameLocks } from "./login-lock.js";
 import { AccountRegistrationService } from "./account-registration.service.js";
 
 const user: User = {
@@ -97,13 +98,12 @@ describe("Auth services", () => {
     for (let attempt = 0; attempt < 5; attempt++) {
       await expect(
         service.login(attempt % 2 ? user.email : user.username, "wrong-password"),
-      ).rejects.toThrow(UnauthorizedException);
+      ).rejects.toThrow(attempt < 4 ? UnauthorizedException : LoginLockedException);
     }
     expect(account.loginLockedUntil).toEqual(new Date("2026-11-13T00:15:00Z"));
     vi.setSystemTime(new Date("2026-11-13T00:14:59Z"));
-    await expect(service.login(user.email, "right-password")).rejects.toThrow(
-      UnauthorizedException,
-    );
+    // The right password gets the same answer as a wrong one while the lock holds.
+    await expect(service.login(user.email, "right-password")).rejects.toMatchObject({ retryAfterSeconds: 1 });
     expect(account.loginLockedUntil).toEqual(new Date("2026-11-13T00:15:00Z"));
     vi.setSystemTime(new Date("2026-11-13T00:15:00Z"));
     await expect(service.login(user.email, "right-password")).resolves.toMatchObject({
@@ -117,6 +117,47 @@ describe("Auth services", () => {
     expect(account.failedLoginAttempts).toBe(1);
     await service.login(user.email, "right-password");
     expect(account.failedLoginAttempts).toBe(0);
+  });
+
+  /** The answer of one rejected login, as the client sees it. */
+  async function answerOf(identifier: string) {
+    const error = await service.login(identifier, "wrong-password").catch((thrown: unknown) => thrown);
+    const { retryAfterSeconds } = error as { retryAfterSeconds?: number };
+    const http = error as UnauthorizedException;
+    return { status: http.getStatus(), body: http.getResponse(), retryAfterSeconds };
+  }
+
+  it("answers a real account and an unknown name alike, before and during the lock", async () => {
+    vi.setSystemTime(new Date("2026-11-13T00:00:00Z"));
+    const account = { ...user, passwordHash: await bcrypt.hash("right-password", 4) };
+    users.findOne.mockImplementation(async (options) =>
+      (options.where as { username?: string }).username === user.username ? account : null,
+    );
+    users.update.mockImplementation(async (_id, state) => {
+      Object.assign(account, state);
+    });
+
+    for (let attempt = 1; attempt <= 7; attempt++) {
+      const real = await answerOf(user.username);
+      expect(await answerOf("nobody"), `attempt ${attempt}`).toEqual(real);
+      expect(real.status).toBe(attempt < 5 ? 401 : 429);
+      expect(real.retryAfterSeconds).toBe(attempt < 5 ? undefined : 900);
+    }
+
+    vi.setSystemTime(new Date("2026-11-13T00:15:00Z"));
+    expect((await answerOf("nobody")).status).toBe(401);
+    expect((await answerOf(user.username)).status).toBe(401);
+  });
+
+  it("holds a limited number of unknown names, the oldest dropped first", () => {
+    const locks = new UnknownNameLocks(2);
+    for (let attempt = 0; attempt < 5; attempt++) locks.fail("first", 0);
+    expect(locks.fail("first", 0)).not.toBeNull();
+
+    locks.fail("second", 0);
+    locks.fail("third", 0);
+
+    expect(locks.fail("first", 0)).toBeNull();
   });
 
   describe("refreshToken", () => {
@@ -230,6 +271,7 @@ describe("Auth services", () => {
       employeeCode: "ITI-003",
       firstName: "Jane",
       lastName: "Doe",
+      company: "Mayon Consolidated Inc.",
     } as EmployeeDomain;
     const managerRole = { id: "2", code: "MANAGER", name: "Manager" } as UserRole;
 
@@ -248,6 +290,7 @@ describe("Auth services", () => {
         employeeCode: "ITI-003",
         firstName: "Jane",
         lastName: "Doe",
+        company: "Mayon Consolidated Inc.",
       });
       expect(employees.findOne).toHaveBeenCalledWith({ where: { id: user.employeeId } });
     });
@@ -264,7 +307,7 @@ describe("Auth services", () => {
       const current = await service.getCurrentUser(user.id);
 
       expect(roles.findOne).toHaveBeenCalledWith({ where: { id: user.userRoleId } });
-      expect(current).toMatchObject({ employeeCode: null, firstName: null, lastName: null });
+      expect(current).toMatchObject({ employeeCode: null, firstName: null, lastName: null, company: null });
     });
 
     it("rejects a token whose user no longer exists", async () => {

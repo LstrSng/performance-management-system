@@ -6,6 +6,8 @@ import type { ComponentProps } from "react";
 
 import { StatusBadge } from "@/components/atoms/status-badge";
 import { PERSON_LINK_CLASS, PersonCell } from "@/components/molecules/person-cell";
+import { TABLE_PRIMARY_LINK_CLASS } from "@/constants/table-name-link";
+import { TableCard } from "@/components/molecules/table-card";
 import { DataTable } from "@/components/organisms/data-table";
 import { FilteredTable } from "@/components/organisms/filtered-table";
 import {
@@ -16,8 +18,6 @@ import {
 } from "@/constants/domain-labels";
 import { kpiTemplateLabel } from "@/features/position-goals/services/kpi-template-label";
 
-const LINK_CLASS =
-  "inline-grid min-h-pms-touch content-center rounded-pms-control font-medium text-primary hover:underline focus-visible:underline";
 
 interface AccomplishmentsTableProps {
   caption: string;
@@ -29,7 +29,7 @@ interface AccomplishmentsTableProps {
 
 export function AccomplishmentsTable({ caption, rows, emptyMessage, namesEmployees }: AccomplishmentsTableProps) {
   const open = (row: AccomplishmentListRowDto, words: string, context: string) => (
-    <Link href={`/goals/${row.accomplishmentId}`} className={namesEmployees ? PERSON_LINK_CLASS : LINK_CLASS}>
+    <Link href={`/goals/${row.accomplishmentId}`} className={namesEmployees ? PERSON_LINK_CLASS : TABLE_PRIMARY_LINK_CLASS}>
       {words}
       <span className="sr-only">: open the KPI report {context}</span>
     </Link>
@@ -86,7 +86,11 @@ export function AccomplishmentsTable({ caption, rows, emptyMessage, namesEmploye
 
   // Your own reports are few. The reports of others are searched and filtered.
   if (!namesEmployees || rows.length === 0) {
-    return <DataTable caption={caption} rows={rows} getRowId={getRowId} emptyMessage={emptyMessage} columns={columns} />;
+    return (
+      <TableCard>
+        <DataTable caption={caption} rows={rows} getRowId={getRowId} emptyMessage={emptyMessage} columns={columns} />
+      </TableCard>
+    );
   }
 
   const cycles = new Map(rows.map((row) => [row.cycleId, row.cycleName]));
@@ -112,7 +116,7 @@ export function AccomplishmentsTable({ caption, rows, emptyMessage, namesEmploye
         {
           id: "status",
           label: "Status",
-          allLabel: "All statuses",
+          allLabel: "All Statuses",
           options: ACCOMPLISHMENT_STATUSES.map((value) => ({ value, label: ACCOMPLISHMENT_STATUS_LABELS[value] })),
           matches: (row, value) => row.status === value,
         },

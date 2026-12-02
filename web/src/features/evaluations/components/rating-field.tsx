@@ -31,7 +31,7 @@ export function RatingField({ question, choices, value, error, onChange }: Ratin
 
   return (
     <Field data-invalid={invalid}>
-      <p id={labelId} className="text-pms-label">
+      <p id={labelId} className="text-pms-table font-semibold">
         {question.prompt}
         {question.isRequired && <span aria-hidden="true"> *</span>}
       </p>
@@ -43,7 +43,8 @@ export function RatingField({ question, choices, value, error, onChange }: Ratin
         required={question.isRequired}
         value={value || null}
         onValueChange={(next) => onChange(String(next))}
-        className="grid-cols-2 sm:grid-cols-3 xl:grid-cols-6"
+        // One row of equal tiles where the question has room for six, whatever their number.
+        className="grid-cols-2 @sm:grid-cols-3 @lg:auto-cols-fr @lg:grid-flow-col @lg:grid-cols-none"
       >
         {choices.map((choice) => (
           <RadioGroupCard
@@ -51,9 +52,10 @@ export function RatingField({ question, choices, value, error, onChange }: Ratin
             value={choice.value}
             aria-invalid={invalid}
             aria-label={choice.word ? `${choice.label} ${choice.word}` : choice.label}
+            className="min-h-14 border-border bg-muted data-checked:ring-1"
           >
-            <span className={choice.word ? "text-pms-section-title tabular-nums" : "text-pms-label"}>{choice.label}</span>
-            {choice.word && <span className="text-pms-label text-muted-foreground">{choice.word}</span>}
+            <span className={choice.word ? "text-pms-card-title tabular-nums" : "text-pms-label font-semibold"}>{choice.label}</span>
+            {choice.word && <span className="text-pms-label text-(color:--pms-subtitle)">{choice.word}</span>}
           </RadioGroupCard>
         ))}
       </RadioGroup>

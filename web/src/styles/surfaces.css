@@ -47,3 +47,41 @@
     outline-color: Highlight;
   }
 }
+
+/*
+ * Thin scrollbars on every scroll box: a 6px round thumb in a 10px lane, with no arrow buttons.
+ * The thumb is the control border, 3 to 1 or better on the canvas and the panel of both themes.
+ * In the base layer, so a utility that hides a scrollbar still wins. High contrast keeps the
+ * system scrollbar. Chrome ignores these rules on an element that also has a standard scrollbar
+ * property, so the standard ones are only for a browser without the custom thumb.
+ */
+@layer base {
+  @media (forced-colors: none) {
+    ::-webkit-scrollbar {
+      width: 0.625rem;
+      height: 0.625rem;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      border: 0.125rem solid transparent;
+      border-radius: 999px;
+      background: var(--pms-control-border) content-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: color-mix(in srgb, var(--pms-control-border), var(--foreground) 35%);
+    }
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--pms-control-border) transparent;
+    }
+  }
+}

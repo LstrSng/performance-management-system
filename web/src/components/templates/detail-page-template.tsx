@@ -8,7 +8,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Shared with `DetailPageSkeleton` so the two never drift apart. */
-const PAGE_CLASS = "grid w-full min-w-0 gap-4 px-3 py-6";
+const PAGE_CLASS = "grid w-full min-w-0 gap-4 px-pms-gutter py-6";
 const META_CLASS = "flex min-w-0 flex-wrap items-center gap-2";
 const BODY_WITH_ASIDE_CLASS =
   "grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]";

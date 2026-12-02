@@ -17,22 +17,25 @@ export function parseReviewListParams(raw: RawSearchParams): ReviewListQueryDto 
 }
 
 /**
- * Only an administrator has the cycle state filter on the page, and only a manager has the team
- * tab. For anyone else such a value from the URL would narrow the list with no control to clear
- * it. The API decides what each account sees.
+ * The page has no cycle state, review type, or department filter, no tab of finished reviews, My Reviews
+ * has no cycle filter, and only a manager has the team tab. Such a value from the URL would narrow the
+ * list with no control to clear it, so it is not read. The API decides what each account sees.
  */
 export function scopeReviewParams(params: ReviewListQueryDto, role: string | undefined): ReviewListQueryDto {
   return {
     ...params,
-    ...(role === "ADMIN" ? {} : { cycleState: undefined }),
-    ...(params.view === "team" && role !== "MANAGER" ? { view: undefined } : {}),
+    cycleState: undefined,
+    perspective: undefined,
+    department: undefined,
+    ...(params.view === "mine" ? { cycleId: undefined } : {}),
+    ...(params.view === "completed" || (params.view === "team" && role !== "MANAGER") ? { view: undefined } : {}),
   };
 }
 
 /** The query string for these params, the same for the page and the API. A default stays out of it. */
 export function toReviewSearch(params: ReviewListQueryDto): string {
   const search = new URLSearchParams();
-  for (const key of ["cycleId", "cycleState", "perspective", "state", "view", "department", "q"] as const) {
+  for (const key of ["cycleId", "cycleState", "perspective", "state", "view", "department", "q", "dueOrder"] as const) {
     const value = params[key];
     if (value) search.set(key, value);
   }

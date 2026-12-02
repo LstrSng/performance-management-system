@@ -1,9 +1,8 @@
 import { TEMPLATE_VERSION_STATUSES, type TemplateVersionStatus } from "@pms/shared-types";
 
-/** The KPI Goal Templates list state. It lives in the URL, so a link restores it. */
-export const TEMPLATE_TABS = ["all", "draft", "published"] as const;
-export type TemplateTab = (typeof TEMPLATE_TABS)[number];
+import { sortByDate } from "@/utils/sort-by-date";
 
+/** The KPI Goal Templates list state. It lives in the URL, so a link restores it. */
 export const TEMPLATE_STATUS_FILTERS = ["all", ...TEMPLATE_VERSION_STATUSES] as const;
 export type TemplateStatusFilter = (typeof TEMPLATE_STATUS_FILTERS)[number];
 
@@ -11,15 +10,15 @@ export const TEMPLATE_PAGE_SIZES = [10, 20, 50] as const;
 const MAX_QUERY_LENGTH = 100;
 
 export interface GoalTemplateListParams {
-  tab: TemplateTab;
   status: TemplateStatusFilter;
   q: string;
   page: number;
   pageSize: number;
+  /** The order of the last update. Left out keeps the order of the API. */
+  updatedOrder?: "asc" | "desc";
 }
 
 export const DEFAULT_GOAL_TEMPLATE_PARAMS: GoalTemplateListParams = {
-  tab: "all",
   status: "all",
   q: "",
   page: 1,
@@ -52,12 +51,12 @@ export function parseGoalTemplateParams(raw: RawParams): GoalTemplateListParams 
   const pageSize = toInteger(first(raw, "pageSize"));
 
   return {
-    tab: oneOf(TEMPLATE_TABS, first(raw, "tab"), defaults.tab),
     status: oneOf(TEMPLATE_STATUS_FILTERS, first(raw, "status"), defaults.status),
     q: (first(raw, "q") ?? "").trim().slice(0, MAX_QUERY_LENGTH),
     page: page !== null && page >= 1 ? page : defaults.page,
     pageSize:
       TEMPLATE_PAGE_SIZES.find((size) => size === pageSize) ?? defaults.pageSize,
+    updatedOrder: (["asc", "desc"] as const).find((order) => order === first(raw, "updatedOrder")),
   };
 }
 
@@ -66,11 +65,11 @@ interface Selectable {
   /** NULL for a template made before the name column existed. */
   name: string | null;
   position: string | null;
+  updatedAt?: string;
 }
 
 /**
- * The rows for the current tab, search, and page. As in the legacy list, the
- * status filter applies on the All tab only, and it is the only way to reach
+ * The rows for the current status, search, and page. The status filter is the way to the
  * Archived templates. Search matches the template name and the position title.
  */
 export function selectGoalTemplates<Item extends Selectable>(
@@ -78,21 +77,20 @@ export function selectGoalTemplates<Item extends Selectable>(
   params: GoalTemplateListParams,
 ) {
   const query = params.q.toLowerCase();
-  const matches = items.filter((item) => {
-    const statusFilter = params.tab === "all" ? params.status : params.tab;
-    return (
-      (statusFilter === "all" || item.status === statusFilter) &&
-      `${item.name ?? ""} ${item.position ?? ""}`.toLowerCase().includes(query)
-    );
-  });
+  const matches = items.filter(
+    (item) =>
+      (params.status === "all" || item.status === params.status) &&
+      `${item.name ?? ""} ${item.position ?? ""}`.toLowerCase().includes(query),
+  );
 
-  const total = matches.length;
+  const ordered = params.updatedOrder ? sortByDate(matches, (item) => item.updatedAt ?? null, params.updatedOrder) : matches;
+  const total = ordered.length;
   const pageCount = Math.max(1, Math.ceil(total / params.pageSize));
   const page = Math.min(params.page, pageCount);
   const start = (page - 1) * params.pageSize;
 
   return {
-    rows: matches.slice(start, start + params.pageSize),
+    rows: ordered.slice(start, start + params.pageSize),
     total,
     page,
   };
@@ -105,13 +103,14 @@ export function buildGoalTemplateHref(
 ): string {
   const defaults = DEFAULT_GOAL_TEMPLATE_PARAMS;
   const search = new URLSearchParams();
-  if (params.tab !== defaults.tab) search.set("tab", params.tab);
   if (params.status !== defaults.status) search.set("status", params.status);
   if (params.q !== defaults.q) search.set("q", params.q);
   if (params.page !== defaults.page) search.set("page", String(params.page));
   if (params.pageSize !== defaults.pageSize) {
     search.set("pageSize", String(params.pageSize));
   }
+
+  if (params.updatedOrder) search.set("updatedOrder", params.updatedOrder);
 
   const query = search.toString();
   return query ? `${path}?${query}` : path;

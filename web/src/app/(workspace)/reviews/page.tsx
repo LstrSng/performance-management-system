@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { TableCard } from "@/components/molecules/table-card";
 import { ListingPageTemplate } from "@/components/templates/listing-page-template";
 import { buttonVariants } from "@/components/ui/button";
 import { ReviewsContent } from "@/features/review-cycles/components/reviews-content";
@@ -17,13 +18,14 @@ export default function ReviewsPage({ searchParams }: { searchParams: Promise<Ra
     <ListingPageTemplate
       title={title}
       description="View, complete, and manage employee performance evaluations."
+      hasTabs
       actions={
-        <Link href="/reviews/results" className={buttonVariants({ variant: "outline", className: "min-h-pms-touch rounded-pms-control" })}>
+        <Link href="/reviews/results" className={buttonVariants({ className: "min-h-pms-touch rounded-pms-control" })}>
           View Results
         </Link>
       }
     >
-      <Suspense fallback={<ReviewsTable rows={[]} isLoading emptyMessage="" />}>
+      <Suspense fallback={<TableCard><ReviewsTable rows={[]} isLoading emptyMessage="" /></TableCard>}>
         <ReviewsContent searchParams={searchParams} />
       </Suspense>
     </ListingPageTemplate>

@@ -29,14 +29,18 @@ function choicesOf(question: ReviewQuestionDto): Choice[] | null {
   return null;
 }
 
+/** The box of a written answer, and of the feedback. */
+export const ANSWER_BOX_CLASS =
+  "w-full rounded-pms-control border border-border bg-muted px-4 py-3 text-pms-table whitespace-pre-wrap wrap-break-word";
+
 /** A saved answer as words, for a review that cannot be changed. */
 export function ReviewAnswerText({ question, value }: { question: ReviewQuestionDto; value: string }) {
   const chosen = choicesOf(question)?.find((choice) => choice.value === value);
   const label = chosen?.word ? `${chosen.label} · ${chosen.word}` : chosen?.label;
   return (
-    <div className="grid gap-1">
-      <p className="text-pms-label">{question.prompt}</p>
-      <p className="max-w-pms-copy text-pms-body whitespace-pre-wrap">{label ?? (value || "No answer")}</p>
+    <div className="grid gap-3">
+      <p className="text-pms-table font-semibold">{question.prompt}</p>
+      <p className={ANSWER_BOX_CLASS}>{label ?? (value || "No answer")}</p>
     </div>
   );
 }
@@ -90,7 +94,7 @@ export function ReviewQuestionField({ question, value, error, onChange }: Review
         required={question.isRequired}
         aria-invalid={Boolean(error)}
         aria-describedby={[!question.isRequired && optionalId, error && errorId].filter(Boolean).join(" ") || undefined}
-        className="min-h-pms-touch rounded-pms-control"
+        className="min-h-pms-touch rounded-pms-control bg-muted"
         onChange={(event) => onChange(event.currentTarget.value)}
       />
       {error && <FieldError id={errorId}>{error}</FieldError>}

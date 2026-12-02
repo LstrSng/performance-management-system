@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import type { ReviewListQueryDto, ReviewListResponseDto, ReviewListRowDto } from '@pms/shared-types';
+import type { EvaluationType, ReviewListQueryDto, ReviewListResponseDto, ReviewListRowDto } from '@pms/shared-types';
 import { User } from '../../auth/entities/user.entity.js';
 import { EmployeeDomain } from '../../employees/entities/employee-domain.entity.js';
 import { CompanyResolver } from '../../kpi-goals/services/company-resolver.service.js';
@@ -45,7 +45,7 @@ export class ReviewsService {
    */
   async list(userId: string, query: ReviewListQueryDto): Promise<ReviewListResponseDto> {
     const rows = await this.visibleRows(userId);
-    const matching = rows.filter((row) => matchesQuery(row, query)).sort(byDeadlineThenSubject);
+    const matching = rows.filter((row) => matchesQuery(row, query)).sort(byDeadlineThenSubject(query.dueOrder));
     const first = (query.page - 1) * query.pageSize;
 
     return {
@@ -96,6 +96,7 @@ export class ReviewsService {
           assignment,
           cycle,
           stage,
+          evaluationType: evaluationTypeOf(participant, cycle),
           subject: {
             ...subject,
             subjectDepartment: departmentFor({ isAdmin, actorId }, { ...subjectOf, department: subject.subjectDepartment }),
@@ -129,8 +130,21 @@ export function subjectFields(participant: CycleParticipant | undefined, person:
   };
 }
 
+/**
+ * What a cycle evaluates for a participant: the template versions that it froze for them.
+ * Before they exist (a cycle that is not launched), the weights of the cycle say it.
+ */
+export function evaluationTypeOf(participant: CycleParticipant | undefined, cycle: Cycle): EvaluationType {
+  const frozen = { goals: Boolean(participant?.kpiVersionId), behavioral: Boolean(participant?.behavioralVersionId) };
+  const { goals, behavioral } =
+    frozen.goals || frozen.behavioral ? frozen : { goals: cycle.goalsWeight > 0, behavioral: cycle.behavioralWeight > 0 };
+  if (goals && behavioral) return 'both';
+  return goals ? 'goals' : 'behavioral';
+}
+
 interface RowSource {
   assignment: Assignment;
+  evaluationType: EvaluationType;
   cycle: Cycle;
   stage: CycleStage;
   subject: ReturnType<typeof subjectFields>;
@@ -146,7 +160,7 @@ export function isOverdue(assignment: Assignment, cycle: Cycle, now: Date): bool
   return cycle.state === 'active' && isOpen && assignment.deadline !== null && assignment.deadline < now;
 }
 
-function toRow({ assignment, cycle, stage, subject, evaluatorName, isAssignedToCaller, isTeam, now }: RowSource): SortableRow {
+function toRow({ assignment, evaluationType, cycle, stage, subject, evaluatorName, isAssignedToCaller, isTeam, now }: RowSource): SortableRow {
   return {
     assignmentId: assignment.assignmentId,
     cycleId: cycle.cycleId,
@@ -156,6 +170,7 @@ function toRow({ assignment, cycle, stage, subject, evaluatorName, isAssignedToC
     evaluatorName,
     isAssignedToCaller,
     perspective: stage.perspective,
+    evaluationType,
     state: assignment.state,
     deadline: assignment.deadline?.toISOString() ?? null,
     isOverdue: isOverdue(assignment, cycle, now),
@@ -193,14 +208,22 @@ function filterOptionsOf(rows: readonly ReviewListRowDto[]): Pick<ReviewListResp
   };
 }
 
-/** The earliest deadline first, rows with none last; then by subject, cycle, and stage, so the order never changes by itself. */
-function byDeadlineThenSubject(a: SortableRow, b: SortableRow): number {
-  const left = a.deadline ?? '9999';
-  const right = b.deadline ?? '9999';
-  return (
-    left.localeCompare(right) ||
-    a.subjectName.localeCompare(b.subjectName) ||
-    a.cycleName.localeCompare(b.cycleName) ||
-    a.stageOrder - b.stageOrder
-  );
+/**
+ * The earliest deadline first, or the latest when asked. Rows with none stay last in both orders;
+ * equal rows go by subject, cycle, and stage, so the order never changes by itself.
+ */
+function byDeadlineThenSubject(order: ReviewListQueryDto['dueOrder']) {
+  const sign = order === 'desc' ? -1 : 1;
+  return (a: SortableRow, b: SortableRow): number => {
+    const byDeadline =
+      a.deadline && b.deadline
+        ? a.deadline.localeCompare(b.deadline) * sign
+        : Number(!a.deadline) - Number(!b.deadline);
+    return (
+      byDeadline ||
+      a.subjectName.localeCompare(b.subjectName) ||
+      a.cycleName.localeCompare(b.cycleName) ||
+      a.stageOrder - b.stageOrder
+    );
+  };
 }

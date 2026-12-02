@@ -37,7 +37,7 @@ import { assertOpenCycle } from './assert-open-cycle.js';
 import { planReopening, saveState, type Reopening } from './review-reopening.js';
 import { decodeAnswers, encodeAnswers, fitIssues, missingRequired, type StoredAnswers } from './review-answers.js';
 import { firstUnfinishedStage } from './review-stages.js';
-import { isOverdue, nameOf, peopleOf, subjectFields } from './reviews.service.js';
+import { evaluationTypeOf, isOverdue, nameOf, peopleOf, subjectFields } from './reviews.service.js';
 import { departmentFor, isListed, PARTICIPANT_CYCLE_STATES, viewerOf, type Viewer } from './viewer.js';
 
 const NOT_FOUND = 'Review not found';
@@ -309,6 +309,7 @@ export class ReviewAssessmentService {
       evaluatorName: evaluatorNameFor(stage.perspective, nameOf(people.get(assignment.evaluatorId)), isOwn),
       isAssignedToCaller: isOwn,
       perspective: stage.perspective,
+      evaluationType: evaluationTypeOf(participant, cycle),
       state: assignment.state,
       deadline: assignment.deadline?.toISOString() ?? null,
       isOverdue: isOverdue(assignment, cycle, new Date()),

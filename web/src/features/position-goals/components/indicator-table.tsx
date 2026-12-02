@@ -7,6 +7,7 @@ import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ACCOMPLISHMENT_STATUS_TONES, INDICATOR_STATUS_LABELS, TARGET_RESULT_LABELS } from "@/constants/domain-labels";
+import { showsReportedValues } from "@/features/position-goals/services/reported-values";
 import { targetResult } from "@/features/position-goals/services/target-result";
 
 type Indicator = AccomplishmentDetailDto["kpi"]["indicators"][number];
@@ -82,8 +83,7 @@ interface IndicatorTableProps {
 
 /** The frozen indicators with their targets and what was achieved (PRD Acc-001). */
 export function IndicatorTable({ detail, fields }: IndicatorTableProps) {
-  // The API sends no value of a draft or a returned report to anyone but its employee.
-  const hasValues = detail.actuals.length > 0 || detail.status === "submitted" || detail.status === "verified";
+  const hasValues = showsReportedValues(detail);
   const values = new Map(detail.actuals.map((actual) => [actual.indicatorId, actual.actualValue]));
   const actualOf = ({ indicatorId }: Indicator) => values.get(indicatorId) ?? null;
   const words = (indicator: Indicator) => (hasValues ? (actualOf(indicator) ?? "Not reported") : "Not shown");

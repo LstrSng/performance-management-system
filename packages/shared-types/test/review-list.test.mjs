@@ -17,6 +17,7 @@ const ROW = {
   subjectPosition: "Software Engineer",
   subjectDepartment: "IT",
   isAssignedToCaller: true,
+  evaluationType: "both",
 };
 
 test("a review list is one page of assignment rows, with the total of the same set", () => {
@@ -32,8 +33,20 @@ test("a review row refuses a state or a stage outside the lists, and a missing o
   assert.equal(shared.reviewListResponseSchema.safeParse(page({ ...ROW, isOverdue: undefined })).success, false);
 });
 
+test("a review row says what it evaluates, as a code of the list", () => {
+  const parsed = (evaluationType) => shared.reviewListRowSchema.safeParse({ ...ROW, evaluationType }).success;
+  assert.deepEqual(["goals", "behavioral", "both"].map(parsed), [true, true, true]);
+  assert.deepEqual([undefined, "Goals", "other"].map(parsed), [false, false, false]);
+});
+
 test("a review query with nothing set asks for the first page of 10", () => {
   assert.deepEqual(shared.reviewListQuerySchema.parse({}), { page: 1, pageSize: 10 });
+});
+
+test("a review query takes an order of the due date, and adds none by itself", () => {
+  assert.equal(shared.reviewListQuerySchema.parse({ dueOrder: "desc" }).dueOrder, "desc");
+  assert.equal(shared.reviewListQuerySchema.safeParse({ dueOrder: "sideways" }).success, false);
+  assert.equal("dueOrder" in shared.reviewListQuerySchema.parse({}), false);
 });
 
 test("a review row says who the subject is and whether the caller answers it", () => {

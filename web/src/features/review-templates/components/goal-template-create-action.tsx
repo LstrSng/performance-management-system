@@ -19,7 +19,7 @@ export async function GoalTemplateCreateAction() {
       className={buttonVariants({ className: "min-h-pms-touch" })}
     >
       <PlusIcon aria-hidden="true" data-icon="inline-start" />
-      Create KPI Goal Template
+      Create Template
     </Link>
   );
 }

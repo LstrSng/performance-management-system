@@ -67,6 +67,7 @@ const DETAIL = {
   subjectPosition: "Software Engineer",
   subjectDepartment: "IT",
   isAssignedToCaller: true,
+  evaluationType: "both",
   evaluatorName: "Iging ManagerDotTech",
   perspective: "manager",
   state: "locked",

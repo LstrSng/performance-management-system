@@ -1,7 +1,9 @@
 "use client";
 
-import { FormSelect } from "@/components/molecules/form-select";
+import { useId } from "react";
 import { ListingToolbar } from "@/components/molecules/listing-toolbar";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 /** Sentinel option value that means "no filter" for a filter. */
 export const FILTER_ALL = "__all__";
@@ -25,7 +27,7 @@ interface FilterBarProps {
   filters: readonly FilterConfig[];
 }
 
-/** Search plus select filters. Shows "Clear" only while one is active. */
+/** Search plus select filters. Shows "Clear Filters" only while one is active. */
 export function FilterBar({
   searchLabel,
   searchValue,
@@ -33,6 +35,7 @@ export function FilterBar({
   onSearchChange,
   filters,
 }: FilterBarProps) {
+  const id = useId();
   const hasActiveFilter =
     searchValue.trim() !== "" ||
     filters.some((filter) => filter.value !== FILTER_ALL);
@@ -43,19 +46,36 @@ export function FilterBar({
       searchValue={searchValue}
       searchPlaceholder={searchPlaceholder}
       onSearchChange={onSearchChange}
-      filters={filters.map((filter) => (
-        <div key={filter.id} className="w-full min-w-0 sm:w-48">
-          <FormSelect
-            label={filter.label}
-            value={filter.value}
-            options={[
-              { value: FILTER_ALL, label: filter.allLabel ?? "All" },
-              ...filter.options,
-            ]}
-            onChange={filter.onChange}
-          />
-        </div>
-      ))}
+      filters={filters.map((filter) => {
+        const allLabel = filter.allLabel ?? "All";
+        const chosen = filter.options.find((option) => option.value === filter.value);
+        const controlId = `${id}-${filter.id}`;
+        return (
+          <div key={filter.id} className="w-full min-w-0 sm:w-48">
+            <Label htmlFor={controlId} className="sr-only">
+              {filter.label}
+            </Label>
+            <Select
+              value={filter.value}
+              onValueChange={(value) => {
+                if (value !== null) filter.onChange(value);
+              }}
+            >
+              <SelectTrigger id={controlId} className="min-h-pms-touch w-full min-w-0 rounded-pms-control bg-card">
+                {/* The label is off screen, so a chosen value names its filter. */}
+                <SelectValue>{chosen ? `${filter.label}: ${chosen.label}` : allLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                {[{ value: FILTER_ALL, label: allLabel }, ...filter.options].map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        );
+      })}
       onClear={
         hasActiveFilter
           ? () => {

@@ -38,6 +38,7 @@ describe("workspace session", () => {
       employeeCode: "ITI-003",
       firstName: "Jane",
       lastName: "Doe",
+      company: "Mayon Consolidated Inc.",
     };
     get.mockResolvedValueOnce({ status: 200, data: user });
 
@@ -49,6 +50,14 @@ describe("workspace session", () => {
         headers: { Authorization: "Bearer test-token" },
       }),
     );
+  });
+
+  // A backend that does not send the company yet must not end every session.
+  it("reads an answer without a company as no company", async () => {
+    const user = { userId: "1", email: null, username: "janedoe", role: "USER", employeeCode: null, firstName: null, lastName: null };
+    get.mockResolvedValueOnce({ status: 200, data: user });
+
+    await expect(getCurrentUser()).resolves.toEqual({ ...user, company: null });
   });
 
   it("skips the backend when the session cookie is missing", async () => {

@@ -37,9 +37,9 @@ export const authTokenResponseSchema = z.object({
 export type AuthTokenResponseDto = z.infer<typeof authTokenResponseSchema>;
 
 /**
- * GET auth/me. The account, its role, and the name of its employee record.
- * `employeeCode`, `firstName`, and `lastName` are null for an account with no
- * employee record.
+ * GET auth/me. The account, its role, and the name and company of its employee record.
+ * `employeeCode`, `firstName`, `lastName`, and `company` are null for an account with no
+ * employee record. A backend that sends no `company` reads as null.
  */
 export const currentUserDtoSchema = z.object({
   userId: z.string(),
@@ -49,5 +49,6 @@ export const currentUserDtoSchema = z.object({
   employeeCode: z.string().nullable(),
   firstName: z.string().nullable(),
   lastName: z.string().nullable(),
+  company: z.string().nullable().default(null),
 });
 export type CurrentUserDto = z.infer<typeof currentUserDtoSchema>;

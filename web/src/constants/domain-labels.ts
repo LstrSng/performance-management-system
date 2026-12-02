@@ -5,6 +5,7 @@ import type {
   BehavioralTemplateCategory,
   CycleStatus,
   EvaluationStatus,
+  EvaluationType,
   EvaluatorType,
   GoalStatus,
   KpiDirection,
@@ -115,6 +116,12 @@ export const GOAL_STATUS_TONES = {
   completed: "complete",
 } as const satisfies Record<GoalStatus, ReviewTone>;
 
+export const EVALUATION_TYPE_LABELS = {
+  goals: "Goals",
+  behavioral: "Behavioral",
+  both: "Goals & Behavioral",
+} as const satisfies Record<EvaluationType, string>;
+
 export const ACCOMPLISHMENT_STATUS_LABELS = {
   draft: "Draft",
   submitted: "Submitted",
@@ -123,8 +130,8 @@ export const ACCOMPLISHMENT_STATUS_LABELS = {
 } as const satisfies Record<AccomplishmentStatus, string>;
 
 export const ACCOMPLISHMENT_STATUS_TONES = {
-  draft: "queued",
-  submitted: "active",
+  draft: "neutral",
+  submitted: "queued",
   returned: "alert",
   verified: "complete",
 } as const satisfies Record<AccomplishmentStatus, ReviewTone>;
@@ -200,4 +207,13 @@ export const EVALUATOR_TYPE_LABELS = {
   hr: "HR",
   peer: "Peer",
   upward: "Upward",
+} as const satisfies Record<EvaluatorType, string>;
+
+/** The name of the assessment that each evaluator answers. */
+export const ASSESSMENT_LABELS = {
+  self: "Self-Assessment",
+  manager: "Manager Assessment",
+  hr: "HR Assessment",
+  peer: "Peer Assessment",
+  upward: "Upward Assessment",
 } as const satisfies Record<EvaluatorType, string>;

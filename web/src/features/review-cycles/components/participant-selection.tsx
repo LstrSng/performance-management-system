@@ -106,7 +106,7 @@ export function ParticipantSelection({
 
               return (
                 <Field key={field} className="w-auto min-w-0 max-w-full gap-2">
-                  <FieldLabel htmlFor={filterId} className="text-pms-label">
+                  <FieldLabel htmlFor={filterId} className="sr-only">
                     {label}
                   </FieldLabel>
                   <Select
@@ -121,7 +121,7 @@ export function ParticipantSelection({
                       className="min-h-pms-touch max-w-full rounded-pms-control"
                     >
                       <SelectValue className="min-w-0">
-                        {value ?? allLabel}
+                        {value ? `${label}: ${value}` : allLabel}
                       </SelectValue>
                     </SelectTrigger>
                     <SelectContent alignItemWithTrigger={false}>

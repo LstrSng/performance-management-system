@@ -7,6 +7,7 @@ import Link from "next/link";
 import { PersonCell } from "@/components/molecules/person-cell";
 import { FilteredTable } from "@/components/organisms/filtered-table";
 import { Button } from "@/components/ui/button";
+import { TABLE_PRIMARY_LINK_CLASS } from "@/constants/table-name-link";
 import { formatScore } from "@/features/review-cycles/services/result-words";
 import { resultsCsv } from "@/features/review-cycles/services/results-csv";
 
@@ -86,7 +87,7 @@ export function ResultsTable({ caption, rows, emptyMessage, context }: ResultsTa
           renderCell: (row) => (
             <Link
               href={`/reviews/results/${row.participantId}${isCycle ? "" : "?from=cycle"}`}
-              className="inline-grid min-h-pms-touch content-center rounded-pms-control font-medium text-primary hover:underline focus-visible:underline"
+              className={TABLE_PRIMARY_LINK_CLASS}
             >
               View Results{" "}
               <span className="sr-only">of {row.employeeName}</span>

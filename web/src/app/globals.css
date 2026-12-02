@@ -10,6 +10,27 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* A page keeps its header in place, and scrolls only its body, where the screen has room for that. */
+@custom-variant pinned {
+  @media (width >= 48rem) and (height >= 40rem) {
+    @slot;
+  }
+}
+
+/* A wide screen with room for two columns that scroll apart. Defined after "pinned": it wins. */
+@custom-variant split {
+  @media (width >= 80rem) and (height >= 40rem) {
+    @slot;
+  }
+}
+
+/* Under a header that sticks, a focused control scrolls to below it, not behind it. */
+@media (width >= 48rem) and (width < 80rem) and (height >= 40rem) {
+  #workspace-content:has([data-slot="sticky-page-header"]) {
+    scroll-padding-top: 10rem;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

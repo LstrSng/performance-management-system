@@ -33,6 +33,7 @@ async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
     <WorkspaceLayout
       role={WORKSPACE_ROLE_BY_CODE[user.role]}
       departmentName={WORKSPACE_CONFIG.departmentName}
+      companyName={user.company}
       accountName={accountName}
       firstName={firstName}
       accountEmail={user.email}

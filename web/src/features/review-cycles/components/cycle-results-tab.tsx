@@ -33,6 +33,8 @@ export interface CycleResultsTabProps {
   onRelease: (readers: ReleaseResultsRequestDto) => void;
 }
 
+const CARD_CLASS = "rounded-pms-card border border-border bg-card p-4";
+
 /** Finalization and release of a cycle, as two separate actions (PRD Res-003), and its results. */
 export function CycleResultsTab({ cycle, results, isPending, onFinalize, onRelease }: CycleResultsTabProps) {
   const [readers, setReaders] = useState({ employeeVisible: cycle.employeeVisible, managerVisible: cycle.managerVisible });
@@ -52,9 +54,11 @@ export function CycleResultsTab({ cycle, results, isPending, onFinalize, onRelea
   );
 
   return (
-    <div className="grid min-w-0 gap-4 rounded-pms-card border border-border bg-card p-4">
+    <div className="grid min-w-0 gap-4">
       {finalizedAt ? (
         <>
+          {/* The release controls have their own card: the table below brings its own. */}
+          <div className={`grid gap-4 ${CARD_CLASS}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-pms-body text-muted-foreground">
               {releasedAt
@@ -78,10 +82,11 @@ export function CycleResultsTab({ cycle, results, isPending, onFinalize, onRelea
               ))}
             </fieldset>
           )}
+          </div>
           <ResultsTable caption="Results of the cycle" rows={results} context="department" emptyMessage="This cycle has no result." />
         </>
       ) : (
-        <div className="grid justify-items-center gap-2 p-4 text-center">
+        <div className={`grid justify-items-center gap-2 text-center ${CARD_CLASS}`}>
           <h3 className="text-pms-section-title">Results are not finalized</h3>
           <p className="max-w-pms-copy text-pms-body text-muted-foreground">
             Finalization needs every review submitted and every KPI report verified.

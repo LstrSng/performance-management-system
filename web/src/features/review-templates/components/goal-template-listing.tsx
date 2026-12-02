@@ -10,7 +10,7 @@ import {
 
 import { FILTER_ALL, FilterBar } from "@/components/molecules/filter-bar";
 import { ListingPagination } from "@/components/molecules/listing-pagination";
-import { ListingTabs } from "@/components/molecules/listing-tabs";
+import { TableCard } from "@/components/molecules/table-card";
 import { TEMPLATE_VERSION_STATUS_LABELS } from "@/constants/domain-labels";
 import { GoalTemplateList } from "@/features/review-templates/components/goal-template-list";
 import { GOAL_TEMPLATE_PATH } from "@/constants/goal-template-path";
@@ -18,14 +18,7 @@ import {
   TEMPLATE_PAGE_SIZES,
   buildGoalTemplateHref,
   type GoalTemplateListParams,
-  type TemplateTab,
 } from "@/features/review-templates/services/goal-template-selection";
-
-const TABS = [
-  { value: "all", label: "All Templates" },
-  { value: "draft", label: "Draft" },
-  { value: "published", label: "Published" },
-] as const satisfies readonly { value: TemplateTab; label: string }[];
 
 const STATUS_OPTIONS = TEMPLATE_VERSION_STATUSES.map((value) => ({
   value,
@@ -35,7 +28,7 @@ const STATUS_OPTIONS = TEMPLATE_VERSION_STATUSES.map((value) => ({
 const SEARCH_DELAY_MS = 300;
 
 interface GoalTemplateListingProps {
-  /** The rows of the current page. The server already applied the tab, search, and status. */
+  /** The rows of the current page. The server already applied the search and the status. */
   rows: GoalTemplateListResponseDto;
   total: number;
   /** The current page, clamped to the last page. */
@@ -44,7 +37,7 @@ interface GoalTemplateListingProps {
 }
 
 /**
- * Tabs, search, status filter, table, and pager of the KPI Goal Templates list.
+ * Search, status filter, table, and pager of the KPI Goal Templates list.
  * The state lives in the URL: each control replaces it, and the server renders
  * the new rows. A change to a filter goes back to page 1.
  */
@@ -86,58 +79,52 @@ export function GoalTemplateListing({
     );
   }
 
-  const isFiltered =
-    params.tab !== "all" || params.status !== "all" || params.q !== "";
+  const isNarrowed = params.q !== "" || params.status !== "all";
+
+  function clearFilters() {
+    changeSearch("");
+    apply({ status: "all", page: 1 });
+  }
 
   return (
     <div className="grid min-w-0 gap-5">
-      <div className="-mx-4 border-b border-border px-4">
-        <ListingTabs
-          label="KPI goal template status"
-          tabs={TABS}
-          value={params.tab}
-          onChange={(tab) => apply({ tab, page: 1 })}
-        />
-      </div>
       <FilterBar
         searchLabel="Search template or position"
+        searchPlaceholder="Search templates..."
         searchValue={query}
         onSearchChange={changeSearch}
-        filters={
-          params.tab === "all"
-            ? [
-                {
-                  id: "status",
-                  label: "Status",
-                  allLabel: "All statuses",
-                  value: params.status === "all" ? FILTER_ALL : params.status,
-                  options: STATUS_OPTIONS,
-                  onChange: (value) =>
-                    apply({
-                      status:
-                        value === FILTER_ALL
-                          ? "all"
-                          : (value as TemplateVersionStatus),
-                      page: 1,
-                    }),
-                },
-              ]
-            : []
-        }
+        filters={[
+          {
+            id: "status",
+            label: "Status",
+            allLabel: "All Statuses",
+            value: params.status === "all" ? FILTER_ALL : params.status,
+            options: STATUS_OPTIONS,
+            onChange: (value) =>
+              apply({ status: value === FILTER_ALL ? "all" : (value as TemplateVersionStatus), page: 1 }),
+          },
+        ]}
       />
-      <div className="-mx-4 min-w-0 border-y border-border">
-        <GoalTemplateList templates={rows} isFiltered={isFiltered} />
-      </div>
-      <div className="sm:[&_[role=status]]:me-auto">
-        <ListingPagination
-          page={page}
-          pageSize={params.pageSize}
-          pageSizes={TEMPLATE_PAGE_SIZES}
-          totalRows={total}
-          onPageChange={(next) => apply({ page: next })}
-          onPageSizeChange={(pageSize) => apply({ pageSize, page: 1 })}
+      <TableCard
+        footer={
+          <ListingPagination
+            page={page}
+            pageSize={params.pageSize}
+            pageSizes={TEMPLATE_PAGE_SIZES}
+            totalRows={total}
+            onPageChange={(next) => apply({ page: next })}
+            onPageSizeChange={(pageSize) => apply({ pageSize, page: 1 })}
+          />
+        }
+      >
+        <GoalTemplateList
+          templates={rows}
+          isFiltered={isNarrowed}
+          updatedOrder={params.updatedOrder}
+          onSortUpdated={(updatedOrder) => apply({ updatedOrder, page: 1 })}
+          onClearFilters={isNarrowed ? clearFilters : undefined}
         />
-      </div>
+      </TableCard>
     </div>
   );
 }

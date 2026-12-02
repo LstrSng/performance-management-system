@@ -10,6 +10,7 @@ import {
   EVALUATION_STATUSES,
   evaluationStatusSchema,
 } from "../domain/evaluation-status.enum.js";
+import { evaluationTypeSchema } from "../domain/evaluation-type.enum.js";
 import { evaluatorTypeSchema } from "../domain/evaluator-type.enum.js";
 
 export const REVIEW_PAGE_SIZES = [10, 20, 50] as const;
@@ -25,6 +26,8 @@ export const reviewListRowSchema = z.object({
   subjectName: z.string(),
   evaluatorName: z.string(),
   perspective: evaluatorTypeSchema,
+  /** What the cycle evaluates for the subject: the same for every assignment of one participant. */
+  evaluationType: evaluationTypeSchema,
   state: evaluationStatusSchema,
   deadline: timestampSchema.nullable(),
   /** Past its deadline and not submitted. It is a display, not a permission (PRD Rev-004). */
@@ -74,6 +77,8 @@ export const reviewListQuerySchema = z.strictObject({
     .max(REVIEW_DEPARTMENT_MAX_LENGTH)
     .optional(),
   q: storableTextSchema.trim().max(REVIEW_SEARCH_MAX_LENGTH).optional(),
+  /** The order of the due date. Left out means earliest first, so it has no default. */
+  dueOrder: z.enum(["asc", "desc"]).optional(),
   page: z.coerce.number().int().min(1).max(100_000).default(1),
   pageSize: z.coerce
     .number()

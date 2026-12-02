@@ -3,8 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  CYCLE_STATUSES,
-  EVALUATOR_TYPES,
   REVIEW_PAGE_SIZES,
   REVIEW_SEARCH_MAX_LENGTH,
   type ReviewListQueryDto,
@@ -14,20 +12,22 @@ import {
 import { FILTER_ALL, FilterBar } from "@/components/molecules/filter-bar";
 import { ListingPagination } from "@/components/molecules/listing-pagination";
 import { ListingTabs } from "@/components/molecules/listing-tabs";
-import { CYCLE_STATUS_LABELS, EVALUATOR_TYPE_LABELS } from "@/constants/domain-labels";
+import { NoMatches } from "@/components/molecules/no-matches";
+import { PinnedBody } from "@/components/molecules/pinned-body";
+import { TableCard } from "@/components/molecules/table-card";
+import { PINNED_STACK_CLASS } from "@/constants/pinned-layout";
 import { ReviewsTable } from "@/features/review-cycles/components/reviews-table";
 import { buildReviewListHref, parseReviewListParams, toReviewSearch } from "@/features/review-cycles/services/review-list-params";
 import { STATUS_FILTER_OPTIONS } from "@/features/review-cycles/services/status-filter";
 
 const SEARCH_DELAY_MS = 300;
 
-type SelectFilter = "cycleId" | "cycleState" | "perspective" | "department" | "state";
+type SelectFilter = "cycleId" | "state";
 
 const TABS = [
   { value: "all", label: "All Reviews" },
   { value: "mine", label: "My Reviews" },
   { value: "team", label: "Team Reviews" },
-  { value: "completed", label: "Completed" },
 ] as const;
 /** Only a manager has a team. */
 const TABS_WITHOUT_TEAM = TABS.filter((tab) => tab.value !== "team");
@@ -44,13 +44,6 @@ function toCycleOptions(cycles: ReviewListResponseDto["cycles"], selected: strin
   if (!selected || options.some((option) => option.value === selected)) return options;
   return [...options, { value: selected, label: "Selected cycle" }];
 }
-
-function toOptions<Code extends string>(codes: readonly Code[], labels: Record<Code, string>) {
-  return codes.map((value) => ({ value, label: labels[value] }));
-}
-
-const CYCLE_STATE_OPTIONS = toOptions(CYCLE_STATUSES, CYCLE_STATUS_LABELS);
-const STAGE_OPTIONS = toOptions(EVALUATOR_TYPES, EVALUATOR_TYPE_LABELS);
 
 function emptyMessage(isFiltered: boolean, isAdmin: boolean) {
   if (isFiltered) return "No reviews match these filters.";
@@ -106,99 +99,87 @@ export function ReviewList({ page, params, isAdmin, isManager }: ReviewListProps
     apply({ [id]: parsed[id], page: 1 });
   }
 
+  function clearFilters() {
+    changeSearch("");
+    apply({ cycleId: undefined, state: undefined });
+  }
+
   const cycleOptions = toCycleOptions(page.cycles, params.cycleId);
-  // A tab narrows the list as a filter does.
-  const isFiltered = Boolean(
-    params.view || params.cycleId || params.cycleState || params.perspective || params.department || params.state || params.q,
-  );
+  // A search or a select can be cleared. A tab narrows the list too, and stays.
+  const isNarrowed = Boolean(params.cycleId || params.state || params.q);
+  const isFiltered = isNarrowed || Boolean(params.view);
 
   return (
-    <div className="grid min-w-0 gap-5">
-      <div className="-mx-4 border-b border-border px-4">
-        <ListingTabs
-          label="Review lists"
-          tabs={isManager ? TABS : TABS_WITHOUT_TEAM}
-          value={params.view ?? "all"}
-          onChange={(view) => apply({ view: view === "all" ? undefined : view, page: 1 })}
-        />
-      </div>
-      {!isAdmin && (
-        <p className="text-pms-body text-muted-foreground">{scopeWords(isManager)}</p>
-      )}
-      <FilterBar
-        searchLabel="Search"
-        searchPlaceholder="Search employee or evaluator..."
-        searchValue={query}
-        onSearchChange={changeSearch}
-        // Written out one by one: a list built by a function reads the ref during render (react-hooks/refs).
-        filters={[
-          ...(cycleOptions.length > 0
-            ? [
-                {
-                  id: "cycleId",
-                  label: "Review Cycle",
-                  allLabel: "All cycles",
-                  options: cycleOptions,
-                  value: params.cycleId ?? FILTER_ALL,
-                  onChange: (value: string) => choose("cycleId", value),
-                },
-              ]
-            : []),
-          ...(isAdmin
-            ? [
-                {
-                  id: "cycleState",
-                  label: "Cycle state",
-                  allLabel: "All cycle states",
-                  options: CYCLE_STATE_OPTIONS,
-                  value: params.cycleState ?? FILTER_ALL,
-                  onChange: (value: string) => choose("cycleState", value),
-                },
-              ]
-            : []),
-          {
-            id: "perspective",
-            label: "Review Type",
-            allLabel: "All types",
-            options: STAGE_OPTIONS,
-            value: params.perspective ?? FILTER_ALL,
-            onChange: (value) => choose("perspective", value),
-          },
-          {
-            id: "department",
-            label: "Department",
-            allLabel: "All departments",
-            options: page.departments.map((value) => ({ value, label: value })),
-            value: params.department ?? FILTER_ALL,
-            onChange: (value) => choose("department", value),
-          },
-          {
-            id: "state",
-            label: "Status",
-            allLabel: "All statuses",
-            options: STATUS_FILTER_OPTIONS,
-            value: params.state ?? FILTER_ALL,
-            onChange: (value) => choose("state", value),
-          },
-        ]}
+    <div className={`grid min-w-0 gap-5 ${PINNED_STACK_CLASS}`}>
+      <ListingTabs
+        label="Review lists"
+        tabs={isManager ? TABS : TABS_WITHOUT_TEAM}
+        value={params.view ?? "all"}
+        onChange={(view) =>
+          apply({ view: view === "all" ? undefined : view, page: 1, ...(view === "mine" ? { cycleId: undefined } : {}) })
+        }
       />
-      <div className="-mx-4 min-w-0 border-y border-border">
-        <ReviewsTable
-          rows={page.items}
-          emptyMessage={emptyMessage(isFiltered, isAdmin)}
-          detailSearch={toReviewSearch(params)}
-        />
-      </div>
-      <div className="sm:[&_[role=status]]:me-auto">
-        <ListingPagination
-          page={page.page}
-          pageSize={page.pageSize}
-          pageSizes={REVIEW_PAGE_SIZES}
-          totalRows={page.totalItems}
-          onPageChange={(next) => apply({ page: next })}
-          onPageSizeChange={(pageSize) => apply({ pageSize, page: 1 })}
-        />
-      </div>
+      <PinnedBody label="Review list" resetKey={toReviewSearch(params)}>
+        <div className="grid min-w-0 gap-5">
+          {!isAdmin && (
+            <p className="text-pms-body text-muted-foreground">{scopeWords(isManager)}</p>
+          )}
+          <FilterBar
+            searchLabel="Search"
+            searchPlaceholder="Search"
+            searchValue={query}
+            onSearchChange={changeSearch}
+            // Written out one by one: a list built by a function reads the ref during render (react-hooks/refs).
+            filters={[
+              // My Reviews holds your own reviews: they need no cycle filter.
+              ...(params.view !== "mine" && cycleOptions.length > 0
+                ? [
+                    {
+                      id: "cycleId",
+                      label: "Review Cycle",
+                      allLabel: "All Review Cycles",
+                      options: cycleOptions,
+                      value: params.cycleId ?? FILTER_ALL,
+                      onChange: (value: string) => choose("cycleId", value),
+                    },
+                  ]
+                : []),
+              {
+                id: "state",
+                label: "Status",
+                allLabel: "All Statuses",
+                options: STATUS_FILTER_OPTIONS,
+                value: params.state ?? FILTER_ALL,
+                onChange: (value: string) => choose("state", value),
+              },
+            ]}
+          />
+          <TableCard
+            footer={
+              <ListingPagination
+                page={page.page}
+                pageSize={page.pageSize}
+                pageSizes={REVIEW_PAGE_SIZES}
+                totalRows={page.totalItems}
+                onPageChange={(next) => apply({ page: next })}
+                onPageSizeChange={(pageSize) => apply({ pageSize, page: 1 })}
+              />
+            }
+          >
+            <ReviewsTable
+              rows={page.items}
+              emptyMessage={emptyMessage(isFiltered, isAdmin)}
+              emptyState={
+                isNarrowed ? <NoMatches message={emptyMessage(isFiltered, isAdmin)} onClear={clearFilters} /> : undefined
+              }
+              detailSearch={toReviewSearch(params)}
+              showsReviewType={params.view === "mine"}
+              dueOrder={params.dueOrder}
+              onSortDue={(direction) => apply({ dueOrder: direction === "desc" ? "desc" : undefined, page: 1 })}
+            />
+          </TableCard>
+        </div>
+      </PinnedBody>
     </div>
   );
 }

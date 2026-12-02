@@ -2,11 +2,13 @@
 
 import { CYCLE_STATUSES, REVIEW_TYPES, type ReviewCycleListRowDto } from "@pms/shared-types";
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { ProgressCell } from "@/components/atoms/progress-cell";
 import { StatusBadge } from "@/components/atoms/status-badge";
+import { TableCard } from "@/components/molecules/table-card";
 import { DataTable } from "@/components/organisms/data-table";
 import { FilteredTable } from "@/components/organisms/filtered-table";
+import { TABLE_PRIMARY_LINK_CLASS } from "@/constants/table-name-link";
 import {
   CYCLE_STATUS_LABELS,
   CYCLE_STATUS_TONES,
@@ -31,19 +33,22 @@ const periodOf = (cycle: ReviewCycleListRowDto) =>
 export function ReviewCyclesTable({
   rows,
   isLoading = false,
+  lead,
 }: {
   rows: readonly ReviewCycleListRowDto[];
   isLoading?: boolean;
+  /** What stands over the register. */
+  lead?: ReactNode;
 }) {
   const columns: ComponentProps<typeof DataTable<ReviewCycleListRowDto>>["columns"] = [
       {
         id: "name",
         heading: "Cycle Name",
         renderCell: (cycle) => (
-          <div className="whitespace-normal">
+          <div className="whitespace-normal sm:min-w-40">
             <Link
               href={cycle.state === "draft" ? `/review-cycles/${cycle.cycleId}/edit` : `/review-cycles/${cycle.cycleId}`}
-              className="inline-grid min-h-pms-touch content-center rounded-pms-control font-medium text-primary hover:underline focus-visible:underline"
+              className={TABLE_PRIMARY_LINK_CLASS}
             >
               {cycle.name}
             </Link>
@@ -77,13 +82,9 @@ export function ReviewCyclesTable({
         heading: "Progress",
         align: "end",
         renderCell: (cycle) => (
-          <div className="grid justify-items-end gap-1">
-            <span>
-              {cycle.completedCount} / {cycle.assignmentCount}
-            </span>
-            <span className="text-pms-label text-muted-foreground">
-              {cycle.submittedCount} submitted
-            </span>
+          <div className="grid justify-items-end gap-1 max-sm:justify-items-start">
+            {/* One text, so the count and the submitted share stay on one line. */}
+            <span className="whitespace-nowrap tabular-nums">{`${cycle.completedCount} / ${cycle.assignmentCount} · ${cycle.submittedCount} submitted`}</span>
             <ProgressCell
               value={cycle.assignmentCount === 0 ? 0 : (cycle.completedCount / cycle.assignmentCount) * 100}
               label={`Completed assignments of ${cycle.name}`}
@@ -114,14 +115,19 @@ export function ReviewCyclesTable({
   // An empty or loading register has nothing to filter.
   if (isLoading || rows.length === 0) {
     return (
-      <DataTable
-        caption="Review cycle register"
-        rows={rows}
-        isLoading={isLoading}
-        getRowId={getRowId}
-        emptyMessage={empty}
-        columns={columns}
-      />
+      <div className="grid min-w-0 gap-4">
+        {lead}
+        <TableCard>
+          <DataTable
+            caption="Review cycle register"
+            rows={rows}
+            isLoading={isLoading}
+            getRowId={getRowId}
+            emptyMessage={empty}
+            columns={columns}
+          />
+        </TableCard>
+      </div>
     );
   }
 
@@ -135,6 +141,7 @@ export function ReviewCyclesTable({
   return (
     <FilteredTable
       caption="Review cycle register"
+      lead={lead}
       rows={rows}
       columns={columns}
       getRowId={getRowId}
@@ -142,12 +149,13 @@ export function ReviewCyclesTable({
       noMatchMessage="No cycles match these filters."
       searchPlaceholder="Search cycles..."
       searchText={(cycle) => cycle.name}
+      sortDates={{ deadline: (cycle) => cycle.deadline }}
       tabs={[{ value: "all", label: "All Cycles" }, stateTab("draft"), stateTab("active"), stateTab("completed")]}
       filters={[
         {
           id: "state",
           label: "Cycle status",
-          allLabel: "All statuses",
+          allLabel: "All Statuses",
           options: CYCLE_STATUSES.map((value) => ({ value, label: CYCLE_STATUS_LABELS[value] })),
           matches: (cycle, value) => cycle.state === value,
         },

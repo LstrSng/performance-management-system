@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: RESULT_TITLE };
 
 export default function ResultPage({ params, searchParams }: ResultContentProps) {
   return (
-    <div className="grid w-full min-w-0 gap-4 px-3 py-6">
+    <div className="grid w-full min-w-0 gap-4 px-pms-gutter py-6">
       <Suspense
         fallback={
           <>

@@ -60,6 +60,25 @@ describe("submitCredentials", () => {
     expect(setCookie).not.toHaveBeenCalled();
   });
 
+  it("passes on the seconds of a locked login, and saves no session", async () => {
+    post.mockResolvedValueOnce({ status: 429, data: {}, headers: { "retry-after": "900" } });
+
+    await expect(submitCredentials("login", { identifier: "janedoe", password })).resolves.toEqual({
+      kind: "locked",
+      retryAfterSeconds: 900,
+      message: "Too many attempts. Log in is paused.",
+    });
+    expect(setCookie).not.toHaveBeenCalled();
+  });
+
+  it.each(["0", "-5", "soon", "100000"])("does not count down a Retry-After of %s", async (value) => {
+    post.mockResolvedValueOnce({ status: 429, data: {}, headers: { "retry-after": value } });
+
+    await expect(submitCredentials("login", { identifier: "janedoe", password })).resolves.toEqual({
+      message: "Too many attempts. Wait a minute and try again.",
+    });
+  });
+
   it.each(["sign-up", "register"])(
     "refuses the removed %s mode and sends no request",
     async (mode) => {

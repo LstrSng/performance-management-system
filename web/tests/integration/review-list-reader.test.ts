@@ -22,6 +22,7 @@ const PAGE = {
       subjectPosition: "Software Engineer",
       subjectDepartment: "IT",
       isAssignedToCaller: false,
+      evaluationType: "both",
       evaluatorName: "Maria Santos",
       perspective: "manager",
       state: "not_started",

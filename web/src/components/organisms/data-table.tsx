@@ -1,11 +1,6 @@
 import { Fragment, type ReactNode } from "react";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  ChevronsUpDownIcon,
-} from "lucide-react";
+import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+import { MaskIcon } from "@/components/atoms/mask-icon";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -19,6 +14,21 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+
+/** Shared with the skeleton, so the two never drift apart. */
+const HEADER_CLASS = "bg-(--pms-table-header) uppercase text-pms-label max-sm:block [&_tr]:hover:bg-transparent";
+const HEAD_CLASS = "px-5 font-semibold text-(color:--pms-table-header-text)";
+const CELL_CLASS = "px-5 py-3 max-sm:block max-sm:py-1.5 max-sm:text-start max-sm:whitespace-normal max-sm:wrap-anywhere";
+/*
+ * Below the small breakpoint each row stacks into a block, parted from the next by its divider. The
+ * display change would drop the table roles in some browsers, so every part states its role.
+ */
+const TABLE_CLASS = "text-pms-table max-sm:block";
+const BODY_CLASS = "max-sm:block";
+const HEAD_ROW_CLASS = "max-sm:flex max-sm:flex-wrap max-sm:items-center";
+const BODY_ROW_CLASS = "max-sm:block max-sm:py-2";
+/** A heading with no control: on a phone each value names itself, so only assistive technology reads it. */
+const PLAIN_HEAD_CLASS = "max-sm:sr-only";
 
 type RowId = string | number;
 export type SortDirection = "asc" | "desc";
@@ -83,6 +93,8 @@ export function DataTable<Row>({
 }: DataTableProps<Row>) {
   const columnCount =
     columns.length + (selection ? 1 : 0) + (expansion ? 1 : 0);
+  // On a phone only a sort button or the select-all box gives the heading row something to show.
+  const hasHeadingControl = Boolean(selection || (sort && columns.some((column) => column.sortable)));
   const rowIds = rows.map(getRowId);
   const selectedCount = rowIds.filter((id) =>
     selection?.selectedIds.has(id),
@@ -110,20 +122,21 @@ export function DataTable<Row>({
 
   return (
     <Table
+      role="table"
       scrollRegionLabel={caption}
-      className="text-pms-table"
+      className={TABLE_CLASS}
       aria-busy={isLoading || undefined}
     >
       <TableCaption className="sr-only">{caption}</TableCaption>
-      <TableHeader className="uppercase">
-        <TableRow>
+      <TableHeader role="rowgroup" className={hasHeadingControl ? HEADER_CLASS : `${HEADER_CLASS} max-sm:sr-only`}>
+        <TableRow role="row" className={HEAD_ROW_CLASS}>
           {expansion && (
-            <TableHead scope="col" className="w-10">
+            <TableHead role="columnheader" scope="col" className={`sm:w-10 ${HEAD_CLASS} ${PLAIN_HEAD_CLASS}`}>
               <span className="sr-only">Expand row</span>
             </TableHead>
           )}
           {selection && (
-            <TableHead scope="col" className="w-10">
+            <TableHead role="columnheader" scope="col" className={`sm:w-10 ${HEAD_CLASS}`}>
               <Checkbox
                 aria-label="Select all rows"
                 checked={allSelected}
@@ -145,15 +158,16 @@ export function DataTable<Row>({
             return (
               <TableHead
                 key={column.id}
+                role="columnheader"
                 scope="col"
                 aria-sort={ariaSort}
-                className={column.align === "end" ? "text-end" : "text-start"}
+                className={`${HEAD_CLASS} ${column.align === "end" ? "text-end" : "text-start"} ${column.sortable && sort ? "" : PLAIN_HEAD_CLASS}`}
               >
                 {column.sortable && sort ? (
                   <Button
                     type="button"
                     variant="ghost"
-                    className="-mx-2 min-h-pms-touch rounded-pms-control text-pms-label font-medium"
+                    className="-mx-2 h-auto max-w-full min-h-pms-touch rounded-pms-control text-start font-semibold uppercase"
                     onClick={() =>
                       sort.onChange(
                         column.id,
@@ -161,16 +175,9 @@ export function DataTable<Row>({
                       )
                     }
                   >
-                    {column.heading}
-                    {active ? (
-                      sort.direction === "asc" ? (
-                        <ArrowUpIcon aria-hidden="true" />
-                      ) : (
-                        <ArrowDownIcon aria-hidden="true" />
-                      )
-                    ) : (
-                      <ChevronsUpDownIcon aria-hidden="true" />
-                    )}
+                    <span className="text-pms-label">{column.heading}</span>
+                    {/* One icon in every state, as in the design. The header states the direction to assistive technology. */}
+                    <MaskIcon file="sort" className="size-4" />
                   </Button>
                 ) : (
                   column.heading
@@ -180,7 +187,7 @@ export function DataTable<Row>({
           })}
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody role="rowgroup" className={BODY_CLASS}>
         {isLoading ? (
           <SkeletonRows
             rows={loadingRows}
@@ -188,10 +195,11 @@ export function DataTable<Row>({
             leadingCells={(selection ? 1 : 0) + (expansion ? 1 : 0)}
           />
         ) : rows.length === 0 ? (
-          <TableRow>
+          <TableRow role="row" className={BODY_ROW_CLASS}>
             <TableCell
+              role="cell"
               colSpan={columnCount}
-              className={emptyState == null ? "p-0 whitespace-normal" : "py-6 text-center whitespace-normal text-muted-foreground"}
+              className={emptyState == null ? "p-0 whitespace-normal max-sm:block" : "px-5 py-6 text-center whitespace-normal text-muted-foreground max-sm:block"}
             >
               {emptyState ?? (
                 <Empty>
@@ -209,10 +217,12 @@ export function DataTable<Row>({
             return (
               <Fragment key={id}>
                 <TableRow
+                  role="row"
+                  className={BODY_ROW_CLASS}
                   data-state={selection?.selectedIds.has(id) ? "selected" : undefined}
                 >
                   {expansion && (
-                    <TableCell className="w-10">
+                    <TableCell role="cell" className={`sm:w-10 ${CELL_CLASS}`}>
                       <Button
                         type="button"
                         variant="ghost"
@@ -231,7 +241,7 @@ export function DataTable<Row>({
                     </TableCell>
                   )}
                   {selection && (
-                    <TableCell className="w-10">
+                    <TableCell role="cell" className={`sm:w-10 ${CELL_CLASS}`}>
                       <Checkbox
                         aria-label={`Select ${selection.getRowLabel(row)}`}
                         checked={selection.selectedIds.has(id)}
@@ -242,21 +252,23 @@ export function DataTable<Row>({
                   {columns.map((column) => (
                     <TableCell
                       key={column.id}
-                      className={
-                        column.align === "end"
-                          ? "text-end tabular-nums"
-                          : undefined
-                      }
+                      role="cell"
+                      className={column.align === "end" ? `text-end tabular-nums ${CELL_CLASS}` : CELL_CLASS}
                     >
+                      {/* A real element, hidden from assistive technology: it reads the column header. */}
+                      <span aria-hidden="true" data-slot="cell-label" className="block text-pms-label text-muted-foreground sm:hidden">
+                        {column.heading}
+                      </span>
                       {column.renderCell(row)}
                     </TableCell>
                   ))}
                 </TableRow>
                 {expansion && expanded && (
-                  <TableRow className="bg-muted/30 hover:bg-muted/30">
+                  <TableRow role="row" className={`bg-muted/30 hover:bg-muted/30 ${BODY_ROW_CLASS}`}>
                     <TableCell
+                      role="cell"
                       colSpan={columnCount}
-                      className="whitespace-normal"
+                      className={`${CELL_CLASS} whitespace-normal`}
                     >
                       {expansion.renderExpanded(row)}
                     </TableCell>
@@ -285,14 +297,14 @@ function SkeletonRows({
   leadingCells: number;
 }) {
   return Array.from({ length: rows }, (_, rowIndex) => (
-    <TableRow key={rowIndex} className="hover:bg-transparent">
+    <TableRow key={rowIndex} role="row" className={`hover:bg-transparent ${BODY_ROW_CLASS}`}>
       {Array.from({ length: leadingCells }, (_, cellIndex) => (
-        <TableCell key={`lead-${cellIndex}`} className="w-10">
+        <TableCell key={`lead-${cellIndex}`} role="cell" className={`sm:w-10 ${CELL_CLASS}`}>
           <Skeleton className="size-4" />
         </TableCell>
       ))}
       {Array.from({ length: columnCount }, (_, columnIndex) => (
-        <TableCell key={columnIndex}>
+        <TableCell key={columnIndex} role="cell" className={CELL_CLASS}>
           <Skeleton
             className={`h-5 ${SKELETON_WIDTHS[(rowIndex + columnIndex) % SKELETON_WIDTHS.length]}`}
           />
@@ -323,23 +335,23 @@ export function DataTableSkeleton({
   const columns = headings?.length ?? columnCount;
   return (
     <div aria-hidden="true">
-      <Table className="text-pms-table">
-        <TableHeader>
-          <TableRow>
-            {expandable && <TableHead scope="col" className="w-10" />}
+      <Table className={TABLE_CLASS}>
+        <TableHeader className={selectable ? HEADER_CLASS : `${HEADER_CLASS} max-sm:sr-only`}>
+          <TableRow className={HEAD_ROW_CLASS}>
+            {expandable && <TableHead scope="col" className={`sm:w-10 ${HEAD_CLASS} ${PLAIN_HEAD_CLASS}`} />}
             {selectable && (
-              <TableHead scope="col" className="w-10">
+              <TableHead scope="col" className={`sm:w-10 ${HEAD_CLASS}`}>
                 <Skeleton className="size-4" />
               </TableHead>
             )}
             {Array.from({ length: columns }, (_, index) => (
-              <TableHead key={index} scope="col" className="text-start">
+              <TableHead key={index} scope="col" className={`${HEAD_CLASS} text-start ${PLAIN_HEAD_CLASS}`}>
                 {headings?.[index] ?? <Skeleton className="h-4 w-20" />}
               </TableHead>
             ))}
           </TableRow>
         </TableHeader>
-        <TableBody>
+        <TableBody className={BODY_CLASS}>
           <SkeletonRows
             rows={rows}
             columnCount={columns}

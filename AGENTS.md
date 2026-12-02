@@ -44,7 +44,24 @@ Apply to every change to production code: a feature, a bug fix, or a refactor. D
 - Apply `security-best-practices` during every module or feature implementation when the skill is available. Validate external input at the server boundary, enforce authorization where data is accessed or changed, parameterize database queries, and keep secrets out of code, logs, and client responses. Check cookie flags and token handling when the change affects authentication.
 - Before reporting a module complete, use `security-auditor` to review all affected layers. If the skill is unavailable, perform the review manually. Check authentication, authorization, input handling, sensitive data, and changed dependencies as applicable. Report verified findings with severity and file references, and state which checks remain unverified.
 - Use named skills when available. Apply the rules in these tracked instructions even when a skill is missing from the local install.
-- Get a second review (a reviewer agent, a senior developer, or a stronger model) before you commit to an approach on a complex change: work across workspaces, an access rule or schema decision, a new shared contract, or a bug that resists a first fix. Get it again before you report the work complete.
+
+## Second review
+
+A second reviewer finds what the author misses, most of all while the approach can still change.
+
+Ask for a review:
+
+1. On every plan, before you show it for approval, and again after a change to its approach, scope, or risks.
+2. Before you edit code that no reviewed plan covers, for: work across workspaces, authentication or an access rule, a database schema or migration script, a new shared contract, or a step that is hard to undo.
+3. When you are stuck: a bug that resists a first fix, an error that returns, or evidence that does not fit.
+4. Before you leave an approach that a review accepted.
+5. Before you report the work complete. Save the work first.
+
+Ask also when a second view can make the implementation stronger, for example a choice between two designs, an edge case you cannot settle, or a test that may prove less than it claims. A question, a read, or a small dictated edit with no plan needs no review.
+
+The reviewer is a reviewer agent, a senior developer, or a stronger model. Give it the plan or the change, the constraints, and the evidence. Apply each finding, or write why you do not. When your evidence contradicts a finding, show the reviewer the conflict before you choose. A review never replaces the approval of the user.
+
+If no review is possible, say so in the plan or the closing message and call the work unreviewed.
 
 ## Project rules
 

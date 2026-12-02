@@ -48,6 +48,12 @@ type WorkFacts = Pick<AccomplishmentListRowDto, 'position' | 'kpiTemplateName' |
 
 const NO_FACTS: WorkFacts = { position: null, kpiTemplateName: null, kpiTemplateVersion: null };
 
+/** The facts of a row, and what only one record shows. */
+interface Work {
+  facts: WorkFacts;
+  templateDescription: string | null;
+}
+
 @Injectable()
 export class AccomplishmentsService {
   constructor(
@@ -92,7 +98,7 @@ export class AccomplishmentsService {
       this.namesOf(company, visible.map((record) => record.employeeId)),
       this.participants.find({ where: { participantId: In(visible.map((record) => record.participantId)) } }),
     ]);
-    const facts = await this.workFactsOf(participants);
+    const work = await this.workFactsOf(participants);
     const cycleById = new Map(cycles.map((cycle) => [cycle.cycleId, cycle]));
     const now = new Date();
 
@@ -104,7 +110,7 @@ export class AccomplishmentsService {
         return [
           {
             ...describe(record, cycle, names),
-            ...(facts.get(record.participantId) ?? NO_FACTS),
+            ...(work.get(record.participantId)?.facts ?? NO_FACTS),
             isOwn: relation.isOwn,
             canDecide: permissionsOf(record, cycle, relation, now).canDecide,
           },
@@ -124,7 +130,7 @@ export class AccomplishmentsService {
 
     const participant = await this.participants.findOne({ where: { participantId: record.participantId } });
     if (!participant) throw new NotFoundException(NOT_FOUND);
-    const [facts, kpi, actuals, history] = await Promise.all([
+    const [work, kpi, actuals, history] = await Promise.all([
       this.workFactsOf([participant]),
       this.kpiOfVersion(participant.kpiVersionId),
       this.actuals.find({ where: { accomplishmentId } }),
@@ -138,7 +144,8 @@ export class AccomplishmentsService {
 
     return {
       ...describe(record, cycle, names),
-      ...(facts.get(record.participantId) ?? NO_FACTS),
+      ...(work.get(record.participantId)?.facts ?? NO_FACTS),
+      kpiTemplateDescription: work.get(record.participantId)?.templateDescription ?? null,
       ...permissionsOf(record, cycle, relation, new Date()),
       participantId: record.participantId,
       evaluationStart: cycle.evaluationStart,
@@ -295,27 +302,27 @@ export class AccomplishmentsService {
 
   /**
    * The position and the KPI template of each participant: one query for each table. The
-   * position and the version are the frozen ones. The name is that of the template today.
+   * position and the version are the frozen ones. The name and the description are those of
+   * the template today. One record shows the description; the list does not.
    */
-  private async workFactsOf(participants: CycleParticipant[]): Promise<Map<string, WorkFacts>> {
+  private async workFactsOf(participants: CycleParticipant[]): Promise<Map<string, Work>> {
     const versionIds = [...new Set(participants.flatMap((participant) => participant.kpiVersionId ?? []))];
     const versions = versionIds.length ? await this.templateVersions.find({ where: { versionId: In(versionIds) } }) : [];
     const templateIds = [...new Set(versions.map((version) => version.templateId))];
     const templates = templateIds.length ? await this.templates.find({ where: { templateId: In(templateIds) } }) : [];
     const versionById = new Map(versions.map((version) => [version.versionId, version]));
-    const nameById = new Map(templates.map((template) => [template.templateId, template.name]));
+    const templateById = new Map(templates.map((template) => [template.templateId, template]));
 
     return new Map(
       participants.map((participant) => {
         const version = versionById.get(participant.kpiVersionId ?? '');
-        return [
-          participant.participantId,
-          {
-            position: participant.frozenPosition ?? null,
-            kpiTemplateName: nameById.get(version?.templateId ?? '') ?? null,
-            kpiTemplateVersion: version?.version ?? null,
-          },
-        ] as const;
+        const template = templateById.get(version?.templateId ?? '');
+        const facts: WorkFacts = {
+          position: participant.frozenPosition ?? null,
+          kpiTemplateName: template?.name ?? null,
+          kpiTemplateVersion: version?.version ?? null,
+        };
+        return [participant.participantId, { facts, templateDescription: template?.description ?? null }] as const;
       }),
     );
   }

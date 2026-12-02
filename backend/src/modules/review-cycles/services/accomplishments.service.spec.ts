@@ -135,7 +135,7 @@ function world() {
     ]),
     templateVersions: table('versionId', [{ versionId: KPI, templateId: guid(41), version: 2 }]),
     // The template moved on to version 3 after the cycle froze version 2.
-    templates: table('templateId', [{ templateId: guid(41), name: 'Engineer goals', currentVersion: 3 }]),
+    templates: table('templateId', [{ templateId: guid(41), name: 'Engineer goals', description: 'Deliver the plan.', currentVersion: 3 }]),
     indicators: table('indicatorId', [
       indicator(DEFECTS, KPI, 'Defects'),
       indicator(SALES, KPI, 'Sales calls'),
@@ -668,6 +668,20 @@ describe('AccomplishmentsService', () => {
   });
 
   describe('get', () => {
+    it('says what the KPI template is for, on one record and not in the list', async () => {
+      expect(await service.get('employee', MINE)).toMatchObject({ kpiTemplateDescription: 'Deliver the plan.' });
+      expect((await service.list('employee'))[0]).not.toHaveProperty('kpiTemplateDescription');
+    });
+
+    it('says no description for a template without one, and for a participant who froze none', async () => {
+      Object.assign(db.templates.rows[0] as Row, { description: null });
+      expect(await service.get('employee', MINE)).toMatchObject({ kpiTemplateDescription: null });
+
+      Object.assign(db.templates.rows[0] as Row, { description: 'Deliver the plan.' });
+      Object.assign(db.participants.rows[0] as Row, { kpiVersionId: null });
+      expect(await service.get('employee', MINE)).toMatchObject({ kpiTemplateDescription: null });
+    });
+
     it('says the position and the KPI template of the record', async () => {
       expect(await service.get('employee', MINE)).toMatchObject({
         position: 'Software Engineer',

@@ -1,4 +1,9 @@
 /* Dashboard layout */
+/* The expanded sidebar: 340px of the Figma frame at 1545px and wider, 272px at 1024px. */
+:root {
+  --pms-sidebar-width: clamp(17rem, 22vw, 21.25rem);
+}
+
 @theme {
   --container-pms-dashboard: 90rem;
   --container-pms-form: 53rem;
