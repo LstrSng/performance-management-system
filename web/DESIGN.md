@@ -210,7 +210,9 @@ The header reads "Review Details" with the assessment and the employee under it.
 | Card | `components/molecules/section-card.tsx`: icon, title, a rule from edge to edge (not on Evaluation Overview), padding 16 px, 24 px from `sm` |
 | Card title | `text-pms-card-title`: 16 px, 600. Names, values, section and question titles 14 px, 600. Labels 13 px, the smallest size |
 | Facts | One row from 42rem of card: each fact is as wide as its content plus an equal share of the rest, so the space beside every divider and at both ends is the same |
-| Stages | Equal columns with the arrow in the middle of the gap. Two or three stages in a row from 36rem; four or five in two columns until 42rem, then in a row, with the mark over the words until 64rem. A blue check on a finished stage and on the open one, a number on the others; an outline status on the open stage, a lock on a locked one |
+| Stages | Equal columns with the arrow in the middle of the gap. Two or three stages in a row from 36rem; four or five in two columns until 42rem, then in a row, with the mark over the words until 64rem. A check on a finished stage and its number on any other; an outline status on the open stage, a lock on a locked one |
+| Stage tones (2026-12-02) | A card takes the tone of its status, as a light wash of the accent (`--pms-review-*-accent` at 10 percent, border at 40): finished green, Not Started amber, Locked gray. In Progress has no wash, because its pale badge would vanish into one: a white card with the border `--pms-review-active-border` (`#BFDBFECC`, as given on 2026-12-02) and a blue mark. This map is local to the cards (`STAGE_TONES`): the lists keep their own, where Submitted is amber. The active stage is where the work stands: the first stage that is not submitted, or the last one when all are. It does not follow the review that is open (that may be a locked one). It has a blue mark and `aria-current="step"`; its card is the primary color, except in progress, which keeps the white card and the blue border |
+| Stage links | A card that the API gives a review id opens it (`GuardedLink`); the review that is open, a locked stage, an anonymous group, and a card with no id are not links. A move away from unsaved answers asks first, as Back does |
 | Questions | One open section. Ratings in one row of equal tiles from 32rem, in two or three columns below |
 | Goals table | Its own gray header and 20 px cell padding; the other tables keep their compact rows |
 
@@ -457,6 +459,17 @@ One thin scrollbar for every scroll box (`surfaces.css`): a 6 px round thumb in 
 - Animate `transform` and `opacity`. Do not animate layout.
 - The 404 illustration animates by itself (a designer file) and is shown as an image so its own animation runs.
 - The theme provider does not disable transitions on change, because that would stop the knob from sliding.
+
+### Loading states (2026-12-02)
+
+| Rule | Value |
+| --- | --- |
+| Delay | `--pms-skeleton-delay` is `200ms`. The utility `skeleton-reveal` hides a loading state for that long, then fades it in over `--pms-motion-feedback`. A load that ends sooner never shows one. Reduced motion keeps the pause and drops the fade |
+| Box | `SkeletonRegion`: a status region, `aria-busy`, with a screen reader label. The shapes inside are `aria-hidden`. The boxes hold their space from the first frame, so nothing moves when the page arrives |
+| Motion | The primitive pulses (`animate-pulse`), off for reduced motion. Nothing else moves |
+| Mirror | Real titles, headings, and column headings are text (they are known before the data); only values are bars. The skeleton copies the box classes of the page, and a test keeps its headings equal to the real ones. Measured at 1440 px: the heading, tabs, filters, header, and rows of All Reviews sit where the real ones do; Review Details matches within 4 to 8 px, where the length of the data decides the rest |
+| Role | `useWorkspaceRole` (given by the workspace layout) chooses the shape: a manager has a third tab, and a person who is not HR reads a sentence over the filters |
+| Routes | `reviews/(list)/loading.tsx` and `reviews/[assignment-id]/loading.tsx`, and the `Suspense` fallback of each page. The list lives in the group `(list)` so that its loading state does not cover Results and Templates |
 
 ## 7. Icons and media (`media.css`)
 

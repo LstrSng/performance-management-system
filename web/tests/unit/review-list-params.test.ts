@@ -3,6 +3,7 @@ import {
   buildReviewListHref,
   parseReviewListParams,
   scopeReviewParams,
+  toReviewApiSearch,
   toReviewSearch,
 } from "@/features/review-cycles/services/review-list-params";
 
@@ -74,10 +75,21 @@ describe("toReviewSearch and buildReviewListHref", () => {
   });
 
   it("writes every filter that is set", () => {
-    const search = `?cycleId=${CYCLE_ID}&cycleState=active&perspective=hr&state=locked&q=maria&page=3&pageSize=50`;
+    const search = `?cycleId=${CYCLE_ID}&cycleState=active&perspective=hr&state=locked&q=maria&page=3`;
 
     expect(toReviewSearch(ALL)).toBe(search);
     expect(buildReviewListHref(ALL)).toBe(`/reviews${search}`);
+  });
+
+  // The rows per page is a preference of the person, kept in a cookie: the address never holds it.
+  it("never writes the rows per page", () => {
+    expect(toReviewSearch({ page: 2, pageSize: 50 })).toBe("?page=2");
+    expect(buildReviewListHref({ page: 1, pageSize: 20 })).toBe("/reviews");
+  });
+
+  it("writes the rows per page into the query of the API, and only there", () => {
+    expect(toReviewApiSearch({ page: 2, pageSize: 50 })).toBe("?page=2&pageSize=50");
+    expect(toReviewApiSearch({ page: 1, pageSize: 10 })).toBe("");
   });
 
   it("reads and writes the tab and the department", () => {

@@ -47,16 +47,21 @@ describe("parseGoalTemplateParams", () => {
   });
 
   it("reads valid params and trims the search", () => {
-    expect(parseGoalTemplateParams({ status: "archived", q: "  engineer ", page: "3", pageSize: "20" })).toEqual({
+    expect(parseGoalTemplateParams({ status: "archived", q: "  engineer ", page: "3" })).toEqual({
       status: "archived",
       q: "engineer",
       page: 3,
-      pageSize: 20,
+      pageSize: 10,
     });
   });
 
+  // The rows per page is a cookie of the person: a pageSize in an old address is not read.
+  it("does not read the rows per page from the address", () => {
+    expect(parseGoalTemplateParams({ pageSize: "50" }).pageSize).toBe(10);
+  });
+
   it("falls back to the defaults for invalid values", () => {
-    expect(parseGoalTemplateParams({ status: "y", page: "0", pageSize: "7" })).toEqual(DEFAULTS);
+    expect(parseGoalTemplateParams({ status: "y", page: "0" })).toEqual(DEFAULTS);
     expect(parseGoalTemplateParams({ page: "1.5" }).page).toBe(1);
     expect(parseGoalTemplateParams({ page: "abc" }).page).toBe(1);
   });
@@ -133,6 +138,10 @@ describe("buildGoalTemplateHref", () => {
 
   it("leaves the defaults out of the URL", () => {
     expect(buildGoalTemplateHref(PATH, DEFAULTS)).toBe(PATH);
+  });
+
+  it("never writes the rows per page: the address does not hold it", () => {
+    expect(buildGoalTemplateHref(PATH, { ...DEFAULTS, pageSize: 50 })).toBe(PATH);
   });
 
   it("writes only the params that differ from the defaults", () => {

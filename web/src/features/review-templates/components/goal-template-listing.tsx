@@ -14,6 +14,7 @@ import { TableCard } from "@/components/molecules/table-card";
 import { TEMPLATE_VERSION_STATUS_LABELS } from "@/constants/domain-labels";
 import { GoalTemplateList } from "@/features/review-templates/components/goal-template-list";
 import { GOAL_TEMPLATE_PATH } from "@/constants/goal-template-path";
+import { savePageSize } from "@/services/save-page-size";
 import {
   TEMPLATE_PAGE_SIZES,
   buildGoalTemplateHref,
@@ -81,6 +82,12 @@ export function GoalTemplateListing({
 
   const isNarrowed = params.q !== "" || params.status !== "all";
 
+  /** The size is kept in a cookie of the server, and the address holds only the page. */
+  async function changePageSize(pageSize: number) {
+    await savePageSize(pageSize);
+    apply({ page: 1 });
+  }
+
   function clearFilters() {
     changeSearch("");
     apply({ status: "all", page: 1 });
@@ -113,7 +120,7 @@ export function GoalTemplateListing({
             pageSizes={TEMPLATE_PAGE_SIZES}
             totalRows={total}
             onPageChange={(next) => apply({ page: next })}
-            onPageSizeChange={(pageSize) => apply({ pageSize, page: 1 })}
+            onPageSizeChange={(pageSize) => void changePageSize(pageSize)}
           />
         }
       >

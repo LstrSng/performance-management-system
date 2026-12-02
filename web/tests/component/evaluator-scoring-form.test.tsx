@@ -248,7 +248,7 @@ describe("EvaluatorScoringForm progress", () => {
     expect(completion().getByText("This review is submitted.")).toBeTruthy();
     unmount();
 
-    renderForm({ isEditable: false, note: "This review is submitted.", summary: <p>Summary</p> });
+    renderForm({ isEditable: false, isRestricted: true, note: "This review is submitted.", summary: <p>Summary</p> });
     const words = screen.getByText("This review is submitted.");
     expect(screen.queryByRole("complementary", { name: "Review Progress" })).toBeNull();
     expect(screen.getByText("Summary").compareDocumentPosition(words) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -532,10 +532,11 @@ describe("EvaluatorScoringForm read only", () => {
     expect(button("Back to Reviews")).toBeTruthy();
   });
 
-  it("shows no progress where there is no answer to count", () => {
+  // The panel stays in place for every review that the caller may read, answered or not.
+  it("keeps the progress where there is no answer to count yet", () => {
     renderForm({ isEditable: false });
 
-    expect(screen.queryByRole("complementary", { name: "Review Progress" })).toBeNull();
+    expect(screen.getByRole("complementary", { name: "Review Progress" })).toBeTruthy();
   });
 
   it("shows no questions card to a reader who may not read the review", () => {

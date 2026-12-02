@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewListQueryDto, ReviewListRowDto } from "@pms/shared-types";
 
-import ReviewsPage from "@/app/(workspace)/reviews/page";
+import ReviewsPage from "@/app/(workspace)/reviews/(list)/page";
 import { ReviewList } from "@/features/review-cycles/components/review-list";
 import { scopeReviewParams } from "@/features/review-cycles/services/review-list-params";
 import { cellText } from "../helpers/cell-text";

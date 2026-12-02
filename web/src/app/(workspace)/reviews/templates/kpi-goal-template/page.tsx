@@ -10,9 +10,11 @@ import { GoalTemplateNotice } from "@/features/review-templates/components/goal-
 import { GoalTemplateSavedNotice } from "@/features/review-templates/components/goal-template-saved-notice";
 import { getGoalTemplates } from "@/features/review-templates/services/goal-template-reader";
 import {
+  TEMPLATE_PAGE_SIZES,
   parseGoalTemplateParams,
   selectGoalTemplates,
 } from "@/features/review-templates/services/goal-template-selection";
+import { getPageSize } from "@/services/page-size-preference";
 
 const title = "KPI Goal Templates";
 
@@ -23,9 +25,10 @@ interface KpiGoalTemplatePageProps {
 }
 
 async function KpiGoalTemplates({ searchParams }: KpiGoalTemplatePageProps) {
-  const [result, rawParams] = await Promise.all([
+  const [result, rawParams, pageSize] = await Promise.all([
     getGoalTemplates(),
     searchParams,
+    getPageSize(TEMPLATE_PAGE_SIZES, TEMPLATE_PAGE_SIZES[0]),
   ]);
 
   if (result.kind !== "ok") {
@@ -46,7 +49,8 @@ async function KpiGoalTemplates({ searchParams }: KpiGoalTemplatePageProps) {
     );
   }
 
-  const params = parseGoalTemplateParams(rawParams);
+  // The rows per page is the choice of the person, kept in a cookie.
+  const params = { ...parseGoalTemplateParams(rawParams), pageSize };
   const selection = selectGoalTemplates(result.data, params);
   return (
     <div className="grid min-w-0 gap-4">

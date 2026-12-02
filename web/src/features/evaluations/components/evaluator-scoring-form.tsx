@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
+import { LeaveGuardProvider } from "@/components/molecules/guarded-link";
 import { SectionCard } from "@/components/molecules/section-card";
 import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -112,6 +113,8 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
   const [problems, setProblems] = useState(NO_PROBLEMS);
   const [done, setDone] = useState("");
   const [dialog, setDialog] = useState<"submit" | "leave" | null>(null);
+  /** Where the leave dialog goes on: the way back, or the review of another stage. */
+  const [leaveTo, setLeaveTo] = useState(backHref);
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState(initialFeedback);
   const isDirty = isEditable && (differs(sections, values, initialAnswers) || feedback.trim() !== initialFeedback.trim());
@@ -170,8 +173,16 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
 
   const required = requiredOf(sections).length;
   const answered = required - Object.keys(missingRequired(sections, isEditable ? values : initialAnswers)).length;
-  // A reader with no answer to count gets no progress: it would say that nothing is done.
-  const showsProgress = isEditable || Object.keys(initialAnswers).length > 0;
+  // The panel stays in place for every review that the caller may read: the note in it says why nothing changes.
+  const showsProgress = !isRestricted;
+
+  /** Asks first while answers are unsaved. Answers true when the question is open: the move waits. */
+  function askToLeave(href: string): boolean {
+    if (!isDirty) return false;
+    setLeaveTo(href);
+    setDialog("leave");
+    return true;
+  }
 
   function leave() {
     setDialog(null);
@@ -179,7 +190,7 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
     setValues(initialAnswers);
     setFeedback(initialFeedback);
     setProblems(NO_PROBLEMS);
-    router.push(backHref);
+    router.push(leaveTo);
   }
 
   return (
@@ -189,7 +200,9 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
           type="button"
           variant="link"
           className="min-h-pms-touch w-fit gap-1 rounded-pms-control px-0 text-primary"
-          onClick={() => (isDirty ? setDialog("leave") : router.push(backHref))}
+          onClick={() => {
+            if (!askToLeave(backHref)) router.push(backHref);
+          }}
         >
           <ChevronLeftIcon aria-hidden="true" />
           <span className="text-pms-label">{backLabel}</span>
@@ -208,7 +221,8 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
           className="relative min-w-0 rounded-pms-control focus-visible:-outline-offset-3 split:-mx-1.5 split:overflow-y-auto split:px-1.5 split:pt-1.5 split:pb-6"
         >
           <div className="grid min-w-0 gap-4">
-            {summary}
+            {/* A link in the summary, such as a stage card, asks first while answers are unsaved. */}
+            <LeaveGuardProvider value={askToLeave}>{summary}</LeaveGuardProvider>
             {!showsProgress && note && <p className="text-pms-body text-muted-foreground">{note}</p>}
             {!isRestricted && (
               <SectionCard title="Behavioral Performance" icon={TargetIcon}>

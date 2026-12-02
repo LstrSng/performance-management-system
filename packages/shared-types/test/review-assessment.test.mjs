@@ -95,7 +95,7 @@ const DETAIL = {
   response: null,
   reopenReason: null,
   history: [],
-  stages: [{ perspective: "manager", evaluatorName: "Iging ManagerDotTech", deadline: null, state: "locked", isCurrent: true }],
+  stages: [{ perspective: "manager", evaluatorName: "Iging ManagerDotTech", deadline: null, state: "locked", isCurrent: true, assignmentId: null }],
   goals: null,
   template: { name: "Quarterly Performance", description: "Reflect on observable behaviors.", version: 2 },
 };
@@ -157,6 +157,15 @@ test("a response may carry written feedback, trimmed, storable, and at most 5000
   assert.equal(parse("  Good quarter  ").data.writtenFeedback, "Good quarter");
   assert.equal(parse("x".repeat(5001)).success, false);
   assert.equal(parse("a\u0000b").success, false);
+});
+
+test("a stage names the review that the reader may open, or none", () => {
+  const stage = DETAIL.stages[0];
+  const parse = (assignmentId) => shared.reviewDetailSchema.safeParse({ ...DETAIL, stages: [{ ...stage, assignmentId }] });
+  assert.deepEqual(parse(guid(77)).data.stages[0].assignmentId, guid(77));
+  assert.equal(parse(null).data.stages[0].assignmentId, null);
+  assert.equal(parse("not-an-id").success, false);
+  assert.equal(parse(undefined).success, false);
 });
 
 test("a review detail names its stages, the goals the reader may open, and the saved feedback", () => {

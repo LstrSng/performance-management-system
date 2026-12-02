@@ -10,3 +10,27 @@
   --ease-pms-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-pms-exit: cubic-bezier(0.4, 0, 1, 1);
 }
+
+/*
+ * A loading state waits before it shows: a load that ends sooner never flashes one. The boxes hold
+ * their space the whole time, so the page does not move when it arrives. Reduced motion keeps the
+ * pause and drops the fade.
+ */
+:root {
+  --pms-skeleton-delay: 200ms;
+}
+
+@keyframes pms-skeleton-reveal {
+  to {
+    opacity: 1;
+  }
+}
+
+@utility skeleton-reveal {
+  opacity: 0;
+  animation: pms-skeleton-reveal var(--pms-motion-feedback) var(--ease-pms-enter) var(--pms-skeleton-delay) forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 1ms;
+  }
+}

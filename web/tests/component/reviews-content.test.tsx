@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import ReviewsPage from "@/app/(workspace)/reviews/page";
+import ReviewsPage from "@/app/(workspace)/reviews/(list)/page";
 import { ReviewsContent } from "@/features/review-cycles/components/reviews-content";
 
 const { replace, redirect, getCurrentUser, getReviews, getReviewCycles } = vi.hoisted(() => ({
@@ -11,9 +11,11 @@ const { replace, redirect, getCurrentUser, getReviews, getReviewCycles } = vi.ho
   getReviews: vi.fn(),
   getReviewCycles: vi.fn(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }), redirect }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }), useSearchParams: () => new URLSearchParams(), redirect }));
 vi.mock("@/features/auth/services/current-user", () => ({ getCurrentUser }));
 vi.mock("@/features/review-cycles/services/review-cycle-reader", () => ({ getReviews, getReviewCycles }));
+const { getPageSize } = vi.hoisted(() => ({ getPageSize: vi.fn() }));
+vi.mock("@/services/page-size-preference", () => ({ getPageSize }));
 
 const CYCLE_ID = "00000000-0000-0000-0000-000000000141";
 const DRAFT_ID = "00000000-0000-0000-0000-000000000150";
@@ -57,12 +59,30 @@ async function cycleChoices() {
 
 beforeEach(() => {
   redirect.mockReset();
+  getPageSize.mockReset().mockImplementation(async (_sizes: readonly number[], fallback: number) => fallback);
   getCurrentUser.mockReset().mockResolvedValue({ role: "ADMIN" });
   getReviews.mockReset().mockResolvedValue(pageOf([ROW], 1));
   getReviewCycles.mockReset().mockResolvedValue(CYCLES);
 });
 
 describe("ReviewsContent for an administrator", () => {
+  // The rows per page is a preference in a cookie. A pageSize left in an old address is not read.
+  // An old link shows no pageSize in the address bar: the page goes on without it.
+  it("sends an old address with a pageSize to the same address without it", async () => {
+    await renderContent({ pageSize: "50", state: "locked" });
+
+    expect(redirect).toHaveBeenCalledWith("/reviews?state=locked");
+  });
+
+  it("asks for the rows per page that the person chose, and not the one in the address", async () => {
+    getPageSize.mockResolvedValue(20);
+
+    await renderContent({ pageSize: "50" });
+
+    expect(getPageSize).toHaveBeenCalledWith([10, 20, 50], 10);
+    expect(getReviews).toHaveBeenCalledWith({ page: 1, pageSize: 20 });
+  });
+
   it("reads the page that the URL asks for, and shows it", async () => {
     await renderContent({ state: "not_started", cycleId: CYCLE_ID, saved: "x" });
 
@@ -120,7 +140,7 @@ describe("ReviewsContent when there is nothing to show", () => {
   });
 
   it.each([
-    [{ page: "9", pageSize: "20", state: "locked" }, pageOf([], 45, 9, 20), "/reviews?state=locked&page=3&pageSize=20"],
+    [{ page: "9", state: "locked" }, pageOf([], 45, 9, 20), "/reviews?state=locked&page=3"],
     [{ page: "3" }, pageOf([], 8, 3), "/reviews"],
   ])("sends a page past the end to the last page", async (raw, result, href) => {
     getReviews.mockResolvedValue(result);
@@ -141,10 +161,12 @@ describe("ReviewsContent when there is nothing to show", () => {
 });
 
 describe("ReviewsPage", () => {
-  it("shows the heading, and a loading table while the list is read", () => {
+  it("shows the heading, and the skeleton of the list while the list is read", () => {
     render(<ReviewsPage searchParams={new Promise(() => {})} />);
 
     expect(screen.getByRole("heading", { name: "Reviews" })).toBeTruthy();
-    expect(screen.getByRole("table").getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("Loading the reviews")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
   });
 });

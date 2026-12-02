@@ -72,3 +72,34 @@ describe("the Pending tone", () => {
     expect(ACCOMPLISHMENT_STATUS_TONES.draft).toBe("neutral");
   });
 });
+
+// The stage cards wash the accent of their tone over the panel. Text on them is the subtitle color.
+describe("the stage card washes", () => {
+  const source = readFileSync(join(__dirname, "../../src/features/review-cycles/components/review-assessment-header.tsx"), "utf8");
+  const rgb = (hex: string) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  const blend = (accent: string, panel: string, share: number) =>
+    "#" +
+    rgb(accent)
+      .map((value, at) => Math.round(value * share + (rgb(panel)[at] ?? 0) * (1 - share)).toString(16).padStart(2, "0"))
+      .join("");
+
+  it("gives the card in progress the border that the user named", () => {
+    expect(token(light, "--pms-review-active-border")).toBe("#bfdbfecc");
+    expect(dark).not.toContain("--pms-review-active-border");
+  });
+
+  // Panels and subtitle colors: --pms-surface (white) and #475569 in light; #1b2534 and oklch(0.708 0 0), which is #a3a3a3, in dark.
+  it.each([
+    ["light", "#ffffff", token(light, "--pms-subtitle")],
+    ["dark", "#1b2534", "#a3a3a3"],
+  ])("keeps the subtitle text at 4.5 to 1 or better on every tone in the %s theme", (_theme, panel, text) => {
+    // A card in progress has no wash: the pale badge of its tone is nearly the wash itself.
+    expect(source).toMatch(/active: "border-\(--pms-review-active-border\) bg-card"/);
+    expect(contrast(text, panel)).toBeGreaterThanOrEqual(4.5);
+    for (const tone of ["neutral", "queued", "complete"]) {
+      const share = Number(new RegExp(`bg-\\(--pms-review-${tone}-accent\\)/(\\d+)`).exec(source)?.[1]) / 100;
+      expect(share, tone).toBeGreaterThan(0);
+      expect(contrast(text, blend(token(light, `--pms-review-${tone}-accent`), panel, share)), tone).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

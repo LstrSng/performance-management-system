@@ -80,6 +80,8 @@ export const reviewDetailSchema = reviewListRowSchema.extend({
       deadline: timestampSchema.nullable(),
       state: evaluationStatusSchema,
       isCurrent: z.boolean(),
+      /** The review of this stage, when the caller may read it. Null for a group, or one the caller may not open. */
+      assignmentId: idSchema.nullable(),
     }),
   ),
   /** The KPI report of the participant, when the caller may open it. */

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { signOut } from "@/features/auth/services/sign-out";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { WorkspaceRoleProvider } from "@/hooks/use-workspace-role";
 import { WorkspaceAccountMenu } from "@/layouts/workspace-account-menu";
 import { WorkspaceClock } from "@/layouts/workspace-clock";
 import { WorkspaceSidebar } from "@/layouts/workspace-sidebar";
@@ -151,7 +152,7 @@ export function WorkspaceLayout({
           </div>
         </header>
         <div id="workspace-content" className="relative min-h-0 flex-1 overflow-y-auto">
-          {children}
+          <WorkspaceRoleProvider value={role}>{children}</WorkspaceRoleProvider>
         </div>
       </SidebarInset>
     </SidebarProvider>

@@ -5,8 +5,9 @@ import type { ReviewListRowDto } from "@pms/shared-types";
 import { ReviewList, type ReviewListProps } from "@/features/review-cycles/components/review-list";
 import { ReviewListNotice } from "@/features/review-cycles/components/review-list-notice";
 
-const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+const { replace, savePageSize } = vi.hoisted(() => ({ replace: vi.fn(), savePageSize: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("@/services/save-page-size", () => ({ savePageSize }));
 
 const CYCLE_ID = "00000000-0000-0000-0000-000000000141";
 const ROW: ReviewListRowDto = {
@@ -251,7 +252,9 @@ describe("ReviewList pages", () => {
 
     await choose(/rows per page/i, "50");
 
-    expect(replace).toHaveBeenLastCalledWith("/reviews?pageSize=50", { scroll: false });
+    // The choice goes to the cookie of the server, and the address holds only the page.
+    expect(savePageSize).toHaveBeenCalledWith(50);
+    expect(replace).toHaveBeenLastCalledWith("/reviews", { scroll: false });
   });
 });
 

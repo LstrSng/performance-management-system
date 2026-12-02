@@ -715,10 +715,30 @@ describe('ReviewAssessmentService', () => {
       const { stages } = await service.get('manager', MANAGER);
 
       expect(stages).toEqual([
-        { perspective: 'self', evaluatorName: 'Iging UserDotTech', deadline: '2026-12-04T00:00:00.000Z', state: 'submitted', isCurrent: false },
-        { perspective: 'manager', evaluatorName: 'Iging ManagerDotTech', deadline: '2026-12-11T00:00:00.000Z', state: 'in_progress', isCurrent: true },
-        { perspective: 'hr', evaluatorName: 'Lebron James', deadline: '2026-12-18T00:00:00.000Z', state: 'locked', isCurrent: false },
+        { perspective: 'self', evaluatorName: 'Iging UserDotTech', deadline: '2026-12-04T00:00:00.000Z', state: 'submitted', isCurrent: false, assignmentId: null },
+        { perspective: 'manager', evaluatorName: 'Iging ManagerDotTech', deadline: '2026-12-11T00:00:00.000Z', state: 'in_progress', isCurrent: true, assignmentId: null },
+        { perspective: 'hr', evaluatorName: 'Lebron James', deadline: '2026-12-18T00:00:00.000Z', state: 'locked', isCurrent: false, assignmentId: null },
       ]);
+    });
+
+    it('names the review of each stage to an HR administrator, who reads them all', async () => {
+      const { stages } = await service.get('admin', MANAGER);
+
+      expect(stages.map((stage) => [stage.perspective, stage.assignmentId])).toEqual([
+        ['self', SELF],
+        ['manager', MANAGER],
+        ['hr', HR_REVIEW],
+      ]);
+    });
+
+    it('names no review for an anonymous group, nor for a stage that holds several evaluators', async () => {
+      Object.assign(db.stages.rows.find((row) => row.stageId === 'st-mgr') as Row, { perspective: 'peer' });
+      // The peer stage holds one evaluator, so only the group rule keeps its id back.
+      db.assignments.rows.push(assignmentRow(guid(404), NEW_BOSS, 'st-self', 'not_started', '2026-12-04'));
+
+      const byStage = Object.fromEntries((await service.get('admin', SELF)).stages.map((stage) => [stage.perspective, stage.assignmentId]));
+
+      expect(byStage).toEqual({ self: null, peer: null, hr: HR_REVIEW });
     });
 
     it.each([

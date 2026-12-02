@@ -7,8 +7,9 @@ import {
   type GoalTemplateListParams,
 } from "@/features/review-templates/services/goal-template-selection";
 
-const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+const { replace, savePageSize } = vi.hoisted(() => ({ replace: vi.fn(), savePageSize: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("@/services/save-page-size", () => ({ savePageSize }));
 
 const PATH = "/reviews/templates/kpi-goal-template";
 const ROW = {
@@ -34,9 +35,24 @@ function renderListing(params: Partial<GoalTemplateListParams> = {}, total = 30)
   );
 }
 
-beforeEach(() => replace.mockReset());
+beforeEach(() => {
+  replace.mockReset();
+  savePageSize.mockReset();
+});
 
 describe("GoalTemplateListing", () => {
+  // The rows per page is a cookie of the person: the address holds the page and the filters only.
+  it("keeps the rows per page in the cookie, and out of the address", async () => {
+    renderListing({ page: 2 });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("combobox", { name: /rows per page/i }));
+    await user.click(await screen.findByRole("option", { name: "50" }));
+
+    expect(savePageSize).toHaveBeenCalledWith(50);
+    expect(replace).toHaveBeenLastCalledWith(PATH, { scroll: false });
+  });
+
   it("shows the template, the indicator count, and the status as words", () => {
     renderListing();
 

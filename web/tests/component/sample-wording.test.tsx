@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GoalsDescription } from "@/app/(workspace)/goals/goals-description";
-import ReviewsPage from "@/app/(workspace)/reviews/page";
+import ReviewsPage from "@/app/(workspace)/reviews/(list)/page";
 import BehavioralTemplatesPage from "@/app/(workspace)/reviews/templates/behavioral-assessment-template/page";
 import KpiTemplatesPage from "@/app/(workspace)/reviews/templates/kpi-goal-template/page";
 import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";

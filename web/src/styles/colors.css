@@ -177,6 +177,8 @@
   --pms-review-active-surface: var(--base-secondary);
   --pms-review-active-ink: #22638f;
   --pms-review-active-accent: #5295ce;
+  /* The border of a stage card in progress, as the user gave it on 2026-12-02: 1px solid #BFDBFECC. */
+  --pms-review-active-border: #bfdbfecc;
   /* Pending: Scheduled, Submitted, Pending Approval */
   --pms-review-queued-surface: #fffbeb;
   --pms-review-queued-ink: #92400e;

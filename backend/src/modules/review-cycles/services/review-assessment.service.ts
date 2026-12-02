@@ -344,7 +344,13 @@ export class ReviewAssessmentService {
       stages:
         isAnonymous(stage.perspective) && !viewer.isAdmin
           ? []
-          : stageCards({ stages, rows: siblings, current: assignment, nameOfEvaluator: (id) => nameOf(people.get(id)) }),
+          : stageCards({
+              stages,
+              rows: siblings,
+              current: assignment,
+              nameOfEvaluator: (id) => nameOf(people.get(id)),
+              canOpenAll: viewer.isAdmin,
+            }),
       goals,
     };
   }

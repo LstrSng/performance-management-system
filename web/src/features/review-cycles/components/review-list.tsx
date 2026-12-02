@@ -19,6 +19,7 @@ import { PINNED_STACK_CLASS } from "@/constants/pinned-layout";
 import { ReviewsTable } from "@/features/review-cycles/components/reviews-table";
 import { buildReviewListHref, parseReviewListParams, toReviewSearch } from "@/features/review-cycles/services/review-list-params";
 import { STATUS_FILTER_OPTIONS } from "@/features/review-cycles/services/status-filter";
+import { savePageSize } from "@/services/save-page-size";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -99,6 +100,12 @@ export function ReviewList({ page, params, isAdmin, isManager }: ReviewListProps
     apply({ [id]: parsed[id], page: 1 });
   }
 
+  /** The size is kept in a cookie of the server, and the address holds only the page. */
+  async function changePageSize(pageSize: number) {
+    await savePageSize(pageSize);
+    apply({ page: 1 });
+  }
+
   function clearFilters() {
     changeSearch("");
     apply({ cycleId: undefined, state: undefined });
@@ -162,7 +169,7 @@ export function ReviewList({ page, params, isAdmin, isManager }: ReviewListProps
                 pageSizes={REVIEW_PAGE_SIZES}
                 totalRows={page.totalItems}
                 onPageChange={(next) => apply({ page: next })}
-                onPageSizeChange={(pageSize) => apply({ pageSize, page: 1 })}
+                onPageSizeChange={(pageSize) => void changePageSize(pageSize)}
               />
             }
           >

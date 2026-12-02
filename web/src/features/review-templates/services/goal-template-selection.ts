@@ -48,14 +48,13 @@ function toInteger(value: string | undefined): number | null {
 export function parseGoalTemplateParams(raw: RawParams): GoalTemplateListParams {
   const defaults = DEFAULT_GOAL_TEMPLATE_PARAMS;
   const page = toInteger(first(raw, "page"));
-  const pageSize = toInteger(first(raw, "pageSize"));
 
   return {
     status: oneOf(TEMPLATE_STATUS_FILTERS, first(raw, "status"), defaults.status),
     q: (first(raw, "q") ?? "").trim().slice(0, MAX_QUERY_LENGTH),
     page: page !== null && page >= 1 ? page : defaults.page,
-    pageSize:
-      TEMPLATE_PAGE_SIZES.find((size) => size === pageSize) ?? defaults.pageSize,
+    // The rows per page is a cookie of the person, set by the page: the address does not hold it.
+    pageSize: defaults.pageSize,
     updatedOrder: (["asc", "desc"] as const).find((order) => order === first(raw, "updatedOrder")),
   };
 }
@@ -106,10 +105,6 @@ export function buildGoalTemplateHref(
   if (params.status !== defaults.status) search.set("status", params.status);
   if (params.q !== defaults.q) search.set("q", params.q);
   if (params.page !== defaults.page) search.set("page", String(params.page));
-  if (params.pageSize !== defaults.pageSize) {
-    search.set("pageSize", String(params.pageSize));
-  }
-
   if (params.updatedOrder) search.set("updatedOrder", params.updatedOrder);
 
   const query = search.toString();

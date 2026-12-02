@@ -97,6 +97,10 @@ export async function ReviewContent({ params, searchParams }: ReviewContentProps
     : buildReviewListHref(scopeReviewParams(parseReviewListParams(raw), user?.role));
   // The review names the report that the caller may open; the report API decides what it shows.
   const report = review.goals ? await getAccomplishment(review.goals.accomplishmentId) : null;
+  // The review of another stage keeps the list state of this one, so that Back returns to it.
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(raw)) for (const one of [value ?? []].flat()) query.append(key, one);
+  const stageHref = (id: string) => `/reviews/${id}${query.size > 0 ? `?${query}` : ""}`;
   // The report names the participant, whose result holds the scores.
   const scored = report?.kind === "ok" ? await getResult(report.data.participantId) : null;
 
@@ -117,7 +121,7 @@ export async function ReviewContent({ params, searchParams }: ReviewContentProps
       summary={
         <>
           <ReviewSummary review={review} />
-          <ReviewAssessmentHeader review={review} goalsContent={report && <GoalsReport report={report} result={scored} />} />
+          <ReviewAssessmentHeader review={review} hrefOf={stageHref} goalsContent={report && <GoalsReport report={report} result={scored} />} />
         </>
       }
       history={<ReviewHistory sections={review.sections} history={review.history} />}

@@ -32,7 +32,7 @@ export function scopeReviewParams(params: ReviewListQueryDto, role: string | und
   };
 }
 
-/** The query string for these params, the same for the page and the API. A default stays out of it. */
+/** The query string for these params. A default stays out of it, and so does the rows per page: that is a cookie. */
 export function toReviewSearch(params: ReviewListQueryDto): string {
   const search = new URLSearchParams();
   for (const key of ["cycleId", "cycleState", "perspective", "state", "view", "department", "q", "dueOrder"] as const) {
@@ -40,8 +40,15 @@ export function toReviewSearch(params: ReviewListQueryDto): string {
     if (value) search.set(key, value);
   }
   if (params.page !== 1) search.set("page", String(params.page));
-  if (params.pageSize !== DEFAULT_REVIEW_PAGE_SIZE) search.set("pageSize", String(params.pageSize));
 
+  const query = search.toString();
+  return query ? `?${query}` : "";
+}
+
+/** The query of the API: the address, and the rows per page, which only the API takes. */
+export function toReviewApiSearch(params: ReviewListQueryDto): string {
+  const search = new URLSearchParams(toReviewSearch(params));
+  if (params.pageSize !== DEFAULT_REVIEW_PAGE_SIZE) search.set("pageSize", String(params.pageSize));
   const query = search.toString();
   return query ? `?${query}` : "";
 }

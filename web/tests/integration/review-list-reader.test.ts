@@ -54,6 +54,13 @@ describe("getReviews", () => {
     expect(result).toEqual({ kind: "ok", data: PAGE });
   });
 
+  // The address does not hold the rows per page, and the API still needs it.
+  it("sends the rows per page that the person chose to the API", async () => {
+    await getReviews({ page: 3, pageSize: 20 });
+
+    expect(get.mock.calls[0]?.[0]).toBe("http://api.test/reviews?page=3&pageSize=20");
+  });
+
   it("asks for /reviews with no query when nothing is set", async () => {
     await getReviews({ page: 1, pageSize: 10 });
 

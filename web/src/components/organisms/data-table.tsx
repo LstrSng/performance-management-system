@@ -322,6 +322,8 @@ interface DataTableSkeletonProps {
   rows?: number;
   selectable?: boolean;
   expandable?: boolean;
+  /** The real table has a sort button, so its heading row stays on a phone. */
+  hasSort?: boolean;
 }
 
 /** Same table, header height, and cell padding as `DataTable`, for loading routes. */
@@ -331,12 +333,13 @@ export function DataTableSkeleton({
   rows = 8,
   selectable = false,
   expandable = false,
+  hasSort = false,
 }: DataTableSkeletonProps) {
   const columns = headings?.length ?? columnCount;
   return (
     <div aria-hidden="true">
       <Table className={TABLE_CLASS}>
-        <TableHeader className={selectable ? HEADER_CLASS : `${HEADER_CLASS} max-sm:sr-only`}>
+        <TableHeader className={selectable || hasSort ? HEADER_CLASS : `${HEADER_CLASS} max-sm:sr-only`}>
           <TableRow className={HEAD_ROW_CLASS}>
             {expandable && <TableHead scope="col" className={`sm:w-10 ${HEAD_CLASS} ${PLAIN_HEAD_CLASS}`} />}
             {selectable && (

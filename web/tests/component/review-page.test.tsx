@@ -365,12 +365,19 @@ describe("an anonymous review", () => {
 });
 
 describe("Assessment Details", () => {
-  const stage = (perspective: "self" | "manager", evaluatorName: string, state: "submitted" | "locked" | "in_progress", isCurrent: boolean) => ({
+  const stage = (
+    perspective: "self" | "manager" | "hr",
+    evaluatorName: string,
+    state: "submitted" | "completed" | "locked" | "in_progress" | "not_started",
+    isCurrent: boolean,
+    assignmentId: string | null = null,
+  ) => ({
     perspective,
     evaluatorName,
     deadline: "2026-12-04T15:59:59.000Z",
     state,
     isCurrent,
+    assignmentId,
   });
   const STAGES = [stage("self", "Iging UserDotTech", "submitted", false), stage("manager", "Iging ManagerDotTech", "locked", true)];
   const summary = () => within(screen.getByRole("region", { name: "Review summary" }));
@@ -417,12 +424,146 @@ describe("Assessment Details", () => {
     expect(stageList().querySelector("li > svg")).toHaveClass("absolute", "@xl:block");
   });
 
-  it("shows a check on the current stage once it is open, with its status in an outline", async () => {
+  // The reference shows a blue number on the active stage: a check means that the stage is finished.
+  it("shows the number of the stage in progress, with its status as a pill", async () => {
     await show({ stages: [stage("self", "Iging UserDotTech", "in_progress", true), stage("manager", "Iging ManagerDotTech", "locked", false)] });
 
-    const [current] = within(screen.getByRole("list", { name: "Assessment stages" })).getAllByRole("listitem");
-    expect(current!.textContent).toBe("Self-AssessmentIn ProgressDue Dec 4, 2026");
-    expect(within(current!).getByText("In Progress")).toHaveClass("border-primary", "text-primary");
+    const [active] = within(screen.getByRole("list", { name: "Assessment stages" })).getAllByRole("listitem");
+    expect(active!.textContent).toBe("1Self-AssessmentIn ProgressDue Dec 4, 2026");
+    expect(within(active!).getByText("In Progress").parentElement!.className).toContain("--pms-review-active-surface");
+    expect(active!.querySelector("li > div svg")).toBeNull();
+  });
+
+  // The active stage is where the work stands: the first that is not submitted. It does not follow the
+  // review that is open, which may be a locked one that belongs to the reader.
+  it("marks as active the stage after the last submitted one, and not the review that is open", async () => {
+    await show({ stages: [stage("self", "A", "submitted", false, guid(302)), stage("manager", "B", "in_progress", false), stage("hr", "C", "locked", true, ID)] });
+
+    const [first, second, third] = within(stageList()).getAllByRole("listitem");
+    expect(second).toHaveAttribute("aria-current", "step");
+    expect(first).not.toHaveAttribute("aria-current");
+    expect(third).not.toHaveAttribute("aria-current");
+    expect(second!.querySelector("li > div > span")).toHaveClass("bg-primary");
+    expect(third!.querySelector("li > div > span")).not.toHaveClass("bg-primary");
+    expect(third!.querySelector("li > div")!.className).toContain("--pms-review-neutral");
+  });
+
+  it("marks the last stage as active when every stage is submitted", async () => {
+    await show({ stages: [stage("self", "A", "submitted", true, ID), stage("manager", "B", "submitted", false, guid(302)), stage("hr", "C", "completed", false, guid(303))] });
+
+    const [first, , last] = within(stageList()).getAllByRole("listitem");
+    expect(last).toHaveAttribute("aria-current", "step");
+    expect(first).not.toHaveAttribute("aria-current");
+    // The last card has a review of its own, so it is a link.
+    expect(last!.querySelector("li > a")).toHaveClass("border-primary", "bg-primary/5");
+    expect(last!.querySelector("li > a > span")).toHaveClass("bg-primary");
+    expect(last!.querySelector("li > a > span svg")).not.toBeNull();
+  });
+
+  it("tints each card with the tone of its status", async () => {
+    await show({
+      stages: [
+        stage("self", "A", "submitted", false),
+        stage("manager", "B", "in_progress", false),
+        stage("hr", "C", "locked", false),
+        stage("hr", "D", "not_started", false),
+      ],
+    });
+
+    const cards = [...stageList().querySelectorAll("li > div")];
+    const badgeOf = (card: Element, words: string) => within(card as HTMLElement).getByText(words).parentElement;
+    expect(cards[0]!.className).toContain("--pms-review-complete");
+    expect(badgeOf(cards[0]!, "Submitted")!.className).toContain("--pms-review-complete-surface");
+    expect(cards[1]!.className).toContain("--pms-review-active-border");
+    expect(cards[2]!.className).toContain("--pms-review-neutral");
+    expect(cards[3]!.className).toContain("--pms-review-queued");
+    expect(badgeOf(cards[3]!, "Not Started")!.className).toContain("--pms-review-queued-surface");
+  });
+
+  // The in progress card follows the design: a light blue border, a blue mark, and a card that the pale badge shows on.
+  it("draws a stage in progress with the light blue border, a blue mark, and a badge that stands out of the card", async () => {
+    await show({ stages: [stage("self", "A", "submitted", true), stage("manager", "B", "in_progress", false)] });
+
+    const [, active] = [...stageList().querySelectorAll("li > div")];
+    expect(active).toHaveClass("border-(--pms-review-active-border)", "bg-card");
+    expect(active!.className).not.toContain("active-accent)/");
+    expect(active!.querySelector("span")).toHaveClass("bg-primary", "text-primary-foreground");
+  });
+
+  // The pastel badge of a tone is nearly the card: a hairline in its own ink keeps it a pill on every card, the open one too.
+  it("draws a hairline round the badge of every card, so that a pale pill stays one", async () => {
+    await show({ stages: [stage("self", "A", "submitted", false), stage("manager", "B", "not_started", true)] });
+
+    for (const card of stageList().querySelectorAll("li > div")) expect(card.className).toContain("[&_[data-slot=badge]]:border-current/25");
+  });
+
+  it("keeps the amber of Not Started on the active card", async () => {
+    await show({ stages: [stage("self", "A", "submitted", false), stage("manager", "B", "not_started", true)] });
+
+    const badge = within(stageList()).getByText("Not Started");
+    expect(badge.parentElement!.className).toContain("--pms-review-queued-surface");
+    expect(badge).not.toHaveClass("border-primary");
+  });
+
+  it("keeps the progress in place while the review is in progress and is not the caller's", async () => {
+    await show({ canEdit: false, state: "in_progress", isAssignedToCaller: false });
+
+    expect(screen.getByRole("complementary", { name: "Review Progress" })).toBeTruthy();
+  });
+
+  it("marks a finished stage with a check and any other one with its number", async () => {
+    await show({ stages: [stage("self", "A", "submitted", false), stage("manager", "B", "not_started", false)] });
+
+    const [finished, waiting] = within(stageList()).getAllByRole("listitem");
+    expect(finished!.querySelector("li > div svg")).not.toBeNull();
+    expect(waiting!.textContent).toMatch(/^2Manager/);
+    expect(waiting!.querySelector("li > div svg")).toBeNull();
+  });
+
+  describe("moving between the assessments", () => {
+    const OTHER = guid(302);
+    const links = () => within(stageList()).queryAllByRole("link");
+
+    it("links a card to its own review when the API names one, and no other card", async () => {
+      await show({
+        stages: [stage("self", "A", "submitted", false, OTHER), stage("manager", "B", "in_progress", true, ID), stage("hr", "C", "locked", false, null)],
+      });
+
+      expect(links().map((link) => link.getAttribute("href"))).toEqual([`/reviews/${OTHER}`]);
+      expect(links()[0]).toHaveAccessibleName(/Self-Assessment/);
+      expect(within(stageList()).getAllByRole("listitem")[1]).toHaveAttribute("aria-current", "step");
+    });
+
+    it("does not link a locked stage: there is nothing to read in it yet", async () => {
+      await show({
+        stages: [stage("self", "A", "submitted", false, OTHER), stage("manager", "B", "in_progress", true, ID), stage("hr", "C", "locked", false, guid(303))],
+      });
+
+      expect(links().map((link) => link.getAttribute("href"))).toEqual([`/reviews/${OTHER}`]);
+    });
+
+    it("keeps the filters of the list in the link, so that Back returns to them", async () => {
+      getReview.mockResolvedValue({ kind: "ok", data: review({ stages: [stage("self", "A", "submitted", false, OTHER), stage("manager", "B", "in_progress", true, ID)] }) });
+      await renderContent({ from: "cycle" });
+
+      expect(links()[0]).toHaveAttribute("href", `/reviews/${OTHER}?from=cycle`);
+    });
+
+    it("asks before it leaves a review with unsaved answers, and leaves when they are discarded", async () => {
+      const user = userEvent.setup();
+      await show({ stages: [stage("self", "A", "submitted", false, OTHER), stage("manager", "B", "in_progress", true, ID)] });
+
+      await user.click(links()[0]!);
+      expect(screen.queryByText("Leave without saving?")).toBeNull();
+
+      await user.type(screen.getByRole("textbox", { name: /Tell us more/ }), "Half way");
+      await user.click(links()[0]!);
+      expect(screen.getByText("Leave without saving?")).toBeTruthy();
+      expect(push).not.toHaveBeenCalled();
+
+      await user.click(screen.getByRole("button", { name: "Discard changes" }));
+      expect(push).toHaveBeenCalledWith(`/reviews/${OTHER}`);
+    });
   });
 
   it("writes the facts of the employee under a visible label, with the initials", async () => {

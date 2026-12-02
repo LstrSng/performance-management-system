@@ -31,7 +31,7 @@ import {
   fetchReviews,
   fetchCycleHistory,
 } from "@/features/review-cycles/api/review-cycle-requests";
-import { toReviewSearch } from "@/features/review-cycles/services/review-list-params";
+import { toReviewApiSearch } from "@/features/review-cycles/services/review-list-params";
 import { readApi, type ApiReadResult } from "@/services/api-read";
 
 const reviewCycleListSchema = z.array(reviewCycleListRowSchema);
@@ -56,7 +56,7 @@ export async function getReviewCycleReadiness(cycleId: string): Promise<ApiReadR
 }
 
 export function getReviews(params: ReviewListQueryDto): Promise<ApiReadResult<ReviewListResponseDto>> {
-  return readApi((accessToken) => fetchReviews(accessToken, toReviewSearch(params)), reviewListResponseSchema);
+  return readApi((accessToken) => fetchReviews(accessToken, toReviewApiSearch(params)), reviewListResponseSchema);
 }
 
 export async function getReviewCycleParticipants(cycleId: string): Promise<ApiReadResult<ReviewCycleParticipantDto[]>> {

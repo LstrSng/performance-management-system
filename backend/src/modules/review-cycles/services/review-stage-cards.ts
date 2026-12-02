@@ -21,11 +21,14 @@ export function stageCards({
   rows,
   current,
   nameOfEvaluator,
+  canOpenAll,
 }: {
   stages: CycleStage[];
   rows: Assignment[];
   current: Assignment;
   nameOfEvaluator: (evaluatorId: string) => string;
+  /** The viewer reads every review of the participant, as an HR administrator does (`findVisible`). */
+  canOpenAll: boolean;
 }): ReviewDetailDto['stages'] {
   return [...stages]
     .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -42,6 +45,8 @@ export function stageCards({
           state: stateOf(own.map((row) => row.state)),
           // An anonymous card never marks the caller: it would say that they are one of the group.
           isCurrent: !isAnonymous(stage.perspective) && own.some((row) => row.assignmentId === current.assignmentId),
+          // One review stands for the card only when the stage has one evaluator and is not a group.
+          assignmentId: canOpenAll && own.length === 1 && !isAnonymous(stage.perspective) ? first.assignmentId : null,
         },
       ];
     });

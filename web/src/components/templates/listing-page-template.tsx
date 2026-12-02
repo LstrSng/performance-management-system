@@ -6,6 +6,7 @@ import {
   PageHeaderSkeleton,
 } from "@/components/molecules/page-header";
 import { PinnedBody } from "@/components/molecules/pinned-body";
+import { SkeletonRegion } from "@/components/molecules/skeleton-region";
 import { TableCard } from "@/components/molecules/table-card";
 import { DataTableSkeleton } from "@/components/organisms/data-table";
 import { PINNED_STACK_CLASS } from "@/constants/pinned-layout";
@@ -64,8 +65,7 @@ export function ListingPageSkeleton({
   selectable = false,
 }: ListingPageSkeletonProps) {
   return (
-    <div role="status" aria-busy="true" className={PAGE_CLASS}>
-      <span className="sr-only">Loading</span>
+    <SkeletonRegion label="Loading" className={PAGE_CLASS}>
       <PageHeaderSkeleton description={description} actions={actions} />
       <ListingToolbarSkeleton filters={filters} />
       <TableCard footer={<ListingPaginationSkeleton />}>
@@ -76,6 +76,6 @@ export function ListingPageSkeleton({
           selectable={selectable}
         />
       </TableCard>
-    </div>
+    </SkeletonRegion>
   );
 }
