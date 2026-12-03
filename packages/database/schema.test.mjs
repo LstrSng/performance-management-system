@@ -491,3 +491,65 @@ test("every foreign key of the 202 Files tables leads an index, in the schema fi
   // nte_read_receipts.notice_id leads UNIQUE (notice_id, employee_id) already.
   assert.match(schema, /UNIQUE \(notice_id, employee_id\)/);
 });
+
+test("the PIP expand adds the PRD fields, one update and one assessment per week, and an index on every foreign key", () => {
+  const script = readFileSync(new URL("./migrations/2026-12-03-pip-expand.sql", import.meta.url), "utf8");
+  // A Windows checkout has CRLF line ends.
+  const schema = readFileSync(new URL("./schema/pip.sql", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const statements = script.replace(/^\s*--.*$/gm, "");
+  assert.match(statements, /^BEGIN;[\s\S]*^COMMIT;/m);
+  // Expand only: no row changes, nothing dropped, no other schema.
+  assert.doesNotMatch(statements, /\b(UPDATE|DROP|TRUNCATE|INSERT)\b|DELETE FROM/i);
+  assert.doesNotMatch(statements, /\bpublic\./i);
+
+  // Pip-003 title and reason, Pip-001 acknowledgement, Pip-006 actions and support. All nullable.
+  const columns = [
+    ["pip_plans", "title", "text"],
+    ["pip_plans", "enrollment_reason", "text"],
+    ["pip_plans", "acknowledged_at", "timestamptz"],
+    ["pip_weeks", "actions", "text"],
+    ["pip_weeks", "support", "text"],
+  ];
+  for (const [table, column, type] of columns) {
+    assert.match(
+      statements,
+      new RegExp("ALTER TABLE pms\\." + table + " ADD COLUMN IF NOT EXISTS " + column + " " + type + ";"),
+      "the migration lacks " + table + "." + column,
+    );
+    const body = schema.match(new RegExp("CREATE TABLE IF NOT EXISTS pms\\." + table + " \\(\\n([\\s\\S]*?)\\n\\);"))[1];
+    assert.match(body, new RegExp("^\\s+" + column + "\\s+" + type + ",?(\\s+--.*)?$", "m"), "the schema file lacks " + table + "." + column);
+  }
+
+  // A retried submit or assessment hits a unique key instead of a second row (Q8).
+  // The migration stops with a message when old rows already break the rule.
+  assert.match(statements, /RAISE EXCEPTION/);
+  const keys = [
+    ["pip_week_updates", "week_id", true],
+    ["pip_week_assessments", "week_id", true],
+    ["pip_plans", "employee_id", false],
+    ["pip_plans", "linked_evaluation_snapshot_id", false],
+    ["pip_sources", "cycle_id", false],
+    ["pip_sources", "indicator_id", false],
+    ["pip_weeks", "plan_id", false],
+    ["pip_weeks", "source_id", false],
+    ["pip_weeks", "follow_up_of_week_id", false],
+    ["pip_week_updates", "employee_id", false],
+    ["pip_week_assessments", "update_id", false],
+  ];
+  for (const [where, sql] of [["the migration", statements], ["the schema file", schema]]) {
+    for (const [table, column, isUnique] of keys) {
+      assert.match(
+        sql,
+        new RegExp("CREATE " + (isUnique ? "UNIQUE " : "") + "INDEX IF NOT EXISTS \\w+\\s+ON pms\\." + table + " \\(" + column + "\\);"),
+        where + " lacks " + (isUnique ? "a unique " : "an ") + "index on " + table + "." + column,
+      );
+    }
+  }
+  // pip_sources.plan_id leads UNIQUE (plan_id, cycle_id, indicator_id) already.
+  assert.match(schema, /UNIQUE \(plan_id, cycle_id, indicator_id\)/);
+
+  // The seeded manual plan follows the service rule: a title and a reason (Pip-003).
+  const seed = readFileSync(new URL("./seeds/pip.sql", import.meta.url), "utf8");
+  assert.match(seed, /INSERT INTO pms\.pip_plans \([^)]*\btitle, enrollment_reason\b/);
+  assert.match(seed, /'manual', 'active',\s+'[^']+',\s+'[^']+',/);
+});

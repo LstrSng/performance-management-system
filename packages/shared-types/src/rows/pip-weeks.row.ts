@@ -10,6 +10,8 @@ export const pipWeeksRowSchema = z.object({
   sourceId: idSchema.nullable(),
   focus: z.string().nullable(),
   goalDescription: z.string().nullable(),
+  actions: z.string().nullable(),
+  support: z.string().nullable(),
   targetValue: decimalSchema.nullable(),
   unit: z.string().nullable(),
   direction: z.string().nullable(),
