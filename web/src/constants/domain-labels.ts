@@ -11,7 +11,11 @@ import type {
   KpiDirection,
   MatrixKind,
   NteStatus,
+  PipOrigin,
   PipStatus,
+  PipWeekResult,
+  PipWeekStatus,
+  PipWeekUpdateStatus,
   ReviewType,
   ScaleBound,
   TemplateVersionStatus,
@@ -103,6 +107,56 @@ export const PIP_STATUS_TONES = {
   not_met: "alert",
   cancelled: "alert",
 } as const satisfies Record<PipStatus, ReviewTone>;
+
+export const PIP_ORIGIN_LABELS = {
+  automatic: "Automatic referral",
+  manual: "Manual enrollment",
+} as const satisfies Record<PipOrigin, string>;
+
+/** A week reads pending or active from the date; an assessment writes the result. */
+export const PIP_WEEK_STATUS_LABELS = {
+  pending: "Upcoming",
+  active: "In Progress",
+  completed: "Target Met",
+  not_met: "Target Not Met",
+} as const satisfies Record<PipWeekStatus, string>;
+
+export const PIP_WEEK_STATUS_TONES = {
+  pending: "neutral",
+  active: "active",
+  completed: "complete",
+  not_met: "alert",
+} as const satisfies Record<PipWeekStatus, ReviewTone>;
+
+export const PIP_WEEK_UPDATE_STATUS_LABELS = {
+  draft: "Draft",
+  submitted: "Submitted",
+  returned: "Returned",
+} as const satisfies Record<PipWeekUpdateStatus, string>;
+
+export const PIP_WEEK_RESULT_LABELS = {
+  met: "Met",
+  not_met: "Not Met",
+  missed: "Missed Update",
+} as const satisfies Record<PipWeekResult, string>;
+
+/** The audit actions of a plan, as its history writes them. An unknown action keeps its code. */
+export const PIP_HISTORY_LABELS: Readonly<Record<string, string>> = {
+  created: "Plan created",
+  week_planned: "Week planned",
+  follow_up_planned: "Follow-up week planned",
+  week_updated: "Week changed",
+  source_excluded: "Indicator excluded",
+  source_restored: "Indicator restored",
+  referral_reviewed: "Referral reviewed",
+  activated: "Plan started",
+  acknowledged: "Plan acknowledged",
+  progress_submitted: "Progress submitted",
+  update_returned: "Update returned",
+  week_assessed: "Week assessed",
+  closed: "Plan closed",
+  cancelled: "Plan cancelled",
+};
 
 export const GOAL_STATUS_LABELS = {
   active: "Active",
