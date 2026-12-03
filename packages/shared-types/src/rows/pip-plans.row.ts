@@ -11,12 +11,15 @@ export const pipPlansRowSchema = z.object({
   company: z.string(),
   origin: pipOriginSchema,
   state: pipStatusSchema,
+  title: z.string().nullable(),
+  enrollmentReason: z.string().nullable(),
   isReferralReviewRequired: z.boolean().nullable(),
   completionNote: z.string().nullable(),
   cancelReason: z.string().nullable(),
   linkedEvaluationSnapshotId: idSchema.nullable(),
   createdBy: idSchema.nullable(),
   createdAt: timestampSchema,
+  acknowledgedAt: timestampSchema.nullable(),
   closedAt: timestampSchema.nullable(),
 });
 export type PipPlansRow = z.infer<typeof pipPlansRowSchema>;
