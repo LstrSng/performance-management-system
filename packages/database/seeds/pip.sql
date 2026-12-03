@@ -6,6 +6,7 @@
 
 INSERT INTO pms.pip_plans (
     plan_id, employee_id, company, origin, state,
+    title, enrollment_reason,
     referral_review_required, completion_note, cancel_reason,
     linked_evaluation_snapshot_id, created_by, created_at, closed_at
 )
@@ -14,6 +15,8 @@ VALUES
    '284ddc9e-ebe4-468d-945f-fb18af72e622',
    'Mayon Consolidated Inc.',
    'manual', 'active',
+   'Release quality plan',
+   'Defects reached production in two releases.',
    false, NULL, NULL, NULL,
    '00000000-0000-0000-0000-000000000022', now(), NULL)
 ON CONFLICT (plan_id) DO NOTHING;
@@ -33,7 +36,7 @@ VALUES
 ON CONFLICT (source_id) DO NOTHING;
 
 INSERT INTO pms.pip_weeks (
-    week_id, plan_id, source_id, focus, goal_description,
+    week_id, plan_id, source_id, focus, goal_description, actions, support,
     target_value, unit, direction, start_date, end_date,
     status, follow_up_of_week_id, follow_up_reason,
     assessment_reason_missed, created_at, updated_at
@@ -43,6 +46,8 @@ VALUES
    '00000000-0000-0000-0000-000000000251',
    '00000000-0000-0000-0000-000000000261',
    'Reduce defect leakage', 'Introduce a pre-release smoke test gate.',
+   'Write the smoke test suite and run it on every release branch.',
+   'Pairing sessions with QA twice this week.',
    1, 'defect', 'lower_is_better',
    '2026-11-04', '2026-11-10',
    'active', NULL, NULL, NULL, now(), now())
