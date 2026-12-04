@@ -17,7 +17,7 @@ export interface ReadinessParticipant {
   position: string | null;
   /** The frozen KPI version, or null when none is chosen yet. */
   kpiVersionId: string | null;
-  /** False when the template of the stored KPI version has since been archived. */
+  /** False when the template of the stored KPI version is no longer published. */
   isKpiTemplatePublished: boolean;
   behavioralVersionId: string | null;
   isBehavioralTemplatePublished: boolean;
@@ -82,7 +82,7 @@ function checkDetails({ cycle, now }: ReadinessInput): ReadinessIssue[] {
   return issues;
 }
 
-/** One problem per participant and template kind: missing, or chosen once and archived since. */
+/** One problem per participant and template kind: missing, or chosen once and no longer published. */
 function checkTemplate(
   person: ReadinessParticipant,
   step: 'kpi' | 'behavioral',

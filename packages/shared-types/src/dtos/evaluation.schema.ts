@@ -123,6 +123,15 @@ export const reviewAnswerSchema = z
       .nullable()
       .default(null),
     optionId: idSchema.nullable().default(null),
+    /** The options of a multi select answer, each once. Left out for every other kind. */
+    optionIds: z
+      .array(idSchema)
+      .max(100)
+      .refine(
+        (ids) => new Set(ids).size === ids.length,
+        "Choose each option once.",
+      )
+      .optional(),
     isNotObserved: z.boolean().default(false),
   })
   .superRefine((answer, ctx) => {
@@ -130,6 +139,7 @@ export const reviewAnswerSchema = z
       answer.score !== null,
       Boolean(answer.writtenAnswer),
       answer.optionId !== null,
+      Boolean(answer.optionIds?.length),
     ];
     const filled = values.filter(Boolean).length;
     if (answer.isNotObserved && filled > 0) {

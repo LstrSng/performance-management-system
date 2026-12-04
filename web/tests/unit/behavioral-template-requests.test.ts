@@ -12,9 +12,9 @@ const TEMPLATE: BehavioralTemplate = {
       id: "s1",
       name: " Leadership ",
       questions: [
-        { id: "q1", title: "Meets deadlines?", type: "rating_scale", choices: [], required: true, notObserved: true },
-        { id: "q2", title: "Comments", type: "paragraph", choices: ["ignored"], required: false, notObserved: true },
-        { id: "q3", title: "Pick one", type: "multiple_choice", choices: ["Yes", " No ", ""], required: true, notObserved: false },
+        { id: "q1", title: "Meets deadlines?", type: "rating_scale", description: "", choices: [], required: true, notObserved: true },
+        { id: "q2", title: "Comments", type: "paragraph", description: "", choices: ["ignored"], required: false, notObserved: true },
+        { id: "q3", title: "Pick one", type: "multiple_choice", description: "", choices: ["Yes", " No ", ""], required: true, notObserved: false },
       ],
     },
   ],
@@ -65,7 +65,7 @@ describe("toSaveBehavioralTemplateRequest", () => {
   });
 
   it("is not valid for a multiple choice question with fewer than two different options", () => {
-    const question = { id: "q", title: "Pick", type: "multiple_choice" as const, choices: ["Yes", "yes"], required: true, notObserved: false };
+    const question = { id: "q", title: "Pick", type: "multiple_choice" as const, description: "", choices: ["Yes", "yes"], required: true, notObserved: false };
 
     expect(toSaveBehavioralTemplateRequest({ ...TEMPLATE, sections: [{ id: "s", name: "S", questions: [question] }] }).success).toBe(false);
   });

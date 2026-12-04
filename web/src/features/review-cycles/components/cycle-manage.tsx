@@ -121,8 +121,9 @@ export function CycleManage({
       <ReasonDialog
         open={isCancelling}
         title="Cancel this cycle?"
-        description="The cycle is kept for the record, but it can no longer be launched or edited. This cannot be undone."
+        description="You can no longer launch or edit this cycle. It stays on record. This can't be undone."
         confirmLabel="Cancel Cycle"
+        cancelLabel="Go Back"
         onClose={() => setIsCancelling(false)}
         onConfirm={(reason) => {
           setIsCancelling(false);

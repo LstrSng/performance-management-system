@@ -221,7 +221,7 @@ describe('CycleActivationService', () => {
     });
 
     it.each([
-      ['an archived template', () => Object.assign(db.kpiTemplates.rows[0] as Row, { status: 'archived' }), 'no longer published'],
+      ['a template that is no longer published', () => Object.assign(db.kpiTemplates.rows[0] as Row, { status: 'draft' }), 'no longer published'],
       ['a window that passed', () => vi.setSystemTime(day('2027-03-01')), 'has passed'],
     ])('keeps a cycle with %s scheduled, records why once, and creates nothing (Cyc-008)', async (_what, breakIt, words) => {
       breakIt();

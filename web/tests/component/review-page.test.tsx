@@ -561,7 +561,7 @@ describe("Assessment Details", () => {
       expect(screen.getByText("Leave without saving?")).toBeTruthy();
       expect(push).not.toHaveBeenCalled();
 
-      await user.click(screen.getByRole("button", { name: "Discard changes" }));
+      await user.click(screen.getByRole("button", { name: "Discard Changes" }));
       expect(push).toHaveBeenCalledWith(`/reviews/${OTHER}`);
     });
   });

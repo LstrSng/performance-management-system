@@ -5,23 +5,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GoalTemplateDetailsView } from "@/features/review-templates/components/goal-template-details-view";
 import { GoalTemplateEditForm } from "@/features/review-templates/components/goal-template-edit-form";
 import {
-  archiveGoalTemplate,
   publishGoalTemplate,
   saveGoalTemplateEdits,
 } from "@/features/review-templates/services/manage-goal-template";
 
 vi.mock("@/features/review-templates/services/manage-goal-template", () => ({
   publishGoalTemplate: vi.fn(),
-  archiveGoalTemplate: vi.fn(),
   saveGoalTemplateEdits: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const ID = (suffix: string) => `3f2504e0-4f89-41d3-9a0c-0305e82c33${suffix}`;
 const POSITIONS = [{ value: "Software Engineer", label: "Software Engineer" }];
-const DIALOG_TEXT = "A published template is frozen. To change it later, you publish a new version.";
+const DIALOG_TEXT = "Once published, this version can't be changed. To make changes later, publish a new version.";
 
-function detail(status: "draft" | "published" | "archived" = "draft"): GoalTemplateDetailResponseDto {
+function detail(status: "draft" | "published" = "draft"): GoalTemplateDetailResponseDto {
   return {
     template: {
       templateId: ID("01"),
@@ -33,7 +31,6 @@ function detail(status: "draft" | "published" | "archived" = "draft"): GoalTempl
       currentVersion: 1,
       publishedBy: null,
       publishedAt: null,
-      archivedAt: null,
       createdAt: "2026-11-01T00:00:00.000Z",
       updatedAt: "2026-11-05T00:00:00.000Z",
     },
@@ -66,7 +63,6 @@ function detail(status: "draft" | "published" | "archived" = "draft"): GoalTempl
 beforeEach(() => {
   vi.mocked(saveGoalTemplateEdits).mockReset().mockResolvedValue({ message: "" });
   vi.mocked(publishGoalTemplate).mockReset().mockResolvedValue({ message: "" });
-  vi.mocked(archiveGoalTemplate).mockReset().mockResolvedValue({ message: "" });
 });
 
 describe("KPI edit form, Publish Template", () => {
@@ -102,7 +98,7 @@ describe("KPI edit form, Publish Template", () => {
     await user.click(screen.getByRole("button", { name: "Update Template" }));
 
     const dialog = await screen.findByRole("alertdialog", { name: "Update this template?" });
-    expect(dialog.textContent).toContain("This publishes version 2. Cycles that already use version 1 keep it.");
+    expect(dialog.textContent).toContain("Your changes will be published as version 2. Review cycles already using version 1 won't change.");
     expect(saveGoalTemplateEdits).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole("button", { name: "Update Template" }));
@@ -147,21 +143,8 @@ describe("KPI details view, Publish Template", () => {
   });
 });
 
-describe("KPI details, Archive", () => {
-  it.each(["draft", "published"] as const)("asks first, and archives a %s template once the user confirms", async (status) => {
-    const user = userEvent.setup();
-    render(<GoalTemplateDetailsView detail={detail(status)} positions={POSITIONS} />);
-
-    await user.click(screen.getByRole("button", { name: "Archive" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Archive this template?" });
-    expect(archiveGoalTemplate).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole("button", { name: "Archive Template" }));
-
-    expect(archiveGoalTemplate).toHaveBeenCalledWith(ID("01"));
-  });
-
-  it("offers no Archive for an archived template", () => {
-    const status = "archived" as const;
+describe("KPI details, no Archive", () => {
+  it.each(["draft", "published"] as const)("offers no Archive for a %s template", (status) => {
     render(<GoalTemplateDetailsView detail={detail(status)} positions={POSITIONS} />);
 
     expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();

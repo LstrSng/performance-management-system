@@ -15,12 +15,12 @@ const CONFIRMATIONS = {
   finalize: {
     title: "Finalize this cycle?",
     description:
-      "Every participant is scored from the submitted reviews and the verified accomplishments. Reviews and reports lock, and the cycle is completed. Nothing is released yet. This cannot be undone.",
+      "Everyone is scored from their submitted reviews and verified reports. Reviews and reports can't be changed anymore, and the cycle is marked Completed. Results aren't released yet. This can't be undone.",
     confirmLabel: "Finalize Results",
   },
   release: {
     title: "Release the results?",
-    description: "The chosen readers can read the results. HR administrators always can. This cannot be undone.",
+    description: "The people you chose will be able to see the results. HR can always see them. This can't be undone.",
     confirmLabel: "Release Results",
   },
 } as const;

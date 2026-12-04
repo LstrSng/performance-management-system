@@ -307,7 +307,7 @@ backend/                                                # @pms/backend: NestJS A
 │   │   │   │   ├── authed-user.types.ts                # Shape of request.user after JwtAuthGuard
 │   │   │   │   └── employee-status.enum.ts
 │   │   │   └── employees.module.ts
-│   │   ├── kpi-goals/                                  # Routes: list, positions, get, create, update, versions, published, archived
+│   │   ├── kpi-goals/                                  # Routes: list, positions, get, create, update, versions, published
 │   │   │   ├── controllers/
 │   │   │   │   ├── kpi-goals.controller.spec.ts
 │   │   │   │   └── kpi-goals.controller.ts
@@ -329,7 +329,7 @@ backend/                                                # @pms/backend: NestJS A
 │   │   │   │   ├── publication-history.ts                  # Publisher and time of each template version
 │   │   │   │   ├── company-resolver.service.ts         # Company and actor GUID of the signed-in account (pms.employees)
 │   │   │   │   ├── kpi-goals.service.spec.ts
-│   │   │   │   └── kpi-goals.service.ts                # Template rules: create, update, publish, new version, archive
+│   │   │   │   └── kpi-goals.service.ts                # Template rules: create, update, publish, new version
 │   │   │   ├── types/
 │   │   │   │   └── template-tree.types.ts
 │   │   │   └── kpi-goals.module.ts
@@ -448,7 +448,7 @@ There is no separate repository layer. Services inject TypeORM repositories and 
 | -------------------------------- | ------------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AuthController`                 | `/auth`                  | `JwtAuthGuard` on `me` only                                                    | `POST login`, `POST refresh-token`, `GET me`                                                                                                                                                                                                                                                                                      |
 | `EmployeesController`            | `/employees`             | `JwtAuthGuard` on the class, `AdminRoleGuard` on `:id`, `create`, `:id/update` | `GET /`, `GET :id`, `POST create`, `POST :id/update`, `GET me/profile`                                                                                                                                                                                                                                                            |
-| `KpiGoalsController`             | `/kpi-goals`             | `JwtAuthGuard` and `AdminRoleGuard` on the class                               | `GET /`, `GET positions`, `GET :id`, `POST create`, `POST :id/update`, `POST :id/versions`, `POST :id/published`, `POST :id/archived`                                                                                                                                                                                             |
+| `KpiGoalsController`             | `/kpi-goals`             | `JwtAuthGuard` and `AdminRoleGuard` on the class                               | `GET /`, `GET positions`, `GET :id`, `POST create`, `POST :id/update`, `POST :id/versions`, `POST :id/published`                                                                                                                                                                                                                  |
 | `BehavioralAssessmentController` | `/behavioral-assessment` | `JwtAuthGuard` and `AdminRoleGuard` on the class                               | `GET /`, `GET :id`, `POST create`, `POST :id/update`, `POST :id/published`, `POST :id/versions`                                                                                                                                                                                                                                   |
 | `ReviewCyclesController`         | `/review-cycles`         | `JwtAuthGuard` and `AdminRoleGuard` on the class                               | `GET /`, `GET options`, `GET :id`, `GET :id/readiness`, `GET :id/participants`, `POST /`, `PUT :id`, `POST :id/launch`, `POST :id/cancellation`, `POST :id/extension`, `POST :id/assignments/:assignmentId/reopening`, `GET :id/results`, `POST :id/finalization`, `POST :id/release`, `POST :id/schedule`, `DELETE :id/schedule` |
 | `ResultsController`              | `/results`               | `JwtAuthGuard` on the class; the service decides what each role reads          | `GET /`, `GET :participantId`                                                                                                                                                                                                                                                                                                     |
@@ -527,7 +527,7 @@ web/                                                # @pms/web: Next.js app (exp
 │   │   │   │   │   └── kpi-goal-template/
 │   │   │   │   │       ├── [template-id]/
 │   │   │   │   │       │   ├── edit/
-│   │   │   │   │       │   │   └── page.tsx        # Edit (an archived template goes back to its details)
+│   │   │   │   │       │   │   └── page.tsx        # Edit
 │   │   │   │   │       │   └── page.tsx            # Details
 │   │   │   │   │       ├── new/
 │   │   │   │   │       │   └── page.tsx            # Builder for a new template
@@ -750,7 +750,6 @@ web/                                                # @pms/web: Next.js app (exp
 │   │       │   ├── goal-template-list.tsx
 │   │       │   ├── goal-template-listing.tsx
 │   │       │   ├── goal-template-notice.tsx
-│   │       │   ├── template-archive-action.tsx
 │   │       │   ├── template-version-history.tsx
 │   │       │   ├── goal-template-saved-notice.tsx
 │   │       │   ├── indicator-matrix-editor.tsx     # Matrix and threshold scale editor of one indicator
@@ -1303,11 +1302,10 @@ Every failed request leaves the API as one envelope, built by the global `ApiExc
 
 ### 4.8 KPI template lifecycle
 
-| State       | Meaning                          | Allowed actions                                                          |
-| ----------- | -------------------------------- | ------------------------------------------------------------------------ |
-| `draft`     | Saved, any weights               | Edit Draft, Publish Template                                             |
-| `published` | Frozen version, usable by cycles | Edit Template (publishes the next version)                               |
-| `archived`  | Read only                        | None. The API has `POST :id/archived`, and the web has no Archive button |
+| State       | Meaning                          | Allowed actions                            |
+| ----------- | -------------------------------- | ------------------------------------------ |
+| `draft`     | Saved, any weights               | Edit Draft, Publish Template               |
+| `published` | Frozen version, usable by cycles | Edit Template (publishes the next version) |
 
 Publish needs at least one indicator and weights that total 100 (tolerance 0.01). Matrix and score rules live once in `@pms/shared-types` (`rules/`), so the API, the save schema, and the editor accept the same bodies.
 
@@ -1336,7 +1334,7 @@ Gaps marked "(handoff)" come from `docs/handoffs/2026-11-19-kpi-goal-templates.m
 
 | Gap                               | Detail                                                                                                                                                                                                                                                                                                   | State                                                                 |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Company scoping (kpi-goals)       | Fixed on 2026-11-26 (CWE-639): list, read, update, publish, new version, and archive read inside the company of the account                                                                                                                                                                              | Closed                                                                |
+| Company scoping (kpi-goals)       | Fixed on 2026-11-26 (CWE-639): list, read, update, publish, and new version read inside the company of the account                                                                                                                                                                                       | Closed                                                                |
 | Company scoping (behavioral)      | Fixed on 2026-11-26 (CWE-639): list, read, update, publish, and new version read inside the company of the account                                                                                                                                                                                       | Closed                                                                |
 | Schema drift                      | The SQL files own the tables and every entity maps to `pms`. A database made before PR #8 has the old table shapes, and `schema.sql` does not alter existing tables. Eight schema files still reference `pms.companies` and `pms.positions`, which `schema.sql` no longer creates, so a fresh load fails | Open, recorded in `docs/reviews/2026-11-24-auth-pms-schema-review.md` |
 | No migrations                     | Schema changes reach an existing database through scripts run by hand from `.codex/scripts` (local, not tracked). `schema.sql` never alters a table                                                                                                                                                      | Open                                                                  |

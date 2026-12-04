@@ -27,6 +27,6 @@ export function describeReopening(person: ReviewCycleParticipantDto, assignmentI
   return [
     `The ${EVALUATOR_TYPE_LABELS[target.perspective]} review of ${person.name} opens again and must be submitted again.`,
     ...later,
-    "Submitted versions stay readable. KPI accomplishments do not change.",
+    "Earlier submissions can still be viewed. KPI accomplishments won't change.",
   ].join(" ");
 }

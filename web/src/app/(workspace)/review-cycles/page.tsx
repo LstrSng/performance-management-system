@@ -51,8 +51,9 @@ export default function ReviewCyclesPage({ searchParams }: ReviewCyclesPageProps
       <Suspense fallback={<ReviewCyclesTable rows={[]} isLoading />}>
         <ReviewCycles
           searchParams={searchParams}
+          // The key: the register puts this beside its own children, and it reaches the client unchecked.
           lead={
-            <Suspense fallback={null}>
+            <Suspense key="attention" fallback={null}>
               <Attention />
             </Suspense>
           }

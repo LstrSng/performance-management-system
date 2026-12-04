@@ -317,7 +317,10 @@ test("a cycle stage names its evaluator person, and the migration only adds the 
   );
 
   const migration = readFileSync(
-    new URL("./migrations/2026-11-25-cycle-stage-evaluator.sql", import.meta.url),
+    new URL(
+      "./migrations/2026-11-25-cycle-stage-evaluator.sql",
+      import.meta.url,
+    ),
     "utf8",
   );
   assert.doesNotMatch(migration, /DROP\s+(COLUMN|TABLE)/i);
@@ -355,7 +358,10 @@ test("the test accounts can take part in a review: the user holds a position wit
   );
 
   const script = readFileSync(
-    new URL("./migrations/2026-11-26-test-account-review-links.sql", import.meta.url),
+    new URL(
+      "./migrations/2026-11-26-test-account-review-links.sql",
+      import.meta.url,
+    ),
     "utf8",
   );
   const statements = script.replace(/^\s*--.*$/gm, "");
@@ -364,37 +370,63 @@ test("the test accounts can take part in a review: the user holds a position wit
   assert.doesNotMatch(statements, /\b(DELETE|DROP|TRUNCATE|ALTER)\b/i);
   assert.doesNotMatch(statements, /\bpublic\./i);
   assert.equal(statements.match(/\bUPDATE\b/gi)?.length, 1);
-  assert.match(statements, /SET position = 'Software Engineer'[\s\S]*?position IS NULL;/);
+  assert.match(
+    statements,
+    /SET position = 'Software Engineer'[\s\S]*?position IS NULL;/,
+  );
   assert.match(
     statements,
     /INSERT INTO pms\.manager_assignments[\s\S]*?NOT EXISTS[\s\S]*?status = 'applied'[\s\S]*?ON CONFLICT \(assignment_id\) DO NOTHING;/,
   );
-  assert.ok(statements.includes(user) && statements.includes(manager), "the script names other accounts than the seeds");
+  assert.ok(
+    statements.includes(user) && statements.includes(manager),
+    "the script names other accounts than the seeds",
+  );
 });
 
 test("an active cycle that was launched before work records existed gets one draft record per participant", () => {
   const script = readFileSync(
-    new URL("./migrations/2026-11-26-accomplishment-rows-for-active-cycles.sql", import.meta.url),
+    new URL(
+      "./migrations/2026-11-26-accomplishment-rows-for-active-cycles.sql",
+      import.meta.url,
+    ),
     "utf8",
   );
   const statements = script.replace(/^\s*--.*$/gm, "");
   assert.match(statements, /^BEGIN;[\s\S]*^COMMIT;/m);
   assert.doesNotMatch(statements, /\b(UPDATE|DELETE|DROP|TRUNCATE|ALTER)\b/i);
   assert.doesNotMatch(statements, /\bpublic\./i);
-  assert.match(statements, /INSERT INTO pms\.accomplishments[\s\S]*?'draft'[\s\S]*?FROM pms\.cycle_participants/);
+  assert.match(
+    statements,
+    /INSERT INTO pms\.accomplishments[\s\S]*?'draft'[\s\S]*?FROM pms\.cycle_participants/,
+  );
   // Only an active cycle where goals count, and only a participant with a frozen KPI version.
-  assert.match(statements, /WHERE c\.state = 'active'\s+AND c\.goals_weight > 0\s+AND p\.kpi_version_id IS NOT NULL/);
+  assert.match(
+    statements,
+    /WHERE c\.state = 'active'\s+AND c\.goals_weight > 0\s+AND p\.kpi_version_id IS NOT NULL/,
+  );
   // It replaces nothing, and a second run adds nothing.
-  assert.match(statements, /AND NOT EXISTS \(\s*SELECT 1 FROM pms\.accomplishments[\s\S]*?participant_id = p\.participant_id\s*\)/);
+  assert.match(
+    statements,
+    /AND NOT EXISTS \(\s*SELECT 1 FROM pms\.accomplishments[\s\S]*?participant_id = p\.participant_id\s*\)/,
+  );
   assert.match(statements, /ON CONFLICT \(participant_id\) DO NOTHING;/);
 });
 
 test("every indicator that a seeded submission names is a whole GUID", () => {
-  const seed = readFileSync(new URL("./seeds/kpi-accomplishments.sql", import.meta.url), "utf8");
-  const named = [...seed.matchAll(/'indicator_id', '([^']+)'/g)].map((match) => match[1]);
+  const seed = readFileSync(
+    new URL("./seeds/kpi-accomplishments.sql", import.meta.url),
+    "utf8",
+  );
+  const named = [...seed.matchAll(/'indicator_id', '([^']+)'/g)].map(
+    (match) => match[1],
+  );
   assert.ok(named.length >= 2, "the seed names no indicator");
   for (const id of named) {
-    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    assert.match(
+      id,
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
   }
 });
 
@@ -405,72 +437,185 @@ const SLICE_5 = [
 ];
 
 test("a cycle has a description and an accomplishment deadline, and each actual result has remarks", () => {
-  const script = readFileSync(new URL("./migrations/2026-11-26-slice-5-cycle-and-accomplishment-fields.sql", import.meta.url), "utf8");
+  const script = readFileSync(
+    new URL(
+      "./migrations/2026-11-26-slice-5-cycle-and-accomplishment-fields.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
   const statements = script.replace(/^\s*--.*$/gm, "");
   assert.match(statements, /^BEGIN;[\s\S]*^COMMIT;/m);
   // It only adds nullable columns: no data changes, and an old backend keeps working.
-  assert.doesNotMatch(statements, /\b(UPDATE|DELETE|DROP|TRUNCATE|INSERT|NOT NULL)\b/i);
+  assert.doesNotMatch(
+    statements,
+    /\b(UPDATE|DELETE|DROP|TRUNCATE|INSERT|NOT NULL)\b/i,
+  );
   assert.doesNotMatch(statements, /\bpublic\./i);
   for (const [table, column, type, file] of SLICE_5) {
-    assert.match(statements, new RegExp(`ALTER TABLE pms\\.${table}[^;]*ADD COLUMN IF NOT EXISTS ${column}\\s+${type}\\b`), column);
-    const schema = readFileSync(new URL(`./schema/${file}.sql`, import.meta.url), "utf8");
-    const created = new RegExp(`CREATE TABLE IF NOT EXISTS pms\\.${table} \\(([\\s\\S]*?)\\n\\);`).exec(schema)?.[1] ?? "";
-    assert.match(created, new RegExp(`^\\s*${column}\\s+${type}\\b`, "m"), `${table}.${column} in the schema file`);
+    assert.match(
+      statements,
+      new RegExp(
+        `ALTER TABLE pms\\.${table}[^;]*ADD COLUMN IF NOT EXISTS ${column}\\s+${type}\\b`,
+      ),
+      column,
+    );
+    const schema = readFileSync(
+      new URL(`./schema/${file}.sql`, import.meta.url),
+      "utf8",
+    );
+    const created =
+      new RegExp(
+        `CREATE TABLE IF NOT EXISTS pms\\.${table} \\(([\\s\\S]*?)\\n\\);`,
+      ).exec(schema)?.[1] ?? "";
+    assert.match(
+      created,
+      new RegExp(`^\\s*${column}\\s+${type}\\b`, "m"),
+      `${table}.${column} in the schema file`,
+    );
   }
 });
 
 test("the peers that HR names have their own table, which a replaced draft clears", () => {
-  const script = readFileSync(new URL("./migrations/2026-11-26-phase-7-peer-evaluators.sql", import.meta.url), "utf8");
-  const schema = readFileSync(new URL("./schema/review-cycles.sql", import.meta.url), "utf8");
+  const script = readFileSync(
+    new URL(
+      "./migrations/2026-11-26-phase-7-peer-evaluators.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const schema = readFileSync(
+    new URL("./schema/review-cycles.sql", import.meta.url),
+    "utf8",
+  );
   const statements = script.replace(/^\s*--.*$/gm, "");
   assert.match(statements, /^BEGIN;[\s\S]*^COMMIT;/m);
   // It only creates: no data changes, and an old backend keeps working.
-  assert.doesNotMatch(statements, /\b(UPDATE|DROP|TRUNCATE|INSERT|ALTER)\b|DELETE FROM/i);
+  assert.doesNotMatch(
+    statements,
+    /\b(UPDATE|DROP|TRUNCATE|INSERT|ALTER)\b|DELETE FROM/i,
+  );
   assert.doesNotMatch(statements, /\bpublic\./i);
-  for (const [where, sql] of [["the migration", statements], ["the schema file", schema]]) {
-    const table = /CREATE TABLE IF NOT EXISTS pms\.cycle_peer_evaluators \(([\s\S]*?)\n\);/.exec(sql)?.[1] ?? "";
-    assert.match(table, /participant_id\s+uuid NOT NULL REFERENCES pms\.cycle_participants\(participant_id\) ON DELETE CASCADE/, where);
-    assert.match(table, /evaluator_id\s+uuid NOT NULL REFERENCES pms\.employees\(guid\)/, where);
+  for (const [where, sql] of [
+    ["the migration", statements],
+    ["the schema file", schema],
+  ]) {
+    const table =
+      /CREATE TABLE IF NOT EXISTS pms\.cycle_peer_evaluators \(([\s\S]*?)\n\);/.exec(
+        sql,
+      )?.[1] ?? "";
+    assert.match(
+      table,
+      /participant_id\s+uuid NOT NULL REFERENCES pms\.cycle_participants\(participant_id\) ON DELETE CASCADE/,
+      where,
+    );
+    assert.match(
+      table,
+      /evaluator_id\s+uuid NOT NULL REFERENCES pms\.employees\(guid\)/,
+      where,
+    );
     assert.match(table, /PRIMARY KEY \(participant_id, evaluator_id\)/, where);
-    assert.match(sql, /CREATE INDEX IF NOT EXISTS cycle_peer_evaluators_evaluator_idx\s+ON pms\.cycle_peer_evaluators \(evaluator_id\);/, where);
+    assert.match(
+      sql,
+      /CREATE INDEX IF NOT EXISTS cycle_peer_evaluators_evaluator_idx\s+ON pms\.cycle_peer_evaluators \(evaluator_id\);/,
+      where,
+    );
   }
 });
 
 test("result visibility has its own table, so only release and results wait for the script", () => {
-  const script = readFileSync(new URL("./migrations/2026-11-27-result-visibility.sql", import.meta.url), "utf8");
-  const schema = readFileSync(new URL("./schema/evaluation-results.sql", import.meta.url), "utf8");
+  const script = readFileSync(
+    new URL("./migrations/2026-11-27-result-visibility.sql", import.meta.url),
+    "utf8",
+  );
+  const schema = readFileSync(
+    new URL("./schema/evaluation-results.sql", import.meta.url),
+    "utf8",
+  );
   const statements = script.replace(/^\s*--.*$/gm, "");
   assert.match(statements, /^BEGIN;[\s\S]*^COMMIT;/m);
-  assert.doesNotMatch(statements, /\b(UPDATE|DROP|TRUNCATE|INSERT|ALTER)\b|DELETE FROM/i);
+  assert.doesNotMatch(
+    statements,
+    /\b(UPDATE|DROP|TRUNCATE|INSERT|ALTER)\b|DELETE FROM/i,
+  );
   assert.doesNotMatch(statements, /\bpublic\./i);
-  for (const [where, sql] of [["the migration", statements], ["the schema file", schema]]) {
-    const table = /CREATE TABLE IF NOT EXISTS pms\.cycle_result_visibility \(([\s\S]*?)\n\);/.exec(sql)?.[1] ?? "";
-    assert.match(table, /cycle_id\s+uuid PRIMARY KEY REFERENCES pms\.cycles\(cycle_id\) ON DELETE CASCADE/, where);
-    assert.match(table, /employee_visible\s+boolean NOT NULL DEFAULT true/, where);
-    assert.match(table, /manager_visible\s+boolean NOT NULL DEFAULT true/, where);
+  for (const [where, sql] of [
+    ["the migration", statements],
+    ["the schema file", schema],
+  ]) {
+    const table =
+      /CREATE TABLE IF NOT EXISTS pms\.cycle_result_visibility \(([\s\S]*?)\n\);/.exec(
+        sql,
+      )?.[1] ?? "";
+    assert.match(
+      table,
+      /cycle_id\s+uuid PRIMARY KEY REFERENCES pms\.cycles\(cycle_id\) ON DELETE CASCADE/,
+      where,
+    );
+    assert.match(
+      table,
+      /employee_visible\s+boolean NOT NULL DEFAULT true/,
+      where,
+    );
+    assert.match(
+      table,
+      /manager_visible\s+boolean NOT NULL DEFAULT true/,
+      where,
+    );
   }
 });
 
 test("a cycle says whether a later reviewer reads earlier answers, and an old cycle says no (D5)", () => {
-  const script = readFileSync(new URL("./migrations/2026-11-27-earlier-answers-visibility.sql", import.meta.url), "utf8");
-  const schema = readFileSync(new URL("./schema/evaluation-results.sql", import.meta.url), "utf8");
+  const script = readFileSync(
+    new URL(
+      "./migrations/2026-11-27-earlier-answers-visibility.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const schema = readFileSync(
+    new URL("./schema/evaluation-results.sql", import.meta.url),
+    "utf8",
+  );
   const statements = script.replace(/^\s*--.*$/gm, "");
   assert.match(statements, /^BEGIN;[\s\S]*^COMMIT;/m);
   // It adds one column: no row changes, and an old backend keeps working because of the default.
-  assert.doesNotMatch(statements, /\b(UPDATE|DROP|TRUNCATE|INSERT)\b|DELETE FROM/i);
+  assert.doesNotMatch(
+    statements,
+    /\b(UPDATE|DROP|TRUNCATE|INSERT)\b|DELETE FROM/i,
+  );
   assert.doesNotMatch(statements, /\bpublic\./i);
-  assert.match(statements, /ALTER TABLE pms\.cycle_result_visibility\s+ADD COLUMN IF NOT EXISTS earlier_answers_visible boolean NOT NULL DEFAULT false;/);
-  const table = /CREATE TABLE IF NOT EXISTS pms\.cycle_result_visibility \(([\s\S]*?)\n\);/.exec(schema)?.[1] ?? "";
-  assert.match(table, /earlier_answers_visible\s+boolean NOT NULL DEFAULT false/, "the schema file");
+  assert.match(
+    statements,
+    /ALTER TABLE pms\.cycle_result_visibility\s+ADD COLUMN IF NOT EXISTS earlier_answers_visible boolean NOT NULL DEFAULT false;/,
+  );
+  const table =
+    /CREATE TABLE IF NOT EXISTS pms\.cycle_result_visibility \(([\s\S]*?)\n\);/.exec(
+      schema,
+    )?.[1] ?? "";
+  assert.match(
+    table,
+    /earlier_answers_visible\s+boolean NOT NULL DEFAULT false/,
+    "the schema file",
+  );
 });
 
 test("every foreign key of the 202 Files tables leads an index, in the schema file and in its migration", () => {
-  const script = readFileSync(new URL("./migrations/2026-12-01-202-files-indexes.sql", import.meta.url), "utf8");
-  const schema = readFileSync(new URL("./schema/202-files.sql", import.meta.url), "utf8");
+  const script = readFileSync(
+    new URL("./migrations/2026-12-01-202-files-indexes.sql", import.meta.url),
+    "utf8",
+  );
+  const schema = readFileSync(
+    new URL("./schema/202-files.sql", import.meta.url),
+    "utf8",
+  );
   const statements = script.replace(/^\s*--.*$/gm, "");
   assert.match(statements, /^BEGIN;[\s\S]*^COMMIT;/m);
   // It only adds indexes: no row changes and no other schema.
-  assert.doesNotMatch(statements, /\b(UPDATE|DROP|TRUNCATE|INSERT|ALTER)\b|DELETE FROM/i);
+  assert.doesNotMatch(
+    statements,
+    /\b(UPDATE|DROP|TRUNCATE|INSERT|ALTER)\b|DELETE FROM/i,
+  );
   assert.doesNotMatch(statements, /\bpublic\./i);
   const keys = [
     ["journal_entries", "employee_id"],
@@ -479,11 +624,20 @@ test("every foreign key of the 202 Files tables leads an index, in the schema fi
     ["nte_notices", "employee_id"],
     ["nte_read_receipts", "employee_id"],
   ];
-  for (const [where, sql] of [["the migration", statements], ["the schema file", schema]]) {
+  for (const [where, sql] of [
+    ["the migration", statements],
+    ["the schema file", schema],
+  ]) {
     for (const [name, column] of keys) {
       assert.match(
         sql,
-        new RegExp("CREATE INDEX IF NOT EXISTS \\w+\\s+ON pms\\." + name + " \\(" + column + "\\);"),
+        new RegExp(
+          "CREATE INDEX IF NOT EXISTS \\w+\\s+ON pms\\." +
+            name +
+            " \\(" +
+            column +
+            "\\);",
+        ),
         where + " lacks an index on " + name + "." + column,
       );
     }
@@ -552,4 +706,80 @@ test("the PIP expand adds the PRD fields, one update and one assessment per week
   const seed = readFileSync(new URL("./seeds/pip.sql", import.meta.url), "utf8");
   assert.match(seed, /INSERT INTO pms\.pip_plans \([^)]*\btitle, enrollment_reason\b/);
   assert.match(seed, /'manual', 'active',\s+'[^']+',\s+'[^']+',/);
+});
+
+const sqlFile = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("a template is a draft or published: the schema has no archived status and no column for it", () => {
+  for (const file of [
+    "./schema/kpi-goals.sql",
+    "./schema/behavioral-assessments.sql",
+  ]) {
+    const sql = sqlFile(file);
+    assert.match(
+      sql,
+      /status\s+text NOT NULL CHECK \(status IN \('draft','published'\)\)/,
+    );
+    assert.doesNotMatch(sql, /archiv/i);
+  }
+});
+
+test("the restore script returns an archived template to published only with a frozen version, and drops no column", () => {
+  const sql = sqlFile("./migrations/2026-12-03-restore-archived-templates.sql");
+  for (const [templates, versions] of [
+    ["pms.kpi_goal_templates", "pms.kpi_template_versions"],
+    ["pms.behavioral_templates", "pms.behavioral_template_versions"],
+  ]) {
+    assert.match(
+      sql,
+      new RegExp(
+        String.raw`UPDATE ${templates.replace(".", "\.")} t\s+SET status = CASE WHEN EXISTS \(SELECT 1 FROM ${versions.replace(".", "\.")} v\s+WHERE v\.template_id = t\.template_id AND v\.frozen_at IS NOT NULL\)\s+THEN 'published' ELSE 'draft' END\s+WHERE t\.status = 'archived';`,
+      ),
+    );
+    assert.match(
+      sql,
+      new RegExp(
+        String.raw`ALTER TABLE ${templates.replace(".", "\.")} ADD CONSTRAINT \w+_status_check\s+CHECK \(status IN \('draft','published'\)\);`,
+      ),
+    );
+  }
+  assert.match(sql, /^BEGIN;[\s\S]*^COMMIT;/m);
+  assert.doesNotMatch(sql, /DROP COLUMN|DROP TABLE|DELETE FROM/i);
+});
+
+test("the later script only removes the archive date column of both template tables", () => {
+  const sql = sqlFile("./migrations/2026-12-03-drop-template-archived-at.sql");
+  assert.match(
+    sql,
+    /ALTER TABLE pms\.kpi_goal_templates DROP COLUMN IF EXISTS archived_at;/,
+  );
+  assert.match(
+    sql,
+    /ALTER TABLE pms\.behavioral_templates DROP COLUMN IF EXISTS archived_at;/,
+  );
+  assert.doesNotMatch(sql, /UPDATE |DROP TABLE|DELETE FROM/i);
+});
+
+test("the question fields script adds the description and the new question types, and removes no data", () => {
+  const sql = sqlFile("./migrations/2026-12-03-behavioral-question-fields.sql");
+  assert.match(sql, /ALTER TABLE pms\.behavioral_questions ADD COLUMN IF NOT EXISTS description text;/);
+  // The old check is found by the column it covers, not by a name that a database may not use.
+  assert.match(sql, /conkey = ARRAY\[/);
+  assert.match(sql, /EXECUTE format\('ALTER TABLE pms\.behavioral_questions DROP CONSTRAINT %I'/);
+  assert.match(
+    sql,
+    /ADD CONSTRAINT behavioral_questions_question_type_check\s+CHECK \(question_type IN \('rating_scale','short_answer','paragraph','multiple_choice','multi_select','dropdown','title_description'\)\);/,
+  );
+  assert.match(sql, /^BEGIN;[\s\S]*^COMMIT;/m);
+  assert.doesNotMatch(sql, /DROP COLUMN|DROP TABLE|DELETE FROM|UPDATE |TRUNCATE/i);
+});
+
+test("a behavioral question holds an optional description and one of seven types", () => {
+  const sql = sqlFile("./schema/behavioral-assessments.sql");
+  const table = /CREATE TABLE IF NOT EXISTS pms\.behavioral_questions \(([\s\S]*?)\n\);/.exec(sql)?.[1] ?? "";
+  assert.match(table, /^\s*description\s+text,/m);
+  assert.match(
+    table,
+    /question_type\s+text NOT NULL CHECK \(question_type IN \('rating_scale','short_answer','paragraph','multiple_choice','multi_select','dropdown','title_description'\)\)/,
+  );
 });

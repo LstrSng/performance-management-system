@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useId } from "react";
+import { RequiredMark } from "@/components/atoms/required-mark";
 import {
   Field,
   FieldDescription,
@@ -44,7 +45,7 @@ export function FormField({
     <Field className="min-w-0" data-invalid={error ? true : undefined}>
       <FieldLabel htmlFor={id} className="text-pms-label">
         {label}
-        {required && <span aria-hidden="true">*</span>}
+        {required && <RequiredMark />}
       </FieldLabel>
       {children({
         id,

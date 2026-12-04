@@ -134,7 +134,6 @@ const behavioral = (name: string, updatedAt: string) => ({
   currentVersion: 1,
   publishedBy: null,
   publishedAt: null,
-  archivedAt: null,
   createdAt: updatedAt,
   updatedAt,
   questionCount: 1,

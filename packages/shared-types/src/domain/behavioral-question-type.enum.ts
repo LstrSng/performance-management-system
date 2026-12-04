@@ -8,7 +8,17 @@ export const BEHAVIORAL_QUESTION_TYPES = [
   "short_answer",
   "paragraph",
   "multiple_choice",
+  "multi_select",
+  "dropdown",
+  "title_description",
 ] as const;
+
+/** The types that list options to choose from. */
+export const BEHAVIORAL_CHOICE_QUESTION_TYPES: readonly string[] = [
+  "multiple_choice",
+  "multi_select",
+  "dropdown",
+];
 
 export const behavioralQuestionTypeSchema = z.enum(BEHAVIORAL_QUESTION_TYPES);
 export type BehavioralQuestionType = z.infer<

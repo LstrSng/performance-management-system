@@ -8,3 +8,8 @@ test("a published version names its number, time, publisher, and whether it is c
   assert.equal(shared.templateVersionListResponseSchema.safeParse([{ ...rows[0], version: 0 }]).success, false);
   assert.equal(shared.templateVersionListResponseSchema.safeParse([{ ...rows[0], isCurrent: undefined }]).success, false);
 });
+
+test("a template is a draft or published: no other status is accepted", () => {
+  assert.deepEqual([...shared.TEMPLATE_VERSION_STATUSES], ["draft", "published"]);
+  assert.equal(shared.templateVersionStatusSchema.safeParse("archived").success, false);
+});

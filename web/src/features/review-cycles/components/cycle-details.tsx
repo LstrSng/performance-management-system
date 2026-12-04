@@ -211,7 +211,7 @@ export function CycleDetails(props: CycleDetailsProps) {
       <ConfirmationDialog
         open={isReturning}
         title="Return this cycle to draft?"
-        description="It no longer activates by itself. Change it, then launch or schedule it again."
+        description="It won't start automatically anymore. Make your changes, then launch or schedule it again."
         confirmLabel="Back to Draft"
         onClose={() => setIsReturning(false)}
         onConfirm={() => {
@@ -231,8 +231,9 @@ export function CycleDetails(props: CycleDetailsProps) {
       <ReasonDialog
         open={isCancelling}
         title="Cancel this cycle?"
-        description="The cycle accepts no new work and releases no results. It is kept for the record. This cannot be undone."
+        description="No one can add work to this cycle, and no results will be released. It stays on record. This can't be undone."
         confirmLabel="Cancel Cycle"
+        cancelLabel="Go Back"
         onClose={() => setIsCancelling(false)}
         onConfirm={cancel}
       />

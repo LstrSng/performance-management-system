@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { NteNoticeForSubjectDto } from "@pms/shared-types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -82,7 +82,8 @@ describe("NoticeDetail", () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole("button", { name: "Close Notice" }));
-    await user.click(await screen.findByRole("button", { name: "Close" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Close this notice?" }));
+    await user.click(dialog.getByRole("button", { name: "Close Notice" }));
 
     await waitFor(() => expect(actions.onClose).toHaveBeenCalledWith({}));
   });

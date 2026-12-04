@@ -13,7 +13,7 @@
 - All tables carry `created_at`, `updated_at` as `timestamptz`.
 - Immutable/frozen tables (template versions, cycle snapshots, result snapshots) carry `frozen_at` instead of `updated_at`; application layer refuses mutation after freeze.
 - Audit: append-only `audit_events` table plus optional per-record history columns where the PRD requires a specific before/after retention.
-- Soft delete: use `archived_at`/`cancelled_at`/state columns, never physical delete, for all business records.
+- Soft delete: use `cancelled_at`/state columns, never physical delete, for all business records.
 - Idempotency: workflow mutations carry an `idempotency_key` column where PRD VAL-007/VAL-016 applies.
 
 ---
@@ -92,10 +92,9 @@ Invariants: no self-assignment (employee_id = manager_id), same-company match, n
 | company_id                 | uuid FK           |                                                              |
 | name                       | text              | Required in the API for a new template. NULL for older rows. |
 | description                | text              | Optional                                                     |
-| status                     | text              | draft/published/archived                                     |
+| status                     | text              | draft/published                                              |
 | current_version            | integer           |                                                              |
 | published_by, published_at | uuid/timestamptz  |                                                              |
-| archived_at                | timestamptz       |                                                              |
 | created_at, updated_at     | timestamptz       |                                                              |
 
 ### 4.2 kpi_template_versions
@@ -174,7 +173,7 @@ The text in one cell: one row for each row and column of a table.
 
 ### 5.1 behavioral_templates / behavioral_template_versions
 
-Same split as KPI templates: `template_id` (draft/published/archived) and `version_id` (immutable, `frozen_at`).
+Same split as KPI templates: `template_id` (draft/published) and `version_id` (immutable, `frozen_at`).
 
 ### 5.2 behavioral_sections
 
@@ -187,15 +186,16 @@ Same split as KPI templates: `template_id` (draft/published/archived) and `versi
 
 ### 5.3 behavioral_questions
 
-| Column             | Type    | Notes                                                     |
-| ------------------ | ------- | --------------------------------------------------------- |
-| question_id        | uuid PK |                                                           |
-| section_id         | uuid FK |                                                           |
-| prompt             | text    |                                                           |
-| question_type      | text    | rating_scale / short_answer / paragraph / multiple_choice |
-| is_required        | boolean |                                                           |
-| allow_not_observed | boolean | rating_scale only                                         |
-| sort_order         | integer |                                                           |
+| Column             | Type    | Notes                                                                                                   |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------------------- |
+| question_id        | uuid PK |                                                                                                         |
+| section_id         | uuid FK |                                                                                                         |
+| prompt             | text    |                                                                                                         |
+| description        | text    | optional words under the prompt                                                                         |
+| question_type      | text    | rating_scale / short_answer / paragraph / multiple_choice / multi_select / dropdown / title_description |
+| is_required        | boolean |                                                                                                         |
+| allow_not_observed | boolean | rating_scale only                                                                                       |
+| sort_order         | integer |                                                                                                         |
 
 ### 5.4 behavioral_choice_options
 

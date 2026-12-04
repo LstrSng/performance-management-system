@@ -17,7 +17,7 @@ The supplied database design is the schema authority for this document. The PRD 
 - Use `uuid` primary keys unless a table explicitly specifies otherwise.
 - Use `timestamptz` for timestamps. Company calendar dates use Asia/Manila semantics as described by the PRD.
 - Tables carry `created_at` and `updated_at` unless they are immutable/frozen records; frozen records carry `frozen_at`.
-- Preserve business records through state, `archived_at`, or `cancelled_at`; do not physically delete business history.
+- Preserve business records through state or `cancelled_at`; do not physically delete business history.
 - Use an append-only `audit_events` table.
 - Apply idempotency keys to workflow mutations where the PRD requires idempotent processing.
 - Enforce complex business invariants in the application/service layer when they depend on projected state, multi-row evaluation, or workflow context.
@@ -81,7 +81,7 @@ Application invariants: no self-assignment, employee and manager must belong to 
 
 ### 5.1 `kpi_goal_templates`
 
-Template identity and lifecycle: `template_id` UUID PK, `position` text, `company` text, nullable `name` (required in the API for a new template) and `description`, `status` (`draft`, `published`, `archived`), `current_version`, `published_by`, `published_at`, `archived_at`, timestamps.
+Template identity and lifecycle: `template_id` UUID PK, `position` text, `company` text, nullable `name` (required in the API for a new template) and `description`, `status` (`draft`, `published`), `current_version`, `published_by`, `published_at`, timestamps.
 
 ### 5.2 `kpi_template_versions`
 
@@ -105,10 +105,10 @@ Published template versions and their scoring criteria must not be mutated after
 
 - `behavioral_templates` and `behavioral_template_versions`: template identity/status and immutable version split, matching the KPI template pattern. A template has a `company` (text), a `name`, a `description`, a `category`, and a `review_type` (the last four are NULL on a row made before 2026-11-24).
 - `behavioral_sections`: `section_id` UUID PK, `version_id` FK, `title`, `sort_order`.
-- `behavioral_questions`: `question_id` UUID PK, `section_id` FK, `prompt`, `question_type` (`rating_scale`, `short_answer`, `paragraph`, `multiple_choice`), `is_required`, `allow_not_observed` (rating only), `sort_order`.
+- `behavioral_questions`: `question_id` UUID PK, `section_id` FK, `prompt`, `description` (optional), `question_type` (`rating_scale`, `short_answer`, `paragraph`, `multiple_choice`, `multi_select`, `dropdown`, `title_description`), `is_required`, `allow_not_observed` (rating only), `sort_order`.
 - `behavioral_choice_options`: `option_id` UUID PK, `question_id` FK, distinct `label`.
 
-Only observed numeric rating answers from 1–5 contribute to behavioral scoring. Not Observed, optional unanswered items, narrative answers and multiple-choice answers are excluded from numeric scoring.
+Only observed numeric rating answers from 1–5 contribute to behavioral scoring. Not Observed, optional unanswered items, narrative answers, and the answers of multiple-choice, multi select, and dropdown questions are excluded from numeric scoring. A `title_description` row is a block of text: never required, with no answer.
 
 ## 7. Review cycles
 

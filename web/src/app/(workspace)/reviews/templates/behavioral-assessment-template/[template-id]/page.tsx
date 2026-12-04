@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { DetailPageSkeleton } from "@/components/templates/detail-page-template";
+import { BehavioralTemplateDetailsSkeleton } from "@/features/review-templates/components/behavioral-template-details-skeleton";
 import { BehavioralTemplateDetailsView } from "@/features/review-templates/components/behavioral-template-details-view";
 import { GoalTemplateNotice } from "@/features/review-templates/components/goal-template-notice";
 import { TemplateVersionHistory, parseTemplateVersion } from "@/features/review-templates/components/template-version-history";
@@ -31,22 +31,27 @@ async function BehavioralTemplateRecord({ params, searchParams }: BehavioralTemp
 
   // A new key when the template changes, so the page never keeps the state of an older one.
   return (
-    <>
-      <BehavioralTemplateDetailsView
-        key={`${result.data.template.updatedAt}-${shownVersion ?? ""}`}
-        tree={result.data}
-        shownVersion={shownVersion}
-      />
-      {history.kind === "ok" && (
-        <TemplateVersionHistory versions={history.data} href={`${BEHAVIORAL_TEMPLATE_PATH}/${templateId}`} shownVersion={shownVersion} />
-      )}
-    </>
+    <BehavioralTemplateDetailsView
+      key={`${result.data.template.updatedAt}-${shownVersion ?? ""}`}
+      tree={result.data}
+      shownVersion={shownVersion}
+      history={
+        history.kind === "ok" && (
+          <TemplateVersionHistory
+            versions={history.data}
+            href={`${BEHAVIORAL_TEMPLATE_PATH}/${templateId}`}
+            shownVersion={shownVersion}
+            widthClass="w-full"
+          />
+        )
+      }
+    />
   );
 }
 
 export default function BehavioralTemplatePage(props: BehavioralTemplatePageProps) {
   return (
-    <Suspense fallback={<DetailPageSkeleton aside={false} actions={0} />}>
+    <Suspense fallback={<BehavioralTemplateDetailsSkeleton />}>
       <BehavioralTemplateRecord {...props} />
     </Suspense>
   );

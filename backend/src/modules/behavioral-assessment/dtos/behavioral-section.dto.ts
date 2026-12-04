@@ -7,6 +7,9 @@ export const BEHAVIORAL_QUESTION_TYPES = [
   'short_answer',
   'paragraph',
   'multiple_choice',
+  'multi_select',
+  'dropdown',
+  'title_description',
 ] as const;
 
 export type BehavioralQuestionType =
@@ -34,6 +37,12 @@ export class QuestionDto {
   @Matches(/\S/, { message: 'prompt must not be blank' })
   prompt: string;
 
+  @ApiProperty({ description: 'The words under the prompt.', required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
   @ApiProperty({ enum: BEHAVIORAL_QUESTION_TYPES })
   @IsIn([...BEHAVIORAL_QUESTION_TYPES])
   questionType: BehavioralQuestionType;
@@ -60,7 +69,7 @@ export class QuestionDto {
 
   @ApiProperty({
     description:
-      'Required for multiple_choice questions, at least two options.',
+      'Required for multiple_choice, multi_select, and dropdown questions, at least two options.',
     required: false,
     type: [ChoiceOptionDto],
   })

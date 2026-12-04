@@ -13,11 +13,10 @@ CREATE TABLE IF NOT EXISTS pms.behavioral_templates (
     description     text,
     category        text CHECK (category IN ('general_performance','self_assessment','manager_evaluation','peer_feedback','feedback_360','probationary_evaluation','others')),
     review_type     text CHECK (review_type IN ('self','manager','peer','upward','hr','others')),
-    status          text NOT NULL CHECK (status IN ('draft','published','archived')),
+    status          text NOT NULL CHECK (status IN ('draft','published')),
     current_version integer NOT NULL DEFAULT 0,
     published_by    uuid,
     published_at    timestamptz,
-    archived_at     timestamptz,
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now()
 );
@@ -47,7 +46,10 @@ CREATE TABLE IF NOT EXISTS pms.behavioral_questions (
     question_id         uuid PRIMARY KEY,
     section_id          uuid NOT NULL REFERENCES pms.behavioral_sections(section_id),
     prompt              text NOT NULL,
-    question_type       text NOT NULL CHECK (question_type IN ('rating_scale','short_answer','paragraph','multiple_choice')),
+    -- The words under the prompt. NULL when HR wrote none.
+    description         text,
+    -- title_description is a block of text: it takes no answer and is never required.
+    question_type       text NOT NULL CHECK (question_type IN ('rating_scale','short_answer','paragraph','multiple_choice','multi_select','dropdown','title_description')),
     is_required         boolean NOT NULL DEFAULT true,
     allow_not_observed  boolean,   -- rating_scale only
     sort_order          integer NOT NULL

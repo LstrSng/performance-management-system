@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
 import { FormSelect } from "@/components/molecules/form-select";
+import { toastSaved } from "@/components/molecules/saved-toast";
 import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
@@ -47,7 +48,8 @@ type Dialog = "submit" | "verify" | "return" | "leave";
 
 interface Sending {
   action: () => Promise<FormActionResult>;
-  success: string;
+  /** The line under the form. Left out when a toast says it. */
+  success?: string;
   /** Empties what the API took and does not send back. */
   afterTaken?: () => void;
 }
@@ -59,18 +61,18 @@ function confirmationOf(dialog: "submit" | "verify" | "return", detail: Accompli
   return {
     submit: {
       title: "Submit your report?",
-      description: `You cannot change the report of ${cycleName} unless your manager returns it.`,
+      description: `After submitting, you can't edit your report for ${cycleName} unless your manager returns it.`,
       confirmLabel: "Submit",
     },
     verify: {
       title: `Verify the report of ${employeeName}?`,
       description:
-        "This accepts the report as evidence. It does not say that a target was met. A verified report cannot be changed.",
+        "This accepts the report as evidence. It doesn't mean a target was met. A verified report can't be changed.",
       confirmLabel: "Verify",
     },
     return: {
       title: `Return the report to ${employeeName}?`,
-      description: `They can correct and resubmit it${until}.`,
+      description: `They can fix it and submit it again${until}.`,
       confirmLabel: "Return",
     },
   }[dialog];
@@ -114,7 +116,7 @@ export function AccomplishmentRecord({ detail, onSave, onSubmit, onDecide, choic
     if (!hasActions && done) resultRef.current?.focus();
   }, [hasActions, done]);
 
-  function send({ action, success, afterTaken }: Sending) {
+  function send({ action, success = "", afterTaken }: Sending) {
     setProblems(NO_PROBLEMS);
     setDone("");
     startTransition(async () => {
@@ -140,7 +142,11 @@ export function AccomplishmentRecord({ detail, onSave, onSubmit, onDecide, choic
 
   function save() {
     const body = checkedReport();
-    if (body) send({ action: () => onSave(body), success: "Draft saved." });
+    if (!body) return;
+    send({
+      action: () => onSave(body),
+      afterTaken: () => toastSaved("Successfully Saved!", "The report has been successfully saved as a draft."),
+    });
   }
 
   function askToSubmit() {

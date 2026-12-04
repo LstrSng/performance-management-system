@@ -9,17 +9,17 @@ describe("launchConfirmation", () => {
     expect(confirmLabel).toBe("Launch Cycle");
     expect(description).toContain("CY2027-Q1");
     expect(description).toContain("3 participants");
-    expect(description).toContain("assignments");
-    expect(description).toContain("frozen");
-    expect(description).toContain("cannot be edited");
-    expect(description).toContain("cancelled");
+    expect(description).toContain("reviews");
+    expect(description).toContain("templates can't be changed");
+    expect(description).toContain("can't edit the cycle");
+    expect(description).toContain("only cancel it");
   });
 
   it("names the resulting state of the cycle, as the PRD asks of a confirmation", () => {
-    expect(launchConfirmation("CY2027-Q1", 3).description).toContain("It becomes Active.");
+    expect(launchConfirmation("CY2027-Q1", 3).description).toContain("makes it Active.");
   });
 
   it("uses the singular for one participant", () => {
-    expect(launchConfirmation("CY2027-Q1", 1).description).toContain("assignments of 1 participant.");
+    expect(launchConfirmation("CY2027-Q1", 1).description).toContain("reviews for 1 participant ");
   });
 });

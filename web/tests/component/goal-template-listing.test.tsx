@@ -22,7 +22,6 @@ const ROW = {
   currentVersion: 1,
   publishedBy: null,
   publishedAt: null,
-  archivedAt: null,
   createdAt: "2026-11-01T00:00:00.000Z",
   updatedAt: "2026-11-05T00:00:00.000Z",
   indicatorCount: 3,
@@ -112,7 +111,7 @@ describe("GoalTemplateListing", () => {
   });
 
   it("clears the search and the status together", async () => {
-    renderListing({ status: "archived", q: "eng" });
+    renderListing({ status: "draft", q: "eng" });
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Clear Filters" }));
 
@@ -142,7 +141,7 @@ describe("GoalTemplateListing", () => {
     expect(replace).toHaveBeenLastCalledWith(`${PATH}?status=draft`, { scroll: false });
   });
 
-  it("offers every status in the filter, Archived included", async () => {
+  it("offers every status in the filter: draft and published", async () => {
     renderListing();
 
     await userEvent.setup().click(screen.getByRole("combobox", { name: /status/i }));
@@ -153,7 +152,6 @@ describe("GoalTemplateListing", () => {
       "All Statuses",
       "Draft",
       "Published",
-      "Archived",
     ]);
   });
 

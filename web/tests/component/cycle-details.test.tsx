@@ -157,7 +157,7 @@ describe("the header of a cycle", () => {
 
     await user.click(screen.getByRole("button", { name: "Cancel Cycle" }));
     const dialog = within(await screen.findByRole("dialog"));
-    expect(dialog.getByText(/cannot be undone/)).toBeTruthy();
+    expect(dialog.getByText(/can't be undone/)).toBeTruthy();
     await user.click(dialog.getByRole("button", { name: "Cancel Cycle" }));
     expect(onCancel).not.toHaveBeenCalled();
 

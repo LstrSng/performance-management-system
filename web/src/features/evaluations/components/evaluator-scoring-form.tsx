@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 
 import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
 import { LeaveGuardProvider } from "@/components/molecules/guarded-link";
+import { toastSaved } from "@/components/molecules/saved-toast";
 import { SectionCard } from "@/components/molecules/section-card";
 import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";
 import { Button } from "@/components/ui/button";
@@ -99,7 +100,7 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
     setDone("");
   }
 
-  function send(action: Send, success: string) {
+  function send(action: Send, onTaken: () => void) {
     const body = toSubmitBehavioralAssessmentRequest(sections, values, feedback);
     if (!body.success) {
       setProblems({ message: "Check your answers and try again.", fieldErrors: {} });
@@ -111,7 +112,7 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
       try {
         const result = await action(body.data);
         show(result);
-        if (result.message === null) setDone(success);
+        if (result.message === null) onTaken();
       } catch {
         setProblems({ message: "Something went wrong. Try again.", fieldErrors: {} });
       }
@@ -219,7 +220,7 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
                     className={ACTION_CLASS}
                     disabled={isPending}
                     focusableWhenDisabled
-                    onClick={() => send(onSave, "Draft saved.")}
+                    onClick={() => send(onSave, () => toastSaved("Successfully Saved!", "The review has been successfully saved as a draft."))}
                   >
                     Save as Draft
                   </Button>
@@ -245,12 +246,12 @@ export function EvaluatorScoringForm(props: EvaluatorScoringFormProps) {
       <ConfirmationDialog
         open={dialog === "submit"}
         title="Submit this review?"
-        description="After you submit, you cannot change your answers."
+        description="You won't be able to change your answers after submitting."
         confirmLabel="Submit"
         onClose={() => setDialog(null)}
         onConfirm={() => {
           setDialog(null);
-          send(onSubmit, "Review submitted.");
+          send(onSubmit, () => setDone("Review submitted."));
         }}
       />
       <UnsavedChangesDialog open={dialog === "leave"} onStay={() => setDialog(null)} onLeave={leave} />

@@ -217,7 +217,7 @@ describe('checkReadiness', () => {
       ]);
     });
 
-    it('flags a KPI template that was archived after it was chosen', () => {
+    it('flags a KPI template that is no longer published', () => {
       const issues = checkReadiness(ready({ participants: [participant({ isKpiTemplatePublished: false })] }));
 
       expect(issues).toEqual([
@@ -225,7 +225,7 @@ describe('checkReadiness', () => {
       ]);
     });
 
-    it('flags a missing and an archived behavioral template at the behavioral step', () => {
+    it('flags a missing and an unpublished behavioral template at the behavioral step', () => {
       expect(checkReadiness(ready({ participants: [participant({ behavioralVersionId: null })] }))).toEqual([
         expect.objectContaining({ step: 'behavioral' }),
       ]);

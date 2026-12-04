@@ -23,9 +23,10 @@ export function UnsavedChangesDialog({
     <ConfirmationDialog
       open={open}
       title="Leave without saving?"
-      description="Your unsaved changes will be discarded. Save your draft before leaving if you want to keep these changes."
-      confirmLabel="Discard changes"
-      cancelLabel="Keep editing"
+      description="This record hasn't been submitted. Discarding will remove all entered data."
+      confirmLabel="Discard Changes"
+      cancelLabel="Keep Editing"
+      isDestructive
       onClose={onStay}
       onConfirm={onLeave}
     />

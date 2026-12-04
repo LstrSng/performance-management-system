@@ -55,6 +55,25 @@ describe("behavioral template request contract", () => {
     expect(await errorPaths(type, body)).toEqual([]);
   });
 
+  it("accepts a description and the new question types", async () => {
+    const options = [{ label: "Yes" }, { label: "No" }];
+    const body = saveBehavioralTemplateRequestSchema.parse({
+      ...draft,
+      sections: [
+        {
+          title: "S",
+          questions: [
+            { prompt: "Many", description: "Pick all.", questionType: "multi_select", isRequired: true, choiceOptions: options },
+            { prompt: "One", questionType: "dropdown", isRequired: true, choiceOptions: options },
+            { prompt: "About", description: "Read first.", questionType: "title_description", isRequired: false },
+          ],
+        },
+      ],
+    });
+
+    expect(await errorPaths(CreateBehavioralTemplateDto, body)).toEqual([]);
+  });
+
   it("sends allowNotObserved for rating questions only, and choice options for multiple choice only", () => {
     const [rating, paragraph, choice] = saveBehavioralTemplateRequestSchema.parse(draft).sections[0]!.questions;
 

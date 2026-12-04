@@ -10,7 +10,6 @@ vi.mock("@/features/review-templates/services/behavioral-template-reader", () =>
 }));
 vi.mock("@/features/review-templates/services/manage-behavioral-template", () => ({
   publishBehavioralTemplate: vi.fn(),
-  archiveBehavioralTemplate: vi.fn(),
   saveBehavioralTemplateEdits: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), notFound: vi.fn() }));
@@ -33,6 +32,40 @@ describe("TemplateVersionHistory", () => {
     ]);
     expect(screen.getByText("Published Nov 26, 2026 by Lebron James")).toBeTruthy();
     expect(screen.getByText("Published Nov 20, 2026 by Not recorded")).toBeTruthy();
+  });
+
+  // The card is drawn as the section cards of the details: a head over rules, and a row for each version.
+  it("counts the versions, and draws each one as a row that opens, with no underline", () => {
+    render(<TemplateVersionHistory versions={versions} href="/t/1" />);
+
+    const box = screen.getByRole("region", { name: "Version history" });
+    expect(within(box).getByText("2 versions")).toBeTruthy();
+    const rows = within(box).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    for (const [index, row] of rows.entries()) {
+      expect(row).toHaveClass("relative");
+      expect(links()[index]).toHaveClass("after:absolute", "after:inset-0");
+      expect(links()[index]).not.toHaveClass("underline");
+    }
+    expect(within(rows[0]!).getByText("Current")).toBeTruthy();
+    expect(within(rows[1]!).queryByText("Current")).toBeNull();
+  });
+
+  it("says 1 version for one", () => {
+    render(<TemplateVersionHistory versions={[versions[0]!]} href="/t/1" />);
+
+    expect(screen.getByText("1 version")).toBeTruthy();
+  });
+
+  it("takes the form width, unless the page gives it the width of its own column", () => {
+    const box = () => screen.getByRole("region", { name: "Version history" });
+    const { unmount } = render(<TemplateVersionHistory versions={versions} href="/t/1" />);
+    expect(box()).toHaveClass("mx-auto", "w-full", "max-w-pms-form");
+    unmount();
+
+    render(<TemplateVersionHistory versions={versions} href="/t/1" widthClass="w-full" />);
+    expect(box()).toHaveClass("w-full");
+    expect(box()).not.toHaveClass("max-w-pms-form");
   });
 
   it("marks the version on the page, and shows nothing without versions", () => {
@@ -59,7 +92,7 @@ describe("a template page with an older version", () => {
   const tree = {
     template: {
       templateId: ID, company: "Acme", name: "Quarterly", description: null, category: "general_performance", reviewType: "self",
-      status: "published", currentVersion: 2, publishedBy: null, publishedAt: null, archivedAt: null,
+      status: "published", currentVersion: 2, publishedBy: null, publishedAt: null,
       createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-05T00:00:00.000Z",
     },
     version: null, sections: [], questions: [], options: [],
@@ -76,7 +109,8 @@ describe("a template page with an older version", () => {
     render(<>{await record.type(record.props)}</>);
 
     expect(getBehavioralTemplate).toHaveBeenCalledWith(ID, 1);
-    expect(screen.getByText("Version 1", { selector: "span" })).toBeTruthy();
+    // The header names the shown version with the category after it.
+    expect(screen.getByText(/^Version 1 · /, { selector: "span" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Edit/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
     expect(screen.getByRole("region", { name: "Version history" })).toBeTruthy();

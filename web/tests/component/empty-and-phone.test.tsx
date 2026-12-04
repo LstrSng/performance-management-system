@@ -32,7 +32,7 @@ describe("a filtered table with no match", () => {
       searchPlaceholder="Search..."
       searchText={(row) => row}
       filters={[]}
-      tabs={[{ value: "all", label: "All" }, { value: "none", label: "Archived", matches: () => false }]}
+      tabs={[{ value: "all", label: "All" }, { value: "none", label: "Nothing", matches: () => false }]}
       emptyMessage="Nobody yet"
       noMatchMessage="No people match"
     />
@@ -53,7 +53,7 @@ describe("a filtered table with no match", () => {
   it("offers nothing on an empty tab with no search, so no button does nothing", async () => {
     render(table("empty-tab"));
 
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Archived" }));
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Nothing" }));
 
     expect(screen.getByText("No people match")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Clear Filters" })).toBeNull();
@@ -243,7 +243,7 @@ describe("the loading heading row on a phone", () => {
 
 describe("a status with no match on the KPI templates", () => {
   it("offers the way back with no search typed", () => {
-    render(<GoalTemplateListing rows={[]} total={0} page={1} params={{ ...DEFAULT_GOAL_TEMPLATE_PARAMS, status: "archived" }} />);
+    render(<GoalTemplateListing rows={[]} total={0} page={1} params={{ ...DEFAULT_GOAL_TEMPLATE_PARAMS, status: "draft" }} />);
 
     expect(screen.getAllByRole("button", { name: "Clear Filters" })).toHaveLength(2);
   });

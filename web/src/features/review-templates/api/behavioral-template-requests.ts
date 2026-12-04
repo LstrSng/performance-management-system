@@ -62,10 +62,6 @@ export function postBehavioralTemplateVersion(
   return postRequest(`behavioral-assessment/${templateId}/versions`, accessToken, body);
 }
 
-export function postArchiveBehavioralTemplate(accessToken: string, templateId: string) {
-  return postRequest(`behavioral-assessment/${templateId}/archived`, accessToken);
-}
-
 export function postPublishBehavioralTemplate(accessToken: string, templateId: string) {
   return postRequest(`behavioral-assessment/${templateId}/published`, accessToken);
 }

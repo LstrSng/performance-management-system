@@ -164,7 +164,7 @@ export function KpiGoalTemplateEditor({
       <div className="mx-3 flex flex-wrap items-center justify-between gap-2">
         <Link
           href={backHref}
-          className="inline-flex min-h-pms-touch w-fit items-center gap-1 rounded-pms-control text-pms-label text-muted-foreground hover:underline"
+          className="inline-flex min-h-pms-touch w-fit items-center gap-1 rounded-pms-control text-pms-label text-muted-foreground"
           onClick={(event) => {
             if (!isDirty) return;
             event.preventDefault();

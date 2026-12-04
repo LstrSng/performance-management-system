@@ -110,7 +110,7 @@ function world() {
     questions: table('questionId', [
       question(Q_STRICT, 2, 'rating_scale', true, false),
       question(Q_RATE, 1, 'rating_scale', true, true),
-      question(Q_NOTE, 3, 'paragraph', false),
+      { ...question(Q_NOTE, 3, 'paragraph', false), description: 'In your own words.' },
       question(Q_CHOICE, 4, 'multiple_choice', true),
       question(Q_SHORT, 5, 'short_answer', false),
     ]),
@@ -834,7 +834,7 @@ describe('ReviewAssessmentService', () => {
       expect(review.sections.map((section) => section.title)).toEqual(['Collaboration', 'Ownership']);
       expect(review.sections.flatMap((section) => section.questions.map((row) => row.questionId))).toEqual([Q_RATE, Q_STRICT, Q_NOTE, Q_CHOICE, Q_SHORT]);
       expect(review.sections[0]?.questions[0]).toMatchObject({ allowNotObserved: true, options: [] });
-      expect(review.sections[0]?.questions[2]).toMatchObject({ allowNotObserved: false });
+      expect(review.sections[0]?.questions[2]).toMatchObject({ allowNotObserved: false, description: 'In your own words.' });
       expect(review.sections[1]?.questions[0]?.options).toEqual([
         { optionId: OFTEN, label: 'Often' },
         { optionId: RARELY, label: 'Rarely' },

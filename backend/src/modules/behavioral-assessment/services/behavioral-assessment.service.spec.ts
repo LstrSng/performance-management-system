@@ -497,42 +497,10 @@ describe('BehavioralAssessmentService', () => {
     });
   });
 
-  describe('archive (Tpl-B-001)', () => {
-    const stored = (status: string) =>
-      templates.findOne.mockResolvedValue({ templateId: 't-1', status, currentVersion: 1 } as BehavioralTemplate);
-
-    it.each(['draft', 'published'])('archives a %s template under a row lock, with its audit row', async (status) => {
-      stored(status);
-
-      await service.archive('t-1', 'user-1');
-
-      expect(templates.findOne).toHaveBeenCalledWith({
-        where: { templateId: 't-1', company: 'Example Company' },
-        lock: { mode: 'pessimistic_write' },
-      });
-      expect(templates.save).toHaveBeenCalledWith(expect.objectContaining({ status: 'archived', archivedAt: expect.any(Date) }));
-      expect(manager.save).toHaveBeenCalledWith(
-        expect.objectContaining({ action: 'archived', beforeJson: expect.objectContaining({ status }) }),
-      );
-    });
-
-    it('refuses a template that is already archived, and writes nothing', async () => {
-      stored('archived');
-
-      await expect(service.archive('t-1', 'user-1')).rejects.toThrow(ConflictException);
-      expect(templates.save).not.toHaveBeenCalled();
-      expect(manager.save).not.toHaveBeenCalled();
-    });
-
-    it('answers 404 for a template outside the company', async () => {
-      templates.findOne.mockResolvedValue(null);
-
-      await expect(service.archive('t-1', 'user-1')).rejects.toThrow(NotFoundException);
-      expect(manager.save).not.toHaveBeenCalled();
-    });
-
-    it('is served at POST :id/archived', () => {
-      expect(Reflect.getMetadata('path', BehavioralAssessmentController.prototype.archive)).toBe(':id/archived');
+  describe('a template is a draft or published', () => {
+    it('has no archive method and no archive route', () => {
+      expect('archive' in BehavioralAssessmentService.prototype).toBe(false);
+      expect('archive' in BehavioralAssessmentController.prototype).toBe(false);
     });
   });
 
@@ -662,7 +630,7 @@ describe('BehavioralAssessmentService', () => {
       );
     });
 
-    it.each(['draft', 'archived'] as const)('refuses a %s template with a 409, and writes nothing', async (status) => {
+    it.each(['draft'] as const)('refuses a %s template with a 409, and writes nothing', async (status) => {
       manager.findOne.mockResolvedValue({ ...published(), status });
 
       await expect(service.createVersion('t-1', body(), 'user-1')).rejects.toThrow(ConflictException);
@@ -699,6 +667,51 @@ describe('BehavioralAssessmentService', () => {
       });
 
       await expect(service.createVersion('t-1', oneOption, 'user-1')).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('descriptions and the new question types', () => {
+    const saving = async (...rows: object[]) => {
+      templates.findOne.mockResolvedValue({ templateId: 't-1', status: 'draft' } as BehavioralTemplate);
+      await service.create({ name: 'T', sections: [{ title: 'S', questions: rows }] } as unknown as CreateBehavioralTemplateDto, 'user-1');
+      return (questions.create as unknown as Mock).mock.calls.map((call) => call[0] as Record<string, unknown>);
+    };
+    const choices = [{ label: 'Yes' }, { label: 'No' }];
+
+    it('saves the description of a question trimmed, and null for none', async () => {
+      const saved = await saving(
+        { prompt: 'A', questionType: 'paragraph', description: '  Be brief. ' },
+        { prompt: 'B', questionType: 'paragraph', description: '   ' },
+        { prompt: 'C', questionType: 'paragraph' },
+      );
+
+      expect(saved.map((row) => row.description)).toEqual(['Be brief.', null, null]);
+    });
+
+    it.each(['multi_select', 'dropdown'])('saves the options of a %s question, and refuses one option', async (questionType) => {
+      await saving({ prompt: 'Pick', questionType, choiceOptions: choices });
+      expect(options.create).toHaveBeenCalledTimes(2);
+
+      await expect(
+        service.create({ name: 'T', sections: [{ title: 'S', questions: [{ prompt: 'P', questionType, choiceOptions: [{ label: 'Yes' }] }] }] } as unknown as CreateBehavioralTemplateDto, 'user-1'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('saves a title block as not required, with no option', async () => {
+      const saved = await saving({ prompt: 'About', questionType: 'title_description', isRequired: true, choiceOptions: choices });
+
+      expect(saved[0]).toMatchObject({ isRequired: false, allowNotObserved: null });
+      expect(options.create).not.toHaveBeenCalled();
+    });
+
+    it('does not publish a section that holds a title block and no question', async () => {
+      templates.findOne.mockResolvedValue({ templateId: 't-1', status: 'draft' } as BehavioralTemplate);
+      versions.findOne.mockResolvedValue({ versionId: 'v-1', frozenAt: null } as BehavioralTemplateVersion);
+      sections.find.mockResolvedValue([{ sectionId: 's-1' } as BehavioralSection]);
+      questions.find.mockResolvedValue([{ questionId: 'q-1', sectionId: 's-1', questionType: 'title_description' } as BehavioralQuestion]);
+
+      await expect(service.publish('t-1', 'user-1')).rejects.toThrow(BadRequestException);
+      expect(versions.save).not.toHaveBeenCalled();
     });
   });
 
@@ -753,10 +766,10 @@ describe('BehavioralAssessmentService', () => {
       expect(result.version?.frozenAt).toBeInstanceOf(Date);
     });
 
-    it('rejects publishing an archived template', async () => {
+    it('rejects publishing a template that is already published', async () => {
       templates.findOne.mockResolvedValue({
         templateId: 't-1',
-        status: 'archived',
+        status: 'published',
       } as BehavioralTemplate);
 
       await expect(service.publish('t-1', 'user-1')).rejects.toThrow(
@@ -799,7 +812,13 @@ describe('BehavioralAssessmentService', () => {
         { sectionId: 's-1', versionId: 'v-now' },
         { sectionId: 's-2', versionId: 'v-now' },
       ] as BehavioralSection[]);
-      questions.find.mockResolvedValue([{ sectionId: 's-1' }, { sectionId: 's-2' }, { sectionId: 's-2' }] as BehavioralQuestion[]);
+      questions.find.mockResolvedValue([
+        { sectionId: 's-1' },
+        { sectionId: 's-2' },
+        { sectionId: 's-2' },
+        // A title block is not a question: it is not counted.
+        { sectionId: 's-2', questionType: 'title_description' },
+      ] as BehavioralQuestion[]);
 
       const result = await service.list('user-1');
 

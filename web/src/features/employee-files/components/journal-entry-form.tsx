@@ -4,6 +4,7 @@ import type { CreateJournalEntryRequestDto } from "@pms/shared-types";
 import { useState, useTransition } from "react";
 
 import { FormField } from "@/components/molecules/form-field";
+import { toastSaved } from "@/components/molecules/saved-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +38,9 @@ export function JournalEntryForm({ employeeId, today, onAdd }: JournalEntryFormP
       const result = await onAdd(body);
       setErrors(result.fieldErrors);
       setMessage(result.message ?? "");
-      if (!result.message) setValues(empty);
+      if (result.message || Object.keys(result.fieldErrors).length > 0) return;
+      setValues(empty);
+      toastSaved("Successfully Added!", "The journal entry has been successfully added.");
     });
   }
 

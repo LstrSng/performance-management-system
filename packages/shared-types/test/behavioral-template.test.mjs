@@ -83,7 +83,6 @@ test("template tree response accepts what the API sends: allowNotObserved, not c
       currentVersion: 1,
       publishedBy: null,
       publishedAt: null,
-      archivedAt: null,
       createdAt: "2026-11-24T06:00:00.000Z",
       updatedAt: "2026-11-24T06:00:00.000Z",
     },
@@ -112,7 +111,6 @@ test("template list response is a list of template rows", () => {
       questionCount: 5,
       publishedBy: ID,
       publishedAt: "2026-11-24T06:00:00.000Z",
-      archivedAt: null,
       createdAt: "2026-11-24T06:00:00.000Z",
       updatedAt: "2026-11-24T06:00:00.000Z",
     },
@@ -136,7 +134,6 @@ test("a template list row says how many questions its current version has", () =
     currentVersion: 1,
     publishedBy: null,
     publishedAt: null,
-    archivedAt: null,
     createdAt: "2026-11-24T06:00:00.000Z",
     updatedAt: "2026-11-24T06:00:00.000Z",
   };

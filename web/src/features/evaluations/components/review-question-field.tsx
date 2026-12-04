@@ -1,11 +1,13 @@
 import { REVIEW_TEXT_MAX_LENGTH, type ReviewQuestionDto } from "@pms/shared-types";
 import { useId } from "react";
 
+import { RequiredMark } from "@/components/atoms/required-mark";
 import { FormSelect } from "@/components/molecules/form-select";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { NOT_OBSERVED_LABEL, RATING_LABELS } from "@/constants/domain-labels";
+import { MultiSelectField } from "@/features/evaluations/components/multi-select-field";
 import { RatingField, type Choice } from "@/features/evaluations/components/rating-field";
 import { NOT_OBSERVED } from "@/features/evaluations/services/assessment-request";
 
@@ -18,12 +20,12 @@ const RATINGS = ([1, 2, 3, 4, 5] as const).map((rating) => ({
   word: RATING_LABELS[rating],
 }));
 
-/** The choices of a rating or a multiple choice question, or none for a written one. */
+/** The choices of a question that has them, or none for a written one. */
 function choicesOf(question: ReviewQuestionDto): Choice[] | null {
   if (question.questionType === "rating_scale") {
     return question.allowNotObserved ? [...RATINGS, { value: NOT_OBSERVED, label: NOT_OBSERVED_LABEL }] : RATINGS;
   }
-  if (question.questionType === "multiple_choice") {
+  if (["multiple_choice", "multi_select", "dropdown"].includes(question.questionType)) {
     return question.options.map(({ optionId, label }) => ({ value: optionId, label }));
   }
   return null;
@@ -35,12 +37,17 @@ export const ANSWER_BOX_CLASS =
 
 /** A saved answer as words, for a review that cannot be changed. */
 export function ReviewAnswerText({ question, value }: { question: ReviewQuestionDto; value: string }) {
-  const chosen = choicesOf(question)?.find((choice) => choice.value === value);
-  const label = chosen?.word ? `${chosen.label} · ${chosen.word}` : chosen?.label;
+  // A multi select holds several ids joined by commas: every other value is one.
+  const ids = question.questionType === "multi_select" ? value.split(",") : [value];
+  const label = choicesOf(question)
+    ?.filter((choice) => ids.includes(choice.value))
+    .map((choice) => (choice.word ? `${choice.label} · ${choice.word}` : choice.label))
+    .join(", ");
   return (
     <div className="grid gap-3">
       <p className="text-pms-table font-semibold">{question.prompt}</p>
-      <p className={ANSWER_BOX_CLASS}>{label ?? (value || "No answer")}</p>
+      {question.description && <p className="text-pms-label text-(color:--pms-subtitle)">{question.description}</p>}
+      <p className={ANSWER_BOX_CLASS}>{label || value || "No answer"}</p>
     </div>
   );
 }
@@ -57,10 +64,16 @@ export function ReviewQuestionField({ question, value, error, onChange }: Review
   const id = useId();
   const errorId = `${id}-error`;
   const optionalId = `${id}-optional`;
+  const descriptionId = `${id}-description`;
   const choices = choicesOf(question);
 
-  if (choices && question.questionType === "rating_scale") {
-    return <RatingField question={question} choices={choices} value={value} error={error} onChange={onChange} />;
+  if (choices && (question.questionType === "rating_scale" || question.questionType === "multiple_choice")) {
+    const isList = question.questionType === "multiple_choice";
+    return <RatingField question={question} choices={choices} value={value} error={error} isList={isList} onChange={onChange} />;
+  }
+
+  if (question.questionType === "multi_select") {
+    return <MultiSelectField question={question} value={value} error={error} onChange={onChange} />;
   }
 
   if (choices) {
@@ -70,7 +83,7 @@ export function ReviewQuestionField({ question, value, error, onChange }: Review
         id={id}
         label={question.prompt}
         required={question.isRequired}
-        description={question.isRequired ? undefined : "Optional"}
+        description={[question.description, !question.isRequired && "Optional"].filter(Boolean).join(" · ") || undefined}
         value={value || null}
         options={withNone}
         error={error}
@@ -84,8 +97,9 @@ export function ReviewQuestionField({ question, value, error, onChange }: Review
     <Field data-invalid={error ? true : undefined}>
       <FieldLabel htmlFor={id} className="text-pms-label">
         {question.prompt}
-        {question.isRequired && <span aria-hidden="true">*</span>}
+        {question.isRequired && <RequiredMark />}
       </FieldLabel>
+      {question.description && <FieldDescription id={descriptionId}>{question.description}</FieldDescription>}
       {!question.isRequired && <FieldDescription id={optionalId}>Optional</FieldDescription>}
       <Control
         id={id}
@@ -93,7 +107,7 @@ export function ReviewQuestionField({ question, value, error, onChange }: Review
         maxLength={REVIEW_TEXT_MAX_LENGTH}
         required={question.isRequired}
         aria-invalid={Boolean(error)}
-        aria-describedby={[!question.isRequired && optionalId, error && errorId].filter(Boolean).join(" ") || undefined}
+        aria-describedby={[question.description && descriptionId, !question.isRequired && optionalId, error && errorId].filter(Boolean).join(" ") || undefined}
         className="min-h-pms-touch rounded-pms-control bg-muted"
         onChange={(event) => onChange(event.currentTarget.value)}
       />

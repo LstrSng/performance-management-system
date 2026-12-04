@@ -46,7 +46,7 @@ export function DetailPageTemplate({
     <div className={PAGE_CLASS}>
       <Link
         href={backHref}
-        className="inline-flex min-h-pms-touch w-fit items-center gap-1 rounded-pms-control text-pms-label text-muted-foreground hover:underline"
+        className="inline-flex min-h-pms-touch w-fit items-center gap-1 rounded-pms-control text-pms-label text-muted-foreground"
       >
         <ChevronLeftIcon aria-hidden="true" className="size-4" />
         {backLabel}

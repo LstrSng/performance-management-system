@@ -182,7 +182,7 @@ export function NoticeDetail({ notice, viewer, today, history, onIssue, onClose,
       <ConfirmationDialog
         open={dialog === "issue"}
         title="Issue this notice?"
-        description="The content locks, and the employee gets a notification. This cannot be undone."
+        description="The employee will be notified, and you can't edit the notice anymore. This can't be undone."
         confirmLabel="Issue"
         onClose={() => setDialog(null)}
         onConfirm={() => run(onIssue)}
@@ -190,15 +190,15 @@ export function NoticeDetail({ notice, viewer, today, history, onIssue, onClose,
       <ConfirmationDialog
         open={dialog === "close"}
         title="Close this notice?"
-        description="The notice becomes read only."
-        confirmLabel="Close"
+        description="You won't be able to make changes after closing it."
+        confirmLabel="Close Notice"
         onClose={() => setDialog(null)}
         onConfirm={() => run(() => onClose({}))}
       />
       <ReasonDialog
         open={dialog === "close_early"}
-        title="Early Closure Exception"
-        description="The deadline has not passed and no explanation has come in. The reason stays in the history."
+        title="Close this notice early?"
+        description="The employee hasn't sent an explanation, and the deadline hasn't passed. Your reason will be kept on record."
         reasonLabel="Reason for early closure"
         confirmLabel="Close Early"
         onClose={() => setDialog(null)}
@@ -207,16 +207,17 @@ export function NoticeDetail({ notice, viewer, today, history, onIssue, onClose,
       <ReasonDialog
         open={dialog === "cancel"}
         title="Cancel this notice?"
-        description="A cancelled notice is hidden from the employee and the manager. The reason stays in the history."
+        description="The employee and the manager will no longer see it. Your reason will be kept on record."
         reasonLabel="Reason for cancellation"
         confirmLabel="Cancel Notice"
+        cancelLabel="Go Back"
         onClose={() => setDialog(null)}
         onConfirm={(reason) => run(() => onCancel({ cancelReason: reason }))}
       />
       <ConfirmationDialog
         open={dialog === "respond"}
-        title="Submit Explanation?"
-        description="You can send one explanation. It cannot be changed after you send it."
+        title="Send your explanation?"
+        description="You can only send it once, and you can't change it afterwards."
         confirmLabel="Submit"
         onClose={() => setDialog(null)}
         onConfirm={() => run(() => onRespond({ explanationText: explanation.trim() }))}

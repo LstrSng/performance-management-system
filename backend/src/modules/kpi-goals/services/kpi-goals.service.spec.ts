@@ -339,7 +339,6 @@ describe("KpiGoalsService writes", () => {
         current_version: 2,
         published_by: null,
         published_at: null,
-        archived_at: null,
         created_at: "2026-11-01T00:00:00.000Z",
         updated_at: "2026-11-05T00:00:00.000Z",
         name: "Software Engineer Performance Goals",
@@ -645,11 +644,8 @@ describe("KpiGoalsService writes", () => {
     await expect(service.getById(TEMPLATE_ID, "user-1")).rejects.toThrow(NotFoundException);
   });
 
-  it("refuses to archive a template that is already archived", async () => {
-    manager.findOne.mockResolvedValue({ templateId: TEMPLATE_ID, status: "archived" });
-
-    await expect(service.archive(TEMPLATE_ID, "user-1")).rejects.toThrow(ConflictException);
-    expect(manager.save).not.toHaveBeenCalled();
+  it("has no archive method: a template is a draft or published", () => {
+    expect("archive" in KpiGoalsService.prototype).toBe(false);
   });
 
   describe("an older version (PRD 4.9)", () => {
@@ -769,16 +765,6 @@ describe("KpiGoalsService writes", () => {
       expect(rows()).toEqual([row("version_published", { currentVersion: 2 }, { currentVersion: 3 })]);
     });
 
-    it("archives under a row lock, and writes the row in the same transaction", async () => {
-      found("published");
-
-      await service.archive(TEMPLATE_ID, "user-1");
-
-      expect(manager.findOne).toHaveBeenCalledWith(KpiGoalTemplate, expect.objectContaining({ lock: { mode: "pessimistic_write" } }));
-      expect(rows()).toEqual([row("archived", { status: "published" }, { status: "archived" })]);
-      expect(repos.templates.save).not.toHaveBeenCalled();
-    });
-
     it("fails the change when the row cannot be written", async () => {
       found("published");
       manager.save.mockImplementation(async (value: unknown) => {
@@ -786,7 +772,7 @@ describe("KpiGoalsService writes", () => {
         return value;
       });
 
-      await expect(service.archive(TEMPLATE_ID, "user-1")).rejects.toThrow("audit failed");
+      await expect(service.createVersion(TEMPLATE_ID, body, "user-1")).rejects.toThrow("audit failed");
     });
   });
 
@@ -887,7 +873,6 @@ describe("KpiGoalsService writes", () => {
 
     it.each([
       ["an update", () => service.update(TEMPLATE_ID, body, "user-1")],
-      ["an archive", () => service.archive(TEMPLATE_ID, "user-1")],
       ["a publication", () => service.publish(TEMPLATE_ID, "user-1")],
       ["a new version", () => service.createVersion(TEMPLATE_ID, body, "user-1")],
     ])("finds the template inside the company for %s, and writes nothing otherwise", async (_what, act) => {

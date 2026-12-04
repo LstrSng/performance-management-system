@@ -65,13 +65,11 @@ export const EVALUATION_STATUS_TONES = {
 export const TEMPLATE_VERSION_STATUS_LABELS = {
   draft: "Draft",
   published: "Published",
-  archived: "Archived",
 } as const satisfies Record<TemplateVersionStatus, string>;
 
 export const TEMPLATE_VERSION_STATUS_TONES = {
   draft: "neutral",
   published: "complete",
-  archived: "neutral",
 } as const satisfies Record<TemplateVersionStatus, ReviewTone>;
 
 export const NTE_STATUS_LABELS = {
@@ -225,6 +223,9 @@ export const BEHAVIORAL_QUESTION_TYPE_LABELS = {
   multiple_choice: "Multiple choice",
   short_answer: "Short answer",
   paragraph: "Long answer",
+  multi_select: "Multi select",
+  dropdown: "Dropdown",
+  title_description: "Title and description",
 } as const satisfies Record<BehavioralQuestionType, string>;
 
 /** Others is a label only: it has no text of its own. */

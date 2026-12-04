@@ -1,24 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeftIcon, PlusIcon } from "lucide-react";
+import { ChevronLeftIcon } from "lucide-react";
 
 import { ErrorSummary, type ErrorSummaryItem } from "@/components/molecules/error-summary";
+import { PageHeader } from "@/components/molecules/page-header";
 import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";
-import { FormPageTemplate } from "@/components/templates/form-page-template";
-import { Button } from "@/components/ui/button";
+import { BehavioralPalette } from "@/features/review-templates/components/behavioral-palette";
 import { BehavioralSectionEditor } from "@/features/review-templates/components/behavioral-section-editor";
+import { BehavioralSortable } from "@/features/review-templates/components/behavioral-sortable";
 import { BehavioralTemplateInformation } from "@/features/review-templates/components/behavioral-template-information";
 import { BehavioralTemplatePreview } from "@/features/review-templates/components/behavioral-template-preview";
 import { TemplateEditorActions } from "@/features/review-templates/components/template-editor-actions";
-import { NAME_ID, findErrors } from "@/features/review-templates/services/behavioral-template-errors";
+import { FORM_ID, NAME_ID, findErrors } from "@/features/review-templates/services/behavioral-template-errors";
 import {
+  addQuestion,
+  addSection,
+  moveCard,
   moveItem,
   newBehavioralTemplate,
-  newSection,
   type BehavioralTemplate,
+  type BuilderTarget,
   type Section,
 } from "@/features/review-templates/services/behavioral-template-state";
 import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
@@ -36,14 +40,8 @@ interface BehavioralTemplateEditorProps {
   mode?: "create" | "edit";
   /** A published template offers Update Template, which publishes its next version, and no draft buttons. */
   status?: "draft" | "published";
-  /** The details page: the form as text, with no input, and the actions of `headerActions`. */
-  readOnly?: boolean;
-  headerActions?: ReactNode;
-  /** Next to the back link: the status and the version on the details page. */
-  statusLine?: ReactNode;
 }
 
-const SUBMIT_ERROR_ID = "behavioral-template-form";
 
 export function BehavioralTemplateEditor({
   backHref,
@@ -54,9 +52,6 @@ export function BehavioralTemplateEditor({
   isPending = false,
   mode = "create",
   status = "draft",
-  readOnly = false,
-  headerActions,
-  statusLine,
 }: BehavioralTemplateEditorProps) {
   const router = useRouter();
   // The template the page opened with, kept so the page can start over from it.
@@ -65,11 +60,22 @@ export function BehavioralTemplateEditor({
   );
   const [template, setTemplate] = useState<BehavioralTemplate>(startingTemplate);
   const [formErrors, setFormErrors] = useState<ErrorSummaryItem[]>([]);
-  const [isPreviewing, setIsPreview] = useState(false);
+  const [isPreview, setIsPreview] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
-  const isPreview = readOnly || isPreviewing;
   useUnsavedChangesWarning(isDirty);
+  // The card chosen last, by focus or by a click: the menu adds after it.
+  const [target, setTarget] = useState<BuilderTarget | null>(null);
+  const chooseCard = (card: BuilderTarget) =>
+    setTarget((current) => (current?.sectionId === card.sectionId && current.questionId === card.questionId ? current : card));
+  // A field to show: what the menu added, or the first problem of a save. A new object asks again.
+  const [shownField, setShownField] = useState<{ id: string } | null>(null);
+  useEffect(() => {
+    const field = shownField ? document.getElementById(shownField.id) : null;
+    field?.focus();
+    // In the middle, so the rest of its card shows too. jsdom has no scrollIntoView.
+    field?.scrollIntoView?.({ block: "center" });
+  }, [shownField]);
 
   // Next keeps the state of a page you leave, and shows it again when you return.
   // Start again from the saved template (or a blank one) whenever the user leaves.
@@ -79,22 +85,28 @@ export function BehavioralTemplateEditor({
     setIsPreview(false);
     setIsDirty(false);
     setIsLeaving(false);
+    setShownField(null);
+    setTarget(null);
   }, [startingTemplate]);
   useEffect(() => startOver, [startOver]);
 
-  // Stable between renders, so the summary takes focus once per error, not per keystroke.
-  const errors = useMemo<ErrorSummaryItem[]>(
-    () => [
-      ...formErrors,
-      ...(submitError ? [{ fieldId: SUBMIT_ERROR_ID, message: submitError }] : []),
-    ],
-    [formErrors, submitError],
-  );
+  // What the last save found and is still wrong: a fixed field drops its message, and a card
+  // added since then shows none.
+  const stillWrong = formErrors.length
+    ? findErrors(template).filter((now) => formErrors.some((found) => found.fieldId === now.fieldId && found.message === now.message))
+    : [];
+  const errorOf = (fieldId: string) =>
+    stillWrong
+      .filter((error) => error.fieldId === fieldId)
+      .map((error) => error.message)
+      .join(" ") || undefined;
+  // The box on top is for what belongs to no field. Stable, so it takes the focus once.
+  const formWide = `${errorOf(FORM_ID) ?? ""} ${submitError}`.trim();
+  const errors = useMemo<ErrorSummaryItem[]>(() => (formWide ? [{ fieldId: FORM_ID, message: formWide }] : []), [formWide]);
 
   function update(changes: Partial<BehavioralTemplate>) {
     setTemplate({ ...template, ...changes });
     setIsDirty(true);
-    setFormErrors([]);
     onEdit?.();
   }
 
@@ -106,24 +118,43 @@ export function BehavioralTemplateEditor({
     });
   }
 
+  function add(added: { id: string; sections: Section[] }, field: "section" | "question") {
+    update({ sections: added.sections });
+    setShownField({ id: `${field}-${added.id}` });
+  }
+
+
+  function drop(from: BuilderTarget, to: BuilderTarget) {
+    const sections = moveCard(template.sections, from, to);
+    if (sections !== template.sections) update({ sections });
+  }
+
   const isPublished = status === "published";
 
   function save(intent: "draft" | "publish" | "update") {
     const found = findErrors(template);
     setFormErrors(found);
     if (!found.length) onSave(template, intent);
+    else if (found[0]!.fieldId !== FORM_ID) setShownField({ id: found[0]!.fieldId });
   }
 
-  const nameError = formErrors.find(
-    (error) => error.fieldId === NAME_ID && error.message === "Enter a template name.",
-  );
+  if (isPreview) return <BehavioralTemplatePreview template={template} onBack={() => setIsPreview(false)} />;
+
+  const heading = mode === "edit" ? "Edit Behavioral Assessment Template" : "Create Behavioral Assessment Template";
+  const purpose =
+    mode === "edit"
+      ? isPublished
+        ? "Change the template. The update publishes the next version."
+        : "Change the draft, then save it or publish it."
+      : "Build a reusable form with clear questions and consistent rating labels.";
 
   return (
-    <div className="mx-auto grid w-full min-w-0 max-w-pms-form gap-2 pt-4">
-      <div className="mx-3 flex flex-wrap items-center justify-between gap-2">
+    // The header stays in place. On a wide screen the form scrolls beside the menu, which stays too.
+    <div className="grid w-full min-w-0 gap-6 px-pms-gutter pt-6 pinned:flex pinned:h-full pinned:flex-col pinned:gap-4">
+      <div data-slot="record-header" className="grid min-w-0 gap-1">
         <Link
           href={backHref}
-          className="inline-flex min-h-pms-touch w-fit items-center gap-1 rounded-pms-control text-pms-label text-muted-foreground hover:underline"
+          className="inline-flex min-h-pms-touch w-fit items-center gap-1 rounded-pms-control text-pms-label text-muted-foreground"
           onClick={(event) => {
             if (!isDirty) return;
             event.preventDefault();
@@ -133,83 +164,55 @@ export function BehavioralTemplateEditor({
           <ChevronLeftIcon aria-hidden="true" className="size-4" />
           {mode === "edit" ? "Back to Template Details" : "Back to Behavioral Assessment Templates"}
         </Link>
-        {statusLine}
-      </div>
-      <FormPageTemplate
-        title={
-          readOnly
-            ? "Behavioral Assessment Template Details"
-            : isPreview
-              ? "Behavioral Assessment Template Preview"
-              : mode === "edit"
-                ? "Edit Behavioral Assessment Template"
-                : "Behavioral Assessment Template Builder"
-        }
-        description={
-          readOnly
-            ? "The sections and questions that evaluators answer."
-            : isPreview
-              ? "Preview how the questionnaire appears to respondents."
-              : mode === "edit"
-                ? isPublished
-                  ? "Change the template. The update publishes the next version."
-                  : "Change the draft, then save it or publish it."
-                : "Build a reusable form with clear questions and consistent rating labels."
-        }
-        actions={
-          readOnly ? (
-            headerActions
-          ) : (
+        <PageHeader
+          title={heading}
+          description={purpose}
+          actions={
             <TemplateEditorActions
-              isPreview={isPreview}
+              isPreview={false}
               isPublished={isPublished}
               isPending={isPending}
               onPreview={setIsPreview}
               onSave={save}
             />
-          )
-        }
-        summary={<ErrorSummary errors={errors} />}
+          }
+        />
+      </div>
+      <div
+        data-slot="builder-body"
+        className="flex min-w-0 flex-col gap-4 pinned:min-h-0 pinned:flex-1 pinned:overflow-y-auto split:grid split:grid-cols-[minmax(0,1fr)_var(--container-pms-palette)] split:grid-rows-[minmax(0,1fr)] split:overflow-hidden"
       >
         <form
-          id={SUBMIT_ERROR_ID}
+          id={FORM_ID}
           noValidate
-          className="grid min-w-0 gap-pms-section"
+          className="relative grid min-w-0 shrink-0 content-start gap-4 pb-6 split:min-h-0 split:overflow-y-auto split:pr-1.5 split:pl-1.5"
           onSubmit={(event) => event.preventDefault()}
         >
-          {isPreview ? (
-            <BehavioralTemplatePreview template={template} />
-          ) : (
-            <>
-              <BehavioralTemplateInformation template={template} nameError={nameError} onChange={update} />
+          <ErrorSummary errors={errors} />
+          <BehavioralTemplateInformation template={template} nameError={errorOf(NAME_ID)} onChange={update} />
 
-              {template.sections.map((section, sectionIndex) => (
-                <BehavioralSectionEditor
-                  key={section.id}
-                  section={section}
-                  index={sectionIndex}
-                  sectionCount={template.sections.length}
-                  onChange={(changes) => updateSection(section.id, changes)}
-                  onMove={(by) => update({ sections: moveItem(template.sections, sectionIndex, by) })}
-                  onDelete={() =>
-                    update({ sections: template.sections.filter((item) => item.id !== section.id) })
-                  }
-                />
-              ))}
-
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-pms-touch w-full border-dashed"
-                onClick={() => update({ sections: [...template.sections, newSection()] })}
-              >
-                <PlusIcon aria-hidden="true" data-icon="inline-start" />
-                Add Section
-              </Button>
-            </>
-          )}
+          <BehavioralSortable sections={template.sections} onMove={drop}>
+            {template.sections.map((section, sectionIndex) => (
+              <BehavioralSectionEditor
+                key={section.id}
+                section={section}
+                index={sectionIndex}
+                sectionCount={template.sections.length}
+                onChange={(changes) => updateSection(section.id, changes)}
+                onMove={(by) => update({ sections: moveItem(template.sections, sectionIndex, by) })}
+                onDelete={() => update({ sections: template.sections.filter((item) => item.id !== section.id) })}
+                onChooseCard={chooseCard}
+                chosen={target?.sectionId === section.id ? target : null}
+                errorOf={errorOf}
+              />
+            ))}
+          </BehavioralSortable>
         </form>
-      </FormPageTemplate>
+        <BehavioralPalette
+          onAddSection={() => add(addSection(template.sections, target), "section")}
+          onAddQuestion={(type) => add(addQuestion(template.sections, target, type), "question")}
+        />
+      </div>
       <UnsavedChangesDialog
         open={isLeaving}
         onStay={() => setIsLeaving(false)}

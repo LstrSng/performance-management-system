@@ -11,11 +11,13 @@ import { reviewListRowSchema } from "./review-list.schema.js";
 const reviewQuestionSchema = z.object({
   questionId: idSchema,
   prompt: z.string(),
+  /** The words under the prompt, or none. */
+  description: z.string().nullish(),
   questionType: behavioralQuestionTypeSchema,
   isRequired: z.boolean(),
   /** True for a rating question that offers "Not observed". */
   allowNotObserved: z.boolean(),
-  /** The choices of a multiple choice question. Empty for every other type. */
+  /** The choices of a multiple choice, multi select, or dropdown question. Empty for every other type. */
   options: z.array(z.object({ optionId: idSchema, label: z.string() })),
 });
 export type ReviewQuestionDto = z.infer<typeof reviewQuestionSchema>;

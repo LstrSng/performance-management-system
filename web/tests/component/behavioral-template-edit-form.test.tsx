@@ -27,7 +27,6 @@ const TREE: BehavioralTemplateTreeResponseDto = {
     currentVersion: 1,
     publishedBy: null,
     publishedAt: null,
-    archivedAt: null,
     createdAt: "2026-11-24T06:00:00.000Z",
     updatedAt: "2026-11-24T06:00:00.000Z",
   },
@@ -49,7 +48,7 @@ describe("BehavioralTemplateEditForm", () => {
 
     expect(screen.getByRole("heading", { name: "Edit Behavioral Assessment Template" })).toBeTruthy();
     expect((screen.getByLabelText(/template name/i) as HTMLInputElement).value).toBe("Quarterly Performance Review");
-    expect((screen.getByLabelText(/description/i) as HTMLTextAreaElement).value).toBe("Reflect on behaviors.");
+    expect((within(screen.getByRole("region", { name: "Template Information" })).getByLabelText("Description") as HTMLTextAreaElement).value).toBe("Reflect on behaviors.");
     expect((screen.getByLabelText(/section title/i) as HTMLInputElement).value).toBe("Job Performance");
     expect((screen.getByLabelText(/question title/i) as HTMLInputElement).value).toBe("Meets deadlines?");
     expect((screen.getByRole("checkbox", { name: "Allow Not Observed" }) as HTMLElement).getAttribute("aria-checked")).toBe("true");
@@ -88,7 +87,7 @@ describe("BehavioralTemplateEditForm", () => {
     await user.click(screen.getByRole("button", { name: "Publish Template" }));
 
     const dialog = await screen.findByRole("alertdialog", { name: "Publish this template?" });
-    expect(dialog.textContent).toContain("A published template is frozen. To change it later, you publish a new version.");
+    expect(dialog.textContent).toContain("Once published, this version can't be changed. To make changes later, publish a new version.");
     expect(saveBehavioralTemplateEdits).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole("button", { name: "Publish Template" }));
@@ -128,7 +127,7 @@ describe("BehavioralTemplateEditForm", () => {
       await user.click(screen.getByRole("button", { name: "Update Template" }));
 
       const dialog = await screen.findByRole("alertdialog", { name: "Update this template?" });
-      expect(dialog.textContent).toContain("This publishes version 2. Cycles that already use version 1 keep it.");
+      expect(dialog.textContent).toContain("Your changes will be published as version 2. Review cycles already using version 1 won't change.");
       expect(saveBehavioralTemplateEdits).not.toHaveBeenCalled();
     });
 

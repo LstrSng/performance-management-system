@@ -110,7 +110,7 @@ Use domain terms from the PRD consistently: `cycle`, `participant`, `assignment`
 - Add foreign keys and unique constraints for declared relationships and uniqueness rules.
 - Put complex cross-row/business validation in services and enforce it again in transactional workflows.
 - Use optimistic concurrency/version checks for stale-write-sensitive records.
-- Avoid physical deletion of business records; use lifecycle state/archive/cancellation semantics.
+- Avoid physical deletion of business records; use lifecycle state or cancellation semantics.
 - Keep audit records append-only.
 
 ## 9. API and response conventions

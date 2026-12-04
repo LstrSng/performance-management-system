@@ -194,10 +194,26 @@ A table cell is padded 12 px above and below. A link in a row spreads its invisi
 
 | Variant (`globals.css`) | Where it holds | What it does |
 | --- | --- | --- |
-| `pinned` | 768 px wide and 640 px high | A listing page is as tall as the screen: the header and the tabs stay, and `PinnedBody` scrolls |
+| `pinned` | 768 px wide and 640 px high | A listing page is as tall as the screen: the header and the tabs stay, and `PinnedBody` scrolls. Behavioral Assessment Template Details, the behavioral builder, and its preview do the same under their headers |
 | `split` | 1280 px wide and 640 px high | Assessment Details: the header and Review Progress stay, and the review scrolls |
 
 Below those sizes the whole page scrolls, so a phone, a short window, and 200% zoom lose no content. Between the two, the header of Assessment Details sticks, and the scroller keeps a 10rem scroll padding so that a focused control stays below it. A scroll box is `relative`: a hidden label left to the page stretches it and makes a second scrollbar. A page change shows the new rows from the top.
+
+#### Behavioral template builder, saved toasts, and the leave dialog
+
+| Part | Rule |
+| --- | --- |
+| Menu of the builder | A click adds: nothing is dragged out of it. A field goes after the card that had focus last (first in a section whose title had focus), else at the end. The focus moves to the title of the new card |
+| Drag | By the grip of a section or question card only (`@dnd-kit`). A section lands on sections, a question on questions or on the slot of an empty section. The Move up and Move down buttons stay |
+| Saved toast | Every save as draft, publish, update, create, and launch says so with a toast (`components/molecules/saved-toast.tsx`): "Successfully Saved!", "Successfully Published!", and so on. A save that leaves the page carries `?saved=`, which the next page takes out of the address |
+| Confirmations | One layout for every confirmation (`components/molecules/dialog-layout.ts`): title and Close over a rule, the words in body color, a rule, then the buttons at the right. A dialog that cancels something says Go Back, not Cancel |
+| Wording | Plain words a person says, with contractions: no "frozen", "locks", "read only", or "the system". The title asks, the button names the action |
+| Leave without saving | "This record hasn't been submitted. Discarding will remove all entered data.", then Keep Editing and Discard Changes. Discard Changes is solid `--destructive` with the canvas color as text (`isDestructive`): the exact red of the design (`--base-error`) reaches only 3.3 to 1 with white |
+| Back links | No underline on hover |
+| Delete in the builder | Red words and icon on a light red (`DELETE_BUTTON_CLASS`, the `alert` surface and ink): the card of a question or title block, and the section |
+| Validation | Under its own field, with a red label and box; the first problem takes the focus. The box on top holds only what belongs to no field |
+| Required mark | `components/atoms/required-mark.tsx`: a red star, hidden from a screen reader. Every required label uses it |
+| Active section | The chosen card has a 1px primary border, and nothing else marks it: no badge and no line in the menu. With none chosen, a new field goes to the last section |
 
 #### Review Details
 
@@ -242,7 +258,7 @@ Reviews follow the Figma of 2026-12-01. Every tab holds Employee Name, Review Cy
 
 | List | Columns | Filters |
 | --- | --- | --- |
-| KPI Goal Templates | Template Name, Applicable Position, Indicators, Last Updated, Status | Search, All Statuses (the way to Archived) |
+| KPI Goal Templates | Template Name, Applicable Position, Indicators, Last Updated, Status | Search, All Statuses |
 | Behavioral Assessment Templates | Template Name, Description, Questions, Last Updated, Status | Search, All Statuses |
 
 Neither list has tabs. The version, the category, and the review type of a behavioral template left the lists; the template itself still shows them. The name column asks for a quarter of the table, and each create button reads "Create Template". Every status filter of the app reads "All Statuses".
@@ -307,7 +323,7 @@ Five tones for status badges, timelines, and charts. They are derived and are no
 
 | Tone | Used for | Surface | Ink | Accent |
 | --- | --- | --- | --- | --- |
-| `neutral` | Draft, Not Started, Archived | `--base-gray` (`#F5F5F5`) | `#475569` | `#8897A4` |
+| `neutral` | Draft, Not Started | `--base-gray` (`#F5F5F5`) | `#475569` | `#8897A4` |
 | `active` | Active, In Progress | `--base-secondary` (`#EBF6FA`) | `#22638F` | `#5295CE` |
 | `queued` | Pending: Pending Approval, Pending verification, Submitted, Scheduled, Responded, Awaiting Planning | `#FFFBEB` | `#92400E` | `#B45309` |
 | `complete` | Completed, Published | `#DAFFEA` | `#17663A` | `#369773` |
@@ -403,6 +419,8 @@ Fonts: Poppins (weights 400, 500, 600, 700) for body and headings (`--font-sans`
 | --- | --- | --- |
 | `container-pms-dashboard` | `90rem` (1440 px) | Maximum content width |
 | `container-pms-form` | `53rem` (848 px) | Width of a builder form column, as in the legacy builder. Use `max-w-pms-form`. |
+| `container-pms-detail` | `60rem` (960 px) | Width of the column of cards of a details page (Behavioral Assessment Template Details). The header over it takes the width of the page. Use `max-w-pms-detail`. |
+| `container-pms-palette` | `17rem` (272 px) | Width of the menu beside the behavioral template builder on a `split` screen. Below it the menu is a bar at the bottom. |
 | `spacing-pms-gutter` | `clamp(1rem, 4vw, 2rem)` | Side padding |
 | `spacing-pms-section` | `clamp(1.5rem, 4vw, 3rem)` | Space between page sections |
 | `spacing-pms-header` | `4rem` (64 px) | Header height |

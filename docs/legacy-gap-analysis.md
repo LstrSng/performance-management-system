@@ -58,7 +58,7 @@ Need: `IndicatorMatrixEditor` (rows, columns, scale cells, kind, bounds), `Bound
 ### Review templates (`reviews.js`)
 
 Have: KPI and behavioral editors.
-Need: `TemplateListing` (tabs, duplicate, archive, view, usage lock), `QuestionBuilder` (question card, type switch, options, section add, rename, move, duplicate, delete), `TemplatePreview`, `ArchiveTemplateDialog`. Check whether the two existing editors cover question types or only KPI and behavior.
+Need: `TemplateListing` (tabs, duplicate, view, usage lock), `QuestionBuilder` (question card, type switch, options, section add, rename, move, duplicate, delete), `TemplatePreview`. Check whether the two existing editors cover question types or only KPI and behavior.
 
 ### Review cycles (`cycle-workflow.js`, `reviews.js`)
 

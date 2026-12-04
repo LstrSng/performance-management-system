@@ -39,7 +39,7 @@ const isActive = (person: { status: string }) => person.status === EmployeeStatu
 
 /**
  * The ids of those frozen versions whose template is still published, in the company. A cycle
- * keeps its frozen version for ever, but it cannot launch on a template that was archived.
+ * keeps its frozen version for ever, but it cannot launch on a template that is no longer published.
  */
 async function publishedVersionIds(
   versions: Repository<{ versionId: string; templateId: string }>,

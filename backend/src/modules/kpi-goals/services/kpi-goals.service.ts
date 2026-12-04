@@ -221,7 +221,6 @@ export class KpiGoalsService {
         currentVersion: 1,
         publishedBy: null,
         publishedAt: null,
-        archivedAt: null,
       });
       await manager.save(template);
       await manager.save(
@@ -253,7 +252,7 @@ export class KpiGoalsService {
       const template = await this.lockTemplate(manager, templateId, company);
       if (template.status !== 'draft') {
         throw new ConflictException(
-          'Only draft templates can be updated. Publish or archive first.',
+          'Only draft templates can be updated.',
         );
       }
       const before = factsOf(template);
@@ -384,28 +383,6 @@ export class KpiGoalsService {
     return this.findTree(templateId);
   }
 
-  async archive(templateId: string, userId: string): Promise<TemplateTree> {
-    const { company, actorId } = await this.companies.resolveAccount(userId);
-
-    await this.dataSource.transaction(async (manager) => {
-      const template = await this.lockTemplate(manager, templateId, company);
-      if (template.status !== 'draft' && template.status !== 'published') {
-        throw new ConflictException(
-          'Only draft or published templates can be archived. The template is already ' +
-            template.status + '.',
-        );
-      }
-
-      const before = factsOf(template);
-      template.status = 'archived';
-      template.archivedAt = new Date();
-      await manager.save(template);
-      await auditTemplate(manager, 'archived', template, actorId, before);
-    });
-
-    return this.findTree(templateId);
-  }
-
   /** A template of another company answers like one that does not exist. */
   async getById(templateId: string, userId: string): Promise<TemplateTree> {
     const company = await this.companies.resolveCompany(userId);
@@ -422,7 +399,7 @@ export class KpiGoalsService {
     const rows: Record<string, unknown>[] = await this.dataSource.manager.query(
       `SELECT t.template_id, t.position, t.company, t.name, t.description,
               t.status, t.current_version,
-              t.published_by, t.published_at, t.archived_at, t.created_at, t.updated_at,
+              t.published_by, t.published_at, t.created_at, t.updated_at,
               (SELECT count(*)
                  FROM pms.kpi_indicators i
                 WHERE i.version_id = (SELECT v.version_id
@@ -445,7 +422,6 @@ export class KpiGoalsService {
       currentVersion: row.current_version,
       publishedBy: row.published_by,
       publishedAt: row.published_at,
-      archivedAt: row.archived_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
       indicatorCount: Number(row.indicator_count),

@@ -7,6 +7,8 @@
 @theme {
   --container-pms-dashboard: 90rem;
   --container-pms-form: 53rem;
+  --container-pms-detail: 60rem;
+  --container-pms-palette: 17rem;
   --spacing-pms-gutter: clamp(1rem, 4vw, 2rem);
   --spacing-pms-section: clamp(1.5rem, 4vw, 3rem);
   --spacing-pms-header: 4rem;

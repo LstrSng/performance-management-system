@@ -29,9 +29,9 @@ export class KpiGoalTemplate {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  @ApiProperty({ enum: ['draft', 'published', 'archived'] })
+  @ApiProperty({ enum: ['draft', 'published'] })
   @Column({ type: 'text' })
-  status: 'draft' | 'published' | 'archived';
+  status: 'draft' | 'published';
 
   @ApiProperty()
   @Column({ name: 'current_version', type: 'integer', default: 0 })
@@ -44,10 +44,6 @@ export class KpiGoalTemplate {
   @ApiProperty({ nullable: true })
   @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
   publishedAt: Date | null;
-
-  @ApiProperty({ nullable: true })
-  @Column({ name: 'archived_at', type: 'timestamptz', nullable: true })
-  archivedAt: Date | null;
 
   @ApiProperty()
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })

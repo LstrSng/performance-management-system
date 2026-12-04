@@ -15,9 +15,8 @@ import {
 } from "@/constants/domain-labels";
 import { KpiGoalTemplateEditor } from "@/features/review-templates/components/kpi-goal-template-editor";
 import { fromGoalTemplateDetail } from "@/features/review-templates/services/goal-template-editor-state";
-import { TemplateArchiveAction } from "@/features/review-templates/components/template-archive-action";
 import { PUBLISH_CONFIRMATION } from "@/features/review-templates/services/publish-confirmation";
-import { archiveGoalTemplate, publishGoalTemplate } from "@/features/review-templates/services/manage-goal-template";
+import { publishGoalTemplate } from "@/features/review-templates/services/manage-goal-template";
 
 interface GoalTemplateDetailsViewProps {
   detail: GoalTemplateDetailResponseDto;
@@ -29,7 +28,7 @@ interface GoalTemplateDetailsViewProps {
 /**
  * The details page: the builder layout, read-only. A draft offers Edit Draft and
  * Publish Template. A published template offers Edit Template, and stays
- * editable. An archived one has no actions.
+ * editable.
  */
 export function GoalTemplateDetailsView({ detail, positions, shownVersion }: GoalTemplateDetailsViewProps) {
   const [message, setMessage] = useState("");
@@ -45,16 +44,6 @@ export function GoalTemplateDetailsView({ detail, positions, shownVersion }: Goa
       setMessage((await publishGoalTemplate(templateId)).message);
     });
   }
-
-  function archive() {
-    setMessage("");
-    startTransition(async () => {
-      // A success redirects, so a result here is always a failure message.
-      setMessage((await archiveGoalTemplate(templateId)).message);
-    });
-  }
-
-  const archiveAction = <TemplateArchiveAction disabled={isPending} onConfirm={archive} />;
 
   return (
     <>
@@ -83,7 +72,6 @@ export function GoalTemplateDetailsView({ detail, positions, shownVersion }: Goa
         headerActions={
           shownVersion ? null : status === "draft" ? (
             <>
-              {archiveAction}
               <Link
                 href={editHref}
                 className={buttonVariants({ variant: "outline", className: "min-h-pms-touch" })}
@@ -99,14 +87,11 @@ export function GoalTemplateDetailsView({ detail, positions, shownVersion }: Goa
                 Publish Template
               </Button>
             </>
-          ) : status === "published" ? (
-            <>
-              {archiveAction}
-              <Link href={editHref} className={buttonVariants({ className: "min-h-pms-touch" })}>
+          ) : (
+            <Link href={editHref} className={buttonVariants({ className: "min-h-pms-touch" })}>
               Edit Template
             </Link>
-            </>
-          ) : null
+          )
         }
       />
       <ConfirmationDialog

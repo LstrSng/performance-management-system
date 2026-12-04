@@ -60,7 +60,7 @@ async function recordBlocked(manager: EntityManager, cycleId: string, problems: 
 
 /**
  * Activates one due cycle with the versions that scheduling froze. A cycle that is not ready,
- * for example with an archived template or a window that passed, stays scheduled with the
+ * for example with a template that is no longer published or a window that passed, stays scheduled with the
  * reason, and nothing is created (PRD Cyc-008). The lock makes a second run find it active.
  */
 async function activate(manager: EntityManager, cycleId: string): Promise<void> {

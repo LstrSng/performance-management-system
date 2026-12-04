@@ -63,7 +63,6 @@ const CREATED = {
       currentVersion: 1,
       publishedBy: null,
       publishedAt: null,
-      archivedAt: null,
       createdAt: "2026-11-19T08:00:00.000Z",
       updatedAt: "2026-11-19T08:00:00.000Z",
     },
@@ -133,7 +132,7 @@ describe("createGoalTemplate", () => {
   });
 
   it("refuses an unknown intent", async () => {
-    const result = await createGoalTemplate(BODY, "archive");
+    const result = await createGoalTemplate(BODY, "remove");
 
     expect(result.message).toBeTruthy();
     expect(postCreateGoalTemplate).not.toHaveBeenCalled();

@@ -5,6 +5,7 @@ import { GoalsDescription } from "@/app/(workspace)/goals/goals-description";
 import ReviewsPage from "@/app/(workspace)/reviews/(list)/page";
 import BehavioralTemplatesPage from "@/app/(workspace)/reviews/templates/behavioral-assessment-template/page";
 import KpiTemplatesPage from "@/app/(workspace)/reviews/templates/kpi-goal-template/page";
+import userEvent from "@testing-library/user-event";
 import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";
 import { WORKSPACE_NAVIGATION } from "@/constants/workspace-navigation";
 import { AccomplishmentsTable } from "@/features/position-goals/components/accomplishments-table";
@@ -51,15 +52,24 @@ describe("the menu", () => {
 });
 
 describe("the dialog for unsaved changes", () => {
-  it("says what is lost and how to keep it, and names both choices", () => {
+  it("says what is lost, and names both choices", () => {
     render(<UnsavedChangesDialog open onStay={vi.fn()} onLeave={vi.fn()} />);
 
-    const dialog = within(screen.getByRole("alertdialog"));
-    expect(
-      dialog.getByText("Your unsaved changes will be discarded. Save your draft before leaving if you want to keep these changes."),
-    ).toBeTruthy();
-    expect(dialog.getByRole("button", { name: "Keep editing" })).toBeTruthy();
-    expect(dialog.getByRole("button", { name: "Discard changes" })).toBeTruthy();
+    const dialog = within(screen.getByRole("alertdialog", { name: "Leave without saving?" }));
+    expect(dialog.getByText("This record hasn't been submitted. Discarding will remove all entered data.")).toBeTruthy();
+    expect(dialog.getByRole("button", { name: "Keep Editing" })).toBeTruthy();
+    expect(dialog.getByRole("button", { name: "Discard Changes" })).toBeTruthy();
+  });
+
+  it("has a Close button that keeps editing", async () => {
+    const onStay = vi.fn();
+    const onLeave = vi.fn();
+    render(<UnsavedChangesDialog open onStay={onStay} onLeave={onLeave} />);
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Close" }));
+
+    expect(onStay).toHaveBeenCalledTimes(1);
+    expect(onLeave).not.toHaveBeenCalled();
   });
 });
 
@@ -156,7 +166,6 @@ describe("table columns", () => {
             currentVersion: 1,
             publishedBy: null,
             publishedAt: null,
-            archivedAt: null,
             createdAt: "2026-11-01T00:00:00.000Z",
             updatedAt: "2026-11-05T00:00:00.000Z",
             questionCount: 6,

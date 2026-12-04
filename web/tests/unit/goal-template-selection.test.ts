@@ -8,7 +8,7 @@ import {
 
 interface Item {
   id: string;
-  status: "draft" | "published" | "archived";
+  status: "draft" | "published";
   name: string | null;
   position: string | null;
 }
@@ -32,7 +32,7 @@ function item(
 const ITEMS = [
   item("1", "published", "UI/UX Designer"),
   item("2", "draft", "Marketing Specialist"),
-  item("3", "archived", "Software Engineer"),
+  item("3", "draft", "Software Engineer"),
   item("4", "published", "Software Engineer"),
   item("5", "draft", null),
 ];
@@ -47,8 +47,8 @@ describe("parseGoalTemplateParams", () => {
   });
 
   it("reads valid params and trims the search", () => {
-    expect(parseGoalTemplateParams({ status: "archived", q: "  engineer ", page: "3" })).toEqual({
-      status: "archived",
+    expect(parseGoalTemplateParams({ status: "draft", q: "  engineer ", page: "3" })).toEqual({
+      status: "draft",
       q: "engineer",
       page: 3,
       pageSize: 10,
@@ -62,6 +62,8 @@ describe("parseGoalTemplateParams", () => {
 
   it("falls back to the defaults for invalid values", () => {
     expect(parseGoalTemplateParams({ status: "y", page: "0" })).toEqual(DEFAULTS);
+    // An old link with the status that no longer exists reads as no status.
+    expect(parseGoalTemplateParams({ status: "archived" })).toEqual(DEFAULTS);
     expect(parseGoalTemplateParams({ page: "1.5" }).page).toBe(1);
     expect(parseGoalTemplateParams({ page: "abc" }).page).toBe(1);
   });
@@ -73,12 +75,12 @@ describe("parseGoalTemplateParams", () => {
 });
 
 describe("selectGoalTemplates", () => {
-  it("shows every status, archived included, with no status chosen", () => {
+  it("shows every status with no status chosen", () => {
     expect(ids({})).toEqual(["1", "2", "3", "4", "5"]);
   });
 
   it("filters by the status", () => {
-    expect(ids({ status: "archived" })).toEqual(["3"]);
+    expect(ids({ status: "draft" })).toEqual(["2", "3", "5"]);
   });
 
   it("searches the position title without regard to case", () => {

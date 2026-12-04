@@ -3,7 +3,7 @@ import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface BehavioralMoveButtonsProps {
-  kind: "section" | "question";
+  kind: "section" | "question" | "title block";
   isFirst: boolean;
   isLast: boolean;
   onMove: (by: -1 | 1) => void;

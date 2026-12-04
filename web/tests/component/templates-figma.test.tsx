@@ -141,7 +141,6 @@ const GOAL = {
   currentVersion: 2,
   publishedBy: null,
   publishedAt: null,
-  archivedAt: null,
   createdAt: "2026-10-01T00:00:00.000Z",
   updatedAt: "2026-10-30T00:00:00.000Z",
   indicatorCount: 5,
@@ -183,10 +182,10 @@ describe("the KPI Goal Templates, as in Figma", () => {
     expectNameLink(screen.getByRole("link", { name: GOAL.name }));
   });
 
-  it("reaches the archived templates by the status, and ignores an old tab link", () => {
-    const items = [GOAL, { ...GOAL, status: "archived" as const, name: "Old" }];
+  it("reaches the templates of one status, and ignores an old tab link", () => {
+    const items = [{ ...GOAL, status: "published" as const }, { ...GOAL, status: "draft" as const, name: "Old" }];
 
-    expect(selectGoalTemplates(items, { ...DEFAULT_GOAL_TEMPLATE_PARAMS, status: "archived" }).rows.map((row) => row.name)).toEqual(["Old"]);
+    expect(selectGoalTemplates(items, { ...DEFAULT_GOAL_TEMPLATE_PARAMS, status: "draft" }).rows.map((row) => row.name)).toEqual(["Old"]);
     expect(buildGoalTemplateHref("/t", parseGoalTemplateParams({ tab: "draft" }))).toBe("/t");
     expect(parseGoalTemplateParams({ tab: "draft" })).not.toHaveProperty("tab");
   });
@@ -209,7 +208,6 @@ const BEHAVIORAL = {
   currentVersion: 2,
   publishedBy: null,
   publishedAt: null,
-  archivedAt: null,
   createdAt: "2026-10-01T00:00:00.000Z",
   updatedAt: "2026-10-30T00:00:00.000Z",
   questionCount: 5,

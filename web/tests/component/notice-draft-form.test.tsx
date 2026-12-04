@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "@/components/ui/toast";
 import { NoticeDraftForm } from "@/features/employee-files/components/notice-draft-form";
 
 const EMPLOYEE = "00000000-0000-0000-0000-000000000027";
@@ -71,6 +72,40 @@ describe("NoticeDraftForm", () => {
 
     expect(await screen.findByText("Choose an active employee of your company.")).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Subject" })).toHaveAccessibleDescription("Too long.");
+  });
+
+  it("says with a toast that a new notice is saved, and says nothing for a refusal", async () => {
+    const success = vi.spyOn(toast, "success");
+    render(<NoticeDraftForm employeeId={EMPLOYEE} today="2026-12-05" onSave={onSave} />);
+    onSave.mockResolvedValueOnce({ message: "This notice changed. Reload the page.", fieldErrors: {} });
+    const user = await fill();
+
+    await user.click(screen.getByRole("button", { name: "Save Draft" }));
+    await screen.findByText("This notice changed. Reload the page.");
+    expect(success).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith("Successfully Saved!", expect.objectContaining({ description: "The notice has been successfully saved as a draft." })),
+    );
+  });
+
+  it("says with a toast that a changed draft is updated", async () => {
+    const success = vi.spyOn(toast, "success");
+    render(
+      <NoticeDraftForm
+        employeeId={EMPLOYEE}
+        today="2026-12-05"
+        onSave={onSave}
+        draft={{ category: "attendance", subject: "Old", body: "Old body", explanationDeadline: "2026-12-09", incidentDate: null, incidentReference: null }}
+      />,
+    );
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Save Changes" }));
+
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith("Successfully Updated!", expect.objectContaining({ description: "The notice draft has been successfully updated." })),
+    );
   });
 
   it("starts from a saved draft when it edits one", () => {

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "@/components/ui/toast";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AccomplishmentDetailDto } from "@pms/shared-types";
 
@@ -191,6 +192,7 @@ describe("a report that the employee may change", () => {
   });
 
   it("saves the whole report, blank values as none, and says so", async () => {
+    const success = vi.spyOn(toast, "success");
     const { user } = renderRecord(savedDraft());
 
     await user.clear(value("Sprint completion"));
@@ -205,7 +207,8 @@ describe("a report that the employee may change", () => {
       remarks: "So far.",
       correctionReason: "",
     });
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Draft saved."));
+    await waitFor(() => expect(success).toHaveBeenCalledWith("Successfully Saved!", expect.objectContaining({ description: "The report has been successfully saved as a draft." })));
+    expect(screen.queryByText("Draft saved.")).toBeNull();
   });
 
   it("marks a value that is not a number, and sends nothing", async () => {
@@ -443,7 +446,7 @@ describe("a report that waits for a decision", () => {
     await user.click(button("Verify Accomplishments"));
     const asked = await dialog();
     expect(asked.getByText(/Iging UserDotTech/)).toBeTruthy();
-    expect(asked.getByText(/evidence.*does not say that a target was met.*cannot be changed/)).toBeTruthy();
+    expect(asked.getByText(/evidence.*doesn't mean a target was met.*can't be changed/)).toBeTruthy();
     expect(onDecide).not.toHaveBeenCalled();
     await user.click(asked.getByRole("button", { name: "Verify" }));
 
@@ -505,7 +508,7 @@ describe("the way back", () => {
 
     await user.click(button("Back to Goals"));
     expect(push).not.toHaveBeenCalled();
-    await user.click((await dialog()).getByRole("button", { name: "Discard changes" }));
+    await user.click((await dialog()).getByRole("button", { name: "Discard Changes" }));
 
     expect(push).toHaveBeenCalledWith("/goals");
     expect(screen.getAllByRole("textbox", { name: field })[0]).toHaveValue("");

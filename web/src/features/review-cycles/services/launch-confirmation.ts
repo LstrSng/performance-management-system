@@ -8,7 +8,7 @@ export interface LaunchConfirmation {
 export function scheduleConfirmation(cycleName: string, assessmentStart: string): LaunchConfirmation {
   return {
     title: "Schedule this cycle?",
-    description: `"${cycleName}" becomes Scheduled, and the system activates it on ${assessmentStart}, when it creates the assignments. The templates are frozen now. You can return it to draft before that day.`,
+    description: `"${cycleName}" will be Scheduled and start on ${assessmentStart}, when the reviews are created. The templates are locked in now. You can return it to draft before that day.`,
     confirmLabel: "Schedule Cycle",
   };
 }
@@ -21,7 +21,7 @@ export function launchConfirmation(cycleName: string, participantCount: number):
   const people = participantCount === 1 ? "1 participant" : `${participantCount} participants`;
   return {
     title: "Launch this cycle?",
-    description: `Launching "${cycleName}" creates the assignments of ${people}. It becomes Active. The templates are frozen at their current versions, and the cycle cannot be edited afterwards, only cancelled. This cannot be undone.`,
+    description: `Launching "${cycleName}" creates the reviews for ${people} and makes it Active. After this, the templates can't be changed and you can't edit the cycle, only cancel it. This can't be undone.`,
     confirmLabel: "Launch Cycle",
   };
 }

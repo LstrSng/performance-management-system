@@ -4,7 +4,8 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
+  Param,
+
   Post,
   Req,
   UseGuards,
@@ -129,17 +130,6 @@ export class BehavioralAssessmentController {
   @ApiUnauthorizedResponse({ description: "Unauthorized", type: ApiErrorResponseDto })
   async publish(@Param("id", ParseGuidPipe) templateId: string, @Req() req: AuthedRequest) {
     return this.service.publish(templateId, req.user.userId);
-  }
-
-  @Post(":id/archived")
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: "archive a draft or published template" })
-  @ApiOkResponse({ description: "the archived template" })
-  @ApiConflictResponse({ description: "template is already archived" })
-  @ApiNotFoundResponse({ description: "template not found", type: ApiErrorResponseDto })
-  @ApiUnauthorizedResponse({ description: "Unauthorized", type: ApiErrorResponseDto })
-  async archive(@Param("id", ParseGuidPipe) templateId: string, @Req() req: AuthedRequest) {
-    return this.service.archive(templateId, req.user.userId);
   }
 
   @Get(":id/versions")

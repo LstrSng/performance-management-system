@@ -1,7 +1,9 @@
 import type { ReviewQuestionDto, ReviewSectionDto } from "@pms/shared-types";
 
+import { QuestionChip } from "@/components/molecules/question-chip";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ReviewAnswerText, ReviewQuestionField } from "@/features/evaluations/components/review-question-field";
+import { countQuestions, isAnswerable } from "@/utils/question-count";
 
 type ById = Readonly<Record<string, string>>;
 
@@ -17,8 +19,6 @@ interface ReviewSectionsProps {
   /** Left out for a review that cannot be changed: its answers show as words. */
   onChange?: (questionId: string, value: string) => void;
 }
-
-const countWords = (count: number) => (count === 1 ? "1 question" : `${count} questions`);
 
 /** The sections of a review as an accordion: one is open at a time. */
 export function ReviewSections({ sections, openSectionId, onOpenChange, values, errors, onChange }: ReviewSectionsProps) {
@@ -55,7 +55,7 @@ export function ReviewSections({ sections, openSectionId, onOpenChange, values, 
               </span>
               <span className="grid min-w-0 flex-1">
                 <span className="text-pms-table font-semibold wrap-break-word">{section.title}</span>
-                <span className="text-pms-label font-normal text-(color:--pms-subtitle)">{countWords(section.questions.length)}</span>
+                <span className="text-pms-label font-normal text-(color:--pms-subtitle)">{countQuestions(section.questions.filter((question) => isAnswerable(question.questionType)).length)}</span>
               </span>
               {problems > 0 && <span className="text-pms-label text-destructive">{`${problems} to fix`}</span>}
             </AccordionTrigger>
@@ -63,17 +63,23 @@ export function ReviewSections({ sections, openSectionId, onOpenChange, values, 
             <AccordionContent className="pb-0 [&_p:not(:last-child)]:mb-0">
               {/* The rules between the questions run from edge to edge, as in the design. */}
               <ol className="grid min-w-0 divide-y divide-border border-t border-border">
-                {section.questions.map((question, position) => (
-                  <li
-                    key={question.questionId}
-                    className="@container grid min-w-0 gap-3 p-4 sm:p-5 [&_[data-slot=field-label]]:text-pms-table [&_[data-slot=field-label]]:font-semibold"
-                  >
-                    <span className="w-fit rounded-pms-tag border border-border bg-muted px-2 py-1 text-pms-label font-semibold tracking-[0.08em] text-(color:--pms-subtitle) uppercase">
-                      {`Question ${position + 1}`}
-                    </span>
-                    {control(question)}
-                  </li>
-                ))}
+                {section.questions.map((question, position) =>
+                  isAnswerable(question.questionType) ? (
+                    <li
+                      key={question.questionId}
+                      className="@container grid min-w-0 gap-3 p-4 sm:p-5 [&_[data-slot=field-label]]:text-pms-table [&_[data-slot=field-label]]:font-semibold"
+                    >
+                      <QuestionChip number={section.questions.slice(0, position + 1).filter((item) => isAnswerable(item.questionType)).length} />
+                      {control(question)}
+                    </li>
+                  ) : (
+                    // A title block is words to read: no number and no answer.
+                    <li key={question.questionId} className="grid min-w-0 gap-2 p-4 sm:p-5">
+                      <h3 className="text-pms-table font-semibold wrap-break-word">{question.prompt}</h3>
+                      {question.description && <p className="text-pms-label whitespace-pre-line text-(color:--pms-subtitle)">{question.description}</p>}
+                    </li>
+                  ),
+                )}
               </ol>
             </AccordionContent>
           </AccordionItem>

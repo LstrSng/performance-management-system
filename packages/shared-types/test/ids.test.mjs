@@ -28,7 +28,6 @@ test("a template published by a fixture employee still parses", () => {
     currentVersion: 1,
     publishedBy: "00000000-0000-0000-0000-000000000022",
     publishedAt: "2026-11-01T00:00:00.000Z",
-    archivedAt: null,
     createdAt: "2026-11-01T00:00:00.000Z",
     updatedAt: "2026-11-01T00:00:00.000Z",
   });

@@ -14,7 +14,14 @@ function toAnswer({ questionId, questionType }: ReviewQuestionDto, value: string
     case "rating_scale":
       return value === NOT_OBSERVED ? { questionId, isNotObserved: true } : { questionId, score: Number(value) };
     case "multiple_choice":
+    case "dropdown":
       return { questionId, optionId: value };
+    case "multi_select":
+      // The form keeps the chosen ids as one text: an id holds no comma.
+      return { questionId, optionIds: value.split(",") };
+    case "title_description":
+      // A title block has no control, so it never holds a value.
+      return { questionId };
     case "short_answer":
     case "paragraph":
       return { questionId, writtenAnswer: value };
@@ -46,7 +53,7 @@ export function fromReviewAnswers(answers: readonly ReviewAnswerDto[]): Record<s
     answers.flatMap((answer) => {
       const value = answer.isNotObserved
         ? NOT_OBSERVED
-        : (answer.score?.toString() ?? answer.optionId ?? answer.writtenAnswer);
+        : (answer.score?.toString() ?? answer.optionIds?.join(",") ?? answer.optionId ?? answer.writtenAnswer);
       return value ? [[answer.questionId, value]] : [];
     }),
   );

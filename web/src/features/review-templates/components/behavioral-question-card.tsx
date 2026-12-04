@@ -1,85 +1,71 @@
-import { PlusIcon, XIcon } from "lucide-react";
 import { BEHAVIORAL_QUESTION_TYPES } from "@pms/shared-types";
 
+import { RequiredMark } from "@/components/atoms/required-mark";
 import { FormSelect } from "@/components/molecules/form-select";
-import { Button } from "@/components/ui/button";
+import { QuestionChip } from "@/components/molecules/question-chip";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { BEHAVIORAL_QUESTION_TYPE_LABELS } from "@/constants/domain-labels";
-import { BehavioralMoveButtons } from "@/features/review-templates/components/behavioral-move-buttons";
+import { BehavioralCardHeader, type BehavioralCardActions } from "@/features/review-templates/components/behavioral-card-header";
+import { BehavioralChoiceInputs } from "@/features/review-templates/components/behavioral-choice-inputs";
 import { BehavioralScaleStrip } from "@/features/review-templates/components/behavioral-scale-strip";
-import {
-  DEFAULT_CHOICES,
-  type Question,
-} from "@/features/review-templates/services/behavioral-template-state";
+import { DEFAULT_CHOICES, hasChoices, type Question } from "@/features/review-templates/services/behavioral-template-state";
+import { isAnswerable } from "@/utils/question-count";
 
-const QUESTION_TYPES = BEHAVIORAL_QUESTION_TYPES.map((value) => ({
+// A title block is its own card, added from the menu: a question cannot turn into one.
+const QUESTION_TYPES = BEHAVIORAL_QUESTION_TYPES.filter(isAnswerable).map((value) => ({
   value,
   label: BEHAVIORAL_QUESTION_TYPE_LABELS[value],
 }));
 
-interface BehavioralQuestionCardProps {
+interface BehavioralQuestionCardProps extends BehavioralCardActions {
   question: Question;
-  /** Its place in the section, from zero. */
-  index: number;
-  isFirst: boolean;
-  isLast: boolean;
+  /** Its number in the section, from one. A title block takes none. */
+  number: number;
   onChange: (changes: Partial<Question>) => void;
-  onMove: (by: -1 | 1) => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
+  errorOf: (fieldId: string) => string | undefined;
 }
 
-/** One question of a section: its title, type, whether it is required, and its answer options. */
-export function BehavioralQuestionCard({
-  question,
-  index,
-  isFirst,
-  isLast,
-  onChange,
-  onMove,
-  onDuplicate,
-  onDelete,
-}: BehavioralQuestionCardProps) {
+/** One question of a section: its title, description, type, whether it is required, and its answer options. */
+export function BehavioralQuestionCard({ question, number, onChange, errorOf, ...actions }: BehavioralQuestionCardProps) {
+  const titleId = `question-${question.id}`;
+  const titleError = errorOf(titleId);
   return (
-    <div className="grid min-w-0 gap-4 rounded-pms-card border border-border bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-pms-label font-semibold uppercase text-muted-foreground">
-          Question {index + 1}
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          <BehavioralMoveButtons kind="question" isFirst={isFirst} isLast={isLast} onMove={onMove} />
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-pms-touch"
-            aria-label={`Duplicate question ${index + 1}`}
-            onClick={onDuplicate}
-          >
-            Duplicate
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-pms-touch"
-            aria-label={`Delete question ${index + 1}`}
-            onClick={onDelete}
-          >
-            Delete
-          </Button>
-        </div>
-      </div>
-      <Field>
-        <FieldLabel htmlFor={`question-${question.id}`}>Question Title *</FieldLabel>
+    <div className="grid min-w-0 gap-4 rounded-pms-card border border-border bg-card p-4 sm:p-6">
+      <BehavioralCardHeader kind="question" name={`question ${number}`} {...actions}>
+        <QuestionChip number={number} />
+      </BehavioralCardHeader>
+      <Field data-invalid={titleError ? true : undefined}>
+        <FieldLabel htmlFor={titleId}>
+          <span>
+            Question Title <RequiredMark />
+          </span>
+        </FieldLabel>
         <Input
-          id={`question-${question.id}`}
+          id={titleId}
           required
+          aria-invalid={Boolean(titleError)}
+          aria-describedby={titleError ? `${titleId}-error` : undefined}
           maxLength={2000}
-          placeholder="Ask about a specific behavior or outcome…"
+          placeholder="Enter question title"
           value={question.title}
           className="min-h-pms-touch rounded-pms-control"
           onChange={(event) => onChange({ title: event.currentTarget.value })}
+        />
+        {titleError && <FieldError id={`${titleId}-error`}>{titleError}</FieldError>}
+      </Field>
+      <Field>
+        <FieldLabel htmlFor={`description-${question.id}`}>Description</FieldLabel>
+        <Textarea
+          id={`description-${question.id}`}
+          aria-label="Question description"
+          rows={2}
+          maxLength={2000}
+          placeholder="Enter description"
+          value={question.description}
+          onChange={(event) => onChange({ description: event.currentTarget.value })}
         />
       </Field>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -91,10 +77,8 @@ export function BehavioralQuestionCard({
             onChange={(type) =>
               onChange({
                 type,
-                // A new multiple choice question starts with two options, like the legacy builder.
-                ...(type === "multiple_choice" && question.choices.length === 0
-                  ? { choices: [...DEFAULT_CHOICES] }
-                  : {}),
+                // A question that starts to list options gets two, like the legacy builder.
+                ...(hasChoices(type) && question.choices.length === 0 ? { choices: [...DEFAULT_CHOICES] } : {}),
               })
             }
           />
@@ -120,53 +104,14 @@ export function BehavioralQuestionCard({
           )}
         </div>
       </div>
-      {question.type === "rating_scale" && <BehavioralScaleStrip />}
-      {question.type === "multiple_choice" && (
+      {question.type === "rating_scale" && (
         <div className="grid gap-2">
-          {question.choices.map((choice, choiceIndex) => (
-            <div key={choiceIndex} className="flex items-center gap-2">
-              <span aria-hidden="true" className="size-3 shrink-0 rounded-full border border-muted-foreground" />
-              <Input
-                id={`choice-${question.id}-${choiceIndex}`}
-                aria-label={`Option ${choiceIndex + 1}`}
-                placeholder={`Option ${choiceIndex + 1}`}
-                maxLength={200}
-                value={choice}
-                className="min-h-pms-touch max-w-xs rounded-pms-control"
-                onChange={(event) =>
-                  onChange({
-                    choices: question.choices.map((item, at) =>
-                      at === choiceIndex ? event.currentTarget.value : item,
-                    ),
-                  })
-                }
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="min-h-pms-touch min-w-pms-touch"
-                aria-label={`Remove option ${choiceIndex + 1}`}
-                onClick={() =>
-                  onChange({
-                    choices: question.choices.filter((_, at) => at !== choiceIndex),
-                  })
-                }
-              >
-                <XIcon aria-hidden="true" />
-              </Button>
-            </div>
-          ))}
-          <Button
-            type="button"
-            variant="ghost"
-            className="min-h-pms-touch justify-self-start text-primary"
-            onClick={() => onChange({ choices: [...question.choices, ""] })}
-          >
-            <PlusIcon aria-hidden="true" data-icon="inline-start" />
-            Add answer option
-          </Button>
+          <p className="text-pms-label">Scale Preview</p>
+          <BehavioralScaleStrip />
         </div>
+      )}
+      {hasChoices(question.type) && (
+        <BehavioralChoiceInputs question={question} error={errorOf(`choice-${question.id}-0`)} onChange={onChange} />
       )}
     </div>
   );

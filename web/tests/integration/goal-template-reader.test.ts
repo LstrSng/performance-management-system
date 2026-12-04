@@ -33,7 +33,6 @@ const template = {
   currentVersion: 1,
   publishedBy: null,
   publishedAt: null,
-  archivedAt: null,
   createdAt: "2026-11-13T08:00:00.000Z",
   updatedAt: "2026-11-13T08:00:00.000Z",
 };

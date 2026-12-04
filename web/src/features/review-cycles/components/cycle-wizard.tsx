@@ -135,7 +135,7 @@ export function CycleWizard({ options, edit, onSave, backHref }: CycleWizardProp
     <div className="mx-auto grid w-full min-w-0 max-w-pms-dashboard gap-pms-section px-pms-gutter">
       <Link
         href={backHref}
-        className="inline-flex min-h-pms-touch w-fit items-center gap-2 rounded-pms-control text-pms-body text-primary hover:underline"
+        className="inline-flex min-h-pms-touch w-fit items-center gap-2 rounded-pms-control text-pms-body text-primary"
         onClick={(event) => {
           if (!isDirty) return;
           event.preventDefault();

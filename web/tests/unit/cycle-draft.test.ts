@@ -329,7 +329,7 @@ describe("draftFromDetail", () => {
     expect(draft.kpiChoices).toEqual({ [IGING]: KPI_ENGINEER, [MARIA]: KPI_MANAGER });
   });
 
-  it("drops a template id that is no longer offered: the archived template would answer 400 and block the draft", () => {
+  it("drops a template id that is no longer offered: that template would answer 400 and block the draft", () => {
     const draft = draftFromDetail(
       detail([person(IGING, { kpiTemplateId: "3f2504e0-4f89-41d3-9a0c-0305e82c33ff", behavioralTemplateId: "3f2504e0-4f89-41d3-9a0c-0305e82c33fe" })]),
       options,

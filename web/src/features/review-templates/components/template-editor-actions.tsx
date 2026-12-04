@@ -1,3 +1,5 @@
+import { EyeIcon } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 
 interface TemplateEditorActionsProps {
@@ -32,10 +34,11 @@ export function TemplateEditorActions({
     <>
       <Button
         type="button"
-        variant="outline"
+        variant="ghost"
         className="min-h-pms-touch"
         onClick={() => onPreview(true)}
       >
+        <EyeIcon aria-hidden="true" data-icon="inline-start" />
         Preview
       </Button>
       {!isPublished && (

@@ -30,7 +30,6 @@ const ROW = {
   currentVersion: 1,
   publishedBy: null,
   publishedAt: null,
-  archivedAt: null,
   createdAt: "2026-11-24T06:00:00.000Z",
   updatedAt: "2026-11-24T06:00:00.000Z",
   questionCount: 6,

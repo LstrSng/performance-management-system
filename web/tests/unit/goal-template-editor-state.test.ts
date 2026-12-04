@@ -18,7 +18,6 @@ function detail(overrides: Partial<GoalTemplateDetailResponseDto> = {}): GoalTem
       currentVersion: 2,
       publishedBy: null,
       publishedAt: null,
-      archivedAt: null,
       createdAt: "2026-11-01T00:00:00.000Z",
       updatedAt: "2026-11-05T00:00:00.000Z",
     },

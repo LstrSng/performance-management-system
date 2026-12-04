@@ -1112,9 +1112,9 @@ describe('ReviewCyclesService', () => {
       ]);
     });
 
-    it('flags a KPI template that was archived after the cycle chose it', async () => {
+    it('flags a KPI template that is no longer published', async () => {
       arrange();
-      kpiTemplates.find.mockResolvedValue([{ templateId: 'kt-1', status: 'archived', company: COMPANY }] as KpiGoalTemplate[]);
+      kpiTemplates.find.mockResolvedValue([{ templateId: 'kt-1', status: 'draft', company: COMPANY }] as KpiGoalTemplate[]);
 
       await expect(service.readiness('user-1', CYCLE_A)).resolves.toEqual([
         expect.objectContaining({ step: 'kpi', message: expect.stringContaining('no longer published') }),

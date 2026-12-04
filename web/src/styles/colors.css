@@ -169,7 +169,7 @@
    * active = status-posted, queued = status-filed, complete = status-approved,
    * alert = status-failed or status-cancelled.
    */
-  /* Draft, Not Started, Archived */
+  /* Draft, Not Started */
   --pms-review-neutral-surface: var(--base-gray);
   --pms-review-neutral-ink: #475569;
   --pms-review-neutral-accent: #8897a4;

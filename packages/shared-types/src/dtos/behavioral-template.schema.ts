@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { behavioralQuestionTypeSchema } from "../domain/behavioral-question-type.enum.js";
+import {
+  BEHAVIORAL_CHOICE_QUESTION_TYPES,
+  behavioralQuestionTypeSchema,
+} from "../domain/behavioral-question-type.enum.js";
 import { behavioralReviewTypeSchema } from "../domain/behavioral-review-type.enum.js";
 import { behavioralTemplateCategorySchema } from "../domain/behavioral-template-category.enum.js";
 import { idSchema, requiredTextSchema } from "../common.js";
@@ -42,15 +45,18 @@ const choiceOptionRequestSchema = z.object({
 const questionRequestSchema = z
   .object({
     prompt: requiredTextSchema.max(2000),
+    /** The words under the prompt. The output has no such key when it is blank. */
+    description: z.string().trim().max(2000).optional(),
     questionType: behavioralQuestionTypeSchema,
     isRequired: z.boolean(),
     /** Read for a rating_scale question only: the output is null for every other type. */
     allowNotObserved: z.boolean().nullable().default(null),
-    /** Read for a multiple_choice question only: the output has no such key for another type. */
+    /** Read for a type that lists options: the output has no such key for another type. */
     choiceOptions: z.array(choiceOptionRequestSchema).default([]),
   })
   .superRefine((question, context) => {
-    if (question.questionType !== "multiple_choice") return;
+    if (!BEHAVIORAL_CHOICE_QUESTION_TYPES.includes(question.questionType))
+      return;
     const labels = question.choiceOptions.map((option) =>
       option.label.toLowerCase(),
     );
@@ -62,14 +68,28 @@ const questionRequestSchema = z
       });
     }
   })
-  .transform(({ choiceOptions, allowNotObserved, ...question }) => ({
-    ...question,
-    allowNotObserved:
-      question.questionType === "rating_scale"
-        ? (allowNotObserved ?? false)
-        : null,
-    ...(question.questionType === "multiple_choice" ? { choiceOptions } : {}),
-  }));
+  .transform(
+    ({
+      choiceOptions,
+      allowNotObserved,
+      description,
+      isRequired,
+      ...question
+    }) => ({
+      ...question,
+      ...(description ? { description } : {}),
+      // A title block takes no answer, so it can never be required.
+      isRequired:
+        question.questionType === "title_description" ? false : isRequired,
+      allowNotObserved:
+        question.questionType === "rating_scale"
+          ? (allowNotObserved ?? false)
+          : null,
+      ...(BEHAVIORAL_CHOICE_QUESTION_TYPES.includes(question.questionType)
+        ? { choiceOptions }
+        : {}),
+    }),
+  );
 
 /**
  * POST behavioral-assessment/create and POST behavioral-assessment/:id/update: the
@@ -122,6 +142,7 @@ export const behavioralTemplateTreeResponseSchema = z.object({
       questionId: idSchema,
       sectionId: idSchema,
       prompt: z.string(),
+      description: z.string().nullish(),
       questionType: behavioralQuestionTypeSchema,
       isRequired: z.boolean(),
       allowNotObserved: z.boolean().nullable(),

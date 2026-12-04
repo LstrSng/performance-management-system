@@ -55,7 +55,7 @@ describe("the results tab of a cycle", () => {
 
     await user.click(screen.getByRole("button", { name: "Finalize Results" }));
     const dialog = within(await screen.findByRole("alertdialog"));
-    expect(dialog.getByText(/cannot be undone/)).toBeTruthy();
+    expect(dialog.getByText(/can't be undone/)).toBeTruthy();
     expect(onFinalize).not.toHaveBeenCalled();
     await user.click(dialog.getByRole("button", { name: "Finalize Results" }));
 
@@ -82,7 +82,7 @@ describe("the results tab of a cycle", () => {
 
     await user.click(screen.getByRole("button", { name: "Release Results" }));
     const dialog = within(await screen.findByRole("alertdialog"));
-    expect(dialog.getByText(/chosen readers can read the results/)).toBeTruthy();
+    expect(dialog.getByText(/people you chose will be able to see the results/)).toBeTruthy();
     await user.click(dialog.getByRole("button", { name: "Release Results" }));
 
     expect(onRelease).toHaveBeenCalledTimes(1);

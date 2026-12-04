@@ -74,13 +74,25 @@ The reviewer is a reviewer agent, a senior developer, or a stronger model. Give 
 
 If no review is possible, say so in the plan or the closing message and call the work unreviewed.
 
+## Reply style (always on)
+
+Applies to replies in chat, not to code, commit messages, documentation, or handoffs.
+
+The shape comes first. For a task (fix, build, run, write), the first line is the result or the next action, multi-step work is numbered, and one `Next:` line ends the reply only when something is left to do. For a question or a conversation, answer in plain prose with no step list and no `Next:` line. When the reader asks to explain or walk through, explain in full with headings. Keep a list to five items: group a longer one, and drop nothing from it. Say where the work stands, so the reply makes sense without earlier messages. Give a time estimate only when evidence supports it.
+
+Inside that shape, the words follow the Caveman tier `full` by default: short sentences or fragments, no filler. `/caveman lite`, `/caveman full`, `/caveman ultra`, and `/caveman off` change the tier for the session. A conversation or an explanation uses complete sentences.
+
+Brevity never removes code, commands, paths, error text, negations, units, failed or unverified checks, security warnings, or the confirmation of an irreversible action: write warnings and confirmations in normal prose. The reports that these rules require (Lean Report, red and green runs, security findings) stay, after the answer and before the `Next:` line. When two rules conflict, safety and accuracy win, then shape, then brevity.
+
+These rules are complete on their own. When available, the `caveman` and `adhd-communication-adapter` skills hold examples (the second also in its `references/` folder): open them for an example, not in every session.
+
 ## Project rules
 
 - Write in present tense and active voice, in English.
 - No emojis in code, comments, or commit messages. No em dashes: use a colon, parentheses, or a new sentence. No Latin abbreviations: write "for example", "that is", "and so forth".
 - Follow the Test-driven development rules above: the failing test comes first.
 - Validate external input at the boundary. Use shared Zod schemas where applicable and the existing Nest DTO validators for DTO-backed API routes. Hardcode no secret, connection string, or token. Log no secret.
-- Replies use the Caveman style at tier `ultra`. Keep code, commands, paths, and negations exact.
+- Replies follow the Reply style section above.
 
 ## Code style
 

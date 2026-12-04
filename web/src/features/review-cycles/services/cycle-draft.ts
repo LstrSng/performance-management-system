@@ -199,7 +199,7 @@ function mostUsed(ids: readonly string[]): string {
 
 /**
  * The behavioral default and the override of each position, from the templates that the
- * participants hold. A template that the options no longer offer (archived) is left out.
+ * participants hold. A template that the options no longer offer is left out.
  */
 function behavioralChoicesOf(
   participants: readonly DetailParticipant[],
@@ -247,7 +247,7 @@ const dayOf = (instant: string | null) => (instant ? toDateInput(instant) : "");
 
 /**
  * The wizard draft of a saved cycle, so a draft can be edited. A saved choice is kept only
- * when the options still offer it: an archived template, or an employee who left, would make
+ * when the options still offer it: a template no longer offered, or an employee who left, would make
  * the save answer 400 and block HR from fixing the draft. A save re-resolves each template
  * to its current published version, which is right for a draft: the version freezes at launch.
  */

@@ -96,7 +96,7 @@ describe("saveBehavioralTemplateEdits", () => {
 
   it.each([
     ["an id that is not a uuid", ["not-a-uuid", BODY, "draft"] as const],
-    ["an unknown intent", [TEMPLATE_ID, BODY, "archive"] as const],
+    ["an unknown intent", [TEMPLATE_ID, BODY, "remove"] as const],
     ["a body the shared schema rejects", [TEMPLATE_ID, { ...BODY, sections: [] }, "draft"] as const],
   ])("refuses %s, with no request", async (_label, [id, body, intent]) => {
     const result = await saveBehavioralTemplateEdits(id, body, intent);

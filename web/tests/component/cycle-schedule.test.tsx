@@ -41,7 +41,7 @@ describe("Schedule Cycle", () => {
     await user.click(screen.getByRole("button", { name: "Schedule Cycle" }));
     const dialog = within(await screen.findByRole("alertdialog"));
     expect(dialog.getByText(/on 2027-01-05/)).toBeTruthy();
-    expect(dialog.getByText(/templates are frozen/)).toBeTruthy();
+    expect(dialog.getByText(/templates are locked in/)).toBeTruthy();
     expect(onSchedule).not.toHaveBeenCalled();
     await user.click(dialog.getByRole("button", { name: "Schedule Cycle" }));
 

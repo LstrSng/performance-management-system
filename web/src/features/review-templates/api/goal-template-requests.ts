@@ -49,10 +49,6 @@ export function postCreateGoalTemplate(accessToken: string, body: unknown) {
   return postRequest("kpi-goals/create", accessToken, body);
 }
 
-export function postArchiveGoalTemplate(accessToken: string, templateId: string) {
-  return postRequest(`kpi-goals/${templateId}/archived`, accessToken);
-}
-
 export function postPublishGoalTemplate(accessToken: string, templateId: string) {
   return postRequest(`kpi-goals/${templateId}/published`, accessToken);
 }

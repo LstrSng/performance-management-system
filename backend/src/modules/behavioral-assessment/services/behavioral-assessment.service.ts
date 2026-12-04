@@ -32,9 +32,15 @@ interface Stores {
 
 const LOCK_FOR_WRITE = { mode: 'pessimistic_write' } as const;
 
+/** The types that list options to choose from. */
+const CHOICE_TYPES: readonly string[] = ['multiple_choice', 'multi_select', 'dropdown'];
+
+/** A title block is words to read: it takes no answer, so it is not a question. */
+const isAnswerable = (question: { questionType?: string }) => question.questionType !== 'title_description';
+
 /** A frozen version needs content: at least one section, and a question in every section. */
-function assertPublishable(sections: { questions?: unknown[] }[]): void {
-  if (sections.length === 0 || sections.some((section) => (section.questions ?? []).length === 0)) {
+function assertPublishable(sections: { questions?: { questionType?: string }[] }[]): void {
+  if (sections.length === 0 || sections.some((section) => !(section.questions ?? []).some(isAnswerable))) {
     throw new BadRequestException(
       'A published template needs at least one section, and a question in every section.',
     );
@@ -42,22 +48,22 @@ function assertPublishable(sections: { questions?: unknown[] }[]): void {
 }
 
 /**
- * Checks every multiple choice question before any write: two or more options,
+ * Checks every question that lists options before any write: two or more options,
  * none blank, none twice. Labels compare trimmed and without case, like the web
  * form: the database `UNIQUE (question_id, label)` compares exact text only.
  */
 function assertValidOptions(sections: SectionDto[]): void {
   for (const question of sections.flatMap((section) => section.questions ?? [])) {
-    if (question.questionType !== 'multiple_choice') continue;
+    if (!CHOICE_TYPES.includes(question.questionType)) continue;
     const labels = (question.choiceOptions ?? []).map((option) => option.label.trim().toLowerCase());
     if (labels.length < 2) {
-      throw new BadRequestException('multiple_choice questions require at least two choice options');
+      throw new BadRequestException(`${question.questionType} questions require at least two choice options`);
     }
     if (labels.some((label) => label === '')) {
       throw new BadRequestException('A choice option cannot be blank');
     }
     if (new Set(labels).size !== labels.length) {
-      throw new BadRequestException('A multiple_choice question cannot have the same option twice');
+      throw new BadRequestException(`A ${question.questionType} question cannot have the same option twice`);
     }
   }
 }
@@ -131,7 +137,6 @@ export class BehavioralAssessmentService {
         currentVersion: 1,
         publishedBy: null,
         publishedAt: null,
-        archivedAt: null,
       });
       await stores.templates.save(template);
       await stores.versions.save(
@@ -163,7 +168,7 @@ export class BehavioralAssessmentService {
       const template = await this.lockTemplate(stores, templateId, company);
       if (template.status !== 'draft') {
         throw new ConflictException(
-          'Only draft templates can be updated. Publish or archive first.',
+          'Only draft templates can be updated.',
         );
       }
       const activeVersion = await this.findActiveDraftVersion(stores, templateId);
@@ -289,28 +294,6 @@ export class BehavioralAssessmentService {
     return this.findTree(templateId);
   }
 
-  /** An archived template is kept and can no longer be selected or changed (Tpl-B-001). */
-  async archive(templateId: string, userId: string): Promise<TemplateTree> {
-    const { company, actorId } = await this.companies.resolveAccount(userId);
-
-    await this.inTransaction(async (stores, manager) => {
-      const template = await this.lockTemplate(stores, templateId, company);
-      if (template.status !== 'draft' && template.status !== 'published') {
-        throw new ConflictException(
-          'Only draft or published templates can be archived. The template is already ' +
-            template.status + '.',
-        );
-      }
-      const before = factsOf(template);
-      template.status = 'archived';
-      template.archivedAt = new Date();
-      await stores.templates.save(template);
-      await auditTemplate(manager, 'archived', template, actorId, before);
-    });
-
-    return this.findTree(templateId);
-  }
-
   /** A template of another company answers like one that does not exist. */
   async getById(templateId: string, userId: string): Promise<TemplateTree> {
     await this.ownTemplate(templateId, userId);
@@ -366,7 +349,7 @@ export class BehavioralAssessmentService {
 
     const templateOfVersion = new Map(current.map((version) => [version.versionId, version.templateId]));
     const versionOfSection = new Map(sections.map((section) => [section.sectionId, section.versionId]));
-    for (const question of questions) {
+    for (const question of questions.filter(isAnswerable)) {
       const templateId = templateOfVersion.get(versionOfSection.get(question.sectionId) ?? '');
       if (templateId) counts.set(templateId, (counts.get(templateId) ?? 0) + 1);
     }
@@ -497,16 +480,16 @@ export class BehavioralAssessmentService {
         questionId,
         sectionId,
         prompt: questionDto.prompt,
+        description: questionDto.description?.trim() || null,
         questionType: questionDto.questionType,
-        isRequired: questionDto.isRequired ?? true,
+        isRequired: isAnswerable(questionDto) && (questionDto.isRequired ?? true),
         allowNotObserved,
         sortOrder: questionDto.sortOrder ?? index,
       });
       await stores.questions.save(question);
 
-      // Only a multiple choice question has options: the check above covers no other type.
-      const optionDtos =
-        questionDto.questionType === 'multiple_choice' ? (questionDto.choiceOptions ?? []) : [];
+      // Only these types have options: the check above covers no other type.
+      const optionDtos = CHOICE_TYPES.includes(questionDto.questionType) ? (questionDto.choiceOptions ?? []) : [];
       const options = optionDtos.map((o) =>
         stores.options.create({
           optionId: randomUUID(),

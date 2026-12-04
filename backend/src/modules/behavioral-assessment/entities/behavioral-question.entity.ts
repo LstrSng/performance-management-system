@@ -2,7 +2,7 @@ import { Column, Entity, OneToMany, PrimaryColumn } from "typeorm";
 import { ApiProperty } from "@nestjs/swagger";
 import { BehavioralChoiceOption } from "./behavioral-choice-option.entity.js";
 
-export const QuestionTypeValues = ["rating_scale", "short_answer", "paragraph", "multiple_choice"] as const;
+export const QuestionTypeValues = ["rating_scale", "short_answer", "paragraph", "multiple_choice", "multi_select", "dropdown", "title_description"] as const;
 
 export type QuestionType = (typeof QuestionTypeValues)[number];
 
@@ -19,6 +19,10 @@ export class BehavioralQuestion {
   @ApiProperty()
   @Column({ type: "text" })
   prompt: string;
+
+  @ApiProperty({ description: "The words under the prompt.", nullable: true })
+  @Column({ type: "text", nullable: true })
+  description: string | null;
 
   @ApiProperty({ enum: QuestionTypeValues })
   @Column({ name: "question_type", type: "text" })

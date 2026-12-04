@@ -563,6 +563,7 @@ export class ReviewAssessmentService {
         .map((question) => ({
           questionId: question.questionId,
           prompt: question.prompt,
+          description: question.description,
           questionType: question.questionType,
           isRequired: question.isRequired,
           allowNotObserved: question.questionType === 'rating_scale' && question.allowNotObserved === true,

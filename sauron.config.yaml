@@ -82,7 +82,7 @@ departments:
 
 # Token Optimization Engine (Caveman Mode)
 caveman:
-  default_mode: "ultra" # off | lite | full | ultra : active from the first reply (set by `sauron init --caveman`)
+  default_mode: "full" # off | lite | full | ultra : active from the first reply (set by `sauron init --caveman`)
   enforce_on_commits: true
 
 # Security & Command Firewall

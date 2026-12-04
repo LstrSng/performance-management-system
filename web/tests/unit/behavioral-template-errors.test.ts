@@ -11,7 +11,7 @@ const question = (id: string, changes: Partial<Question> = {}): Question => ({
   id,
   title: `Question ${id}`,
   type: "rating_scale",
-  choices: [],
+  description: "", choices: [],
   required: true,
   notObserved: false,
   ...changes,
@@ -48,25 +48,25 @@ describe("findErrors", () => {
 
     expect(findErrors(given)).toEqual([
       { fieldId: "template-name", message: "Enter a template name." },
-      { fieldId: "section-s1", message: "Section 1: enter a title." },
-      { fieldId: "question-q1", message: "Enter a title for every question in section 1." },
-      { fieldId: "section-s2", message: "Add at least one question to Section s2." },
+      { fieldId: "section-s1", message: "Enter a section title." },
+      { fieldId: "question-q1", message: "Enter a question title." },
+      { fieldId: "questions-s2", message: "Add at least one question to this section." },
     ]);
   });
 
-  it("names a template with no section under the name field, after the name problem", () => {
+  it("says a template with no section as a problem of the whole form, after the name problem", () => {
     expect(findErrors(template({ name: "", sections: [] }))).toEqual([
       { fieldId: "template-name", message: "Enter a template name." },
-      { fieldId: "template-name", message: "Add a section and at least one question." },
+      { fieldId: "behavioral-template-form", message: "Add a section and at least one question." },
     ]);
   });
 
-  it("calls a section with no title by its place in the other messages", () => {
+  it("keeps the two problems of one section apart: its title, and its questions", () => {
     const given = template({ sections: [section("s1"), section("s2", { name: "", questions: [] })] });
 
     expect(findErrors(given)).toEqual([
-      { fieldId: "section-s2", message: "Section 2: enter a title." },
-      { fieldId: "section-s2", message: "Add at least one question to section 2." },
+      { fieldId: "section-s2", message: "Enter a section title." },
+      { fieldId: "questions-s2", message: "Add at least one question to this section." },
     ]);
   });
 
@@ -74,8 +74,8 @@ describe("findErrors", () => {
     const given = template({ sections: [section("s1", { questions: [choiceQuestion("q1", ["", "Yes"])] })] });
 
     expect(findErrors(given)).toEqual([
-      { fieldId: "choice-q1-0", message: "Question q1: fill in or remove the empty option." },
-      { fieldId: "choice-q1-0", message: "Question q1: enter at least two different options." },
+      { fieldId: "choice-q1-0", message: "Fill in or remove the empty option." },
+      { fieldId: "choice-q1-0", message: "Enter at least two different options." },
     ]);
   });
 
@@ -83,16 +83,16 @@ describe("findErrors", () => {
     const given = template({ sections: [section("s1", { questions: [choiceQuestion("q1", ["Yes", " yes "])] })] });
 
     expect(findErrors(given)).toEqual([
-      { fieldId: "choice-q1-0", message: "Question q1: enter at least two different options." },
+      { fieldId: "choice-q1-0", message: "Enter at least two different options." },
     ]);
   });
 
-  it("names a multiple choice question with no title in the option messages", () => {
+  it("says a missing question title and its options apart", () => {
     const given = template({ sections: [section("s1", { questions: [choiceQuestion("q1", ["A"], " ")] })] });
 
     expect(findErrors(given)).toEqual([
-      { fieldId: "question-q1", message: "Enter a title for every question in Section s1." },
-      { fieldId: "choice-q1-0", message: "A multiple choice question: enter at least two different options." },
+      { fieldId: "question-q1", message: "Enter a question title." },
+      { fieldId: "choice-q1-0", message: "Enter at least two different options." },
     ]);
   });
 

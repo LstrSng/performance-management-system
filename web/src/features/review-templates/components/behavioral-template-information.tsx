@@ -3,7 +3,7 @@ import {
   BEHAVIORAL_TEMPLATE_CATEGORIES,
 } from "@pms/shared-types";
 
-import type { ErrorSummaryItem } from "@/components/molecules/error-summary";
+import { RequiredMark } from "@/components/atoms/required-mark";
 import { FormSelect } from "@/components/molecules/form-select";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,7 @@ const REVIEW_TYPES = BEHAVIORAL_REVIEW_TYPES.map((value) => ({
 interface BehavioralTemplateInformationProps {
   template: BehavioralTemplate;
   /** The problem with the name, when the last save found one. */
-  nameError?: ErrorSummaryItem;
+  nameError?: string;
   onChange: (changes: Partial<BehavioralTemplate>) => void;
 }
 
@@ -36,33 +36,36 @@ export function BehavioralTemplateInformation({ template, nameError, onChange }:
   return (
     <section
       aria-labelledby="template-information-heading"
-      className="grid min-w-0 gap-4 rounded-pms-card border border-border bg-card p-4"
+      className="grid min-w-0 gap-4 rounded-pms-card border border-border bg-card p-4 sm:p-6"
     >
-      <h2
-        id="template-information-heading"
-        className="text-pms-label font-semibold uppercase text-muted-foreground"
-      >
-        Template information
+      <h2 id="template-information-heading" className="text-pms-card-title">
+        Template Information
       </h2>
       <Field data-invalid={Boolean(nameError)}>
-        <FieldLabel htmlFor={NAME_ID}>Template Name *</FieldLabel>
+        <FieldLabel htmlFor={NAME_ID}>
+          <span>
+            Template Name <RequiredMark />
+          </span>
+        </FieldLabel>
         <Input
           id={NAME_ID}
           required
           maxLength={120}
-          placeholder="e.g. Quarterly Performance Review"
+          placeholder="Enter template name"
           value={template.name}
           aria-invalid={Boolean(nameError)}
+          aria-describedby={nameError ? `${NAME_ID}-error` : undefined}
           className="min-h-pms-touch rounded-pms-control"
           onChange={(event) => onChange({ name: event.currentTarget.value })}
         />
-        {nameError && <FieldError>{nameError.message}</FieldError>}
+        {nameError && <FieldError id={`${NAME_ID}-error`}>{nameError}</FieldError>}
       </Field>
       <Field>
-        <FieldLabel htmlFor="template-description">Description / Instructions</FieldLabel>
+        <FieldLabel htmlFor="template-description">Description</FieldLabel>
         <Textarea
           id="template-description"
           rows={3}
+          placeholder="Enter description"
           maxLength={2000}
           value={template.description}
           onChange={(event) => onChange({ description: event.currentTarget.value })}

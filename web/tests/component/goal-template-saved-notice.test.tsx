@@ -1,26 +1,51 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Toaster } from "@/components/ui/toast";
 import { GoalTemplateSavedNotice } from "@/features/review-templates/components/goal-template-saved-notice";
+
+const replace = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }), usePathname: () => "/templates" }));
+
+const renderNotice = (saved: string | string[] | undefined) =>
+  render(
+    <Toaster>
+      <GoalTemplateSavedNotice saved={saved} />
+    </Toaster>,
+  );
+
+beforeEach(() => {
+  replace.mockReset();
+  window.history.replaceState(null, "", "/templates");
+});
 
 describe("GoalTemplateSavedNotice", () => {
   it.each([
-    ["draft", /saved as a draft/i, "status"],
-    ["published", /published/i, "status"],
-    ["updated", /template updated/i, "status"],
-    ["archived", /template archived/i, "status"],
-    ["publish_failed", /not published/i, "alert"],
-  ])("tells the user what happened after a %s save", (saved, text, role) => {
-    render(<GoalTemplateSavedNotice saved={saved} />);
+    ["draft", "Successfully Saved!", "The template has been successfully saved as a draft.", "status"],
+    ["published", "Successfully Published!", "The template has been successfully published.", "status"],
+    ["updated", "Successfully Updated!", "The template has been successfully updated. Cycles that already use it keep their version.", "status"],
+    ["publish_failed", "Saved as a draft, not published", "The template was saved, but publishing it failed. It stays a draft.", "alert"],
+  ])("shows a toast after a %s save", async (saved, title, description, role) => {
+    renderNotice(saved);
 
-    expect(screen.getByRole(role).textContent).toMatch(text);
+    await waitFor(() => expect(screen.getByRole(role)).toHaveTextContent(title));
+    expect(screen.getByRole(role)).toHaveTextContent(description);
+    expect(screen.getByRole(role)).toHaveAttribute("data-slot", "toast");
   });
 
-  it.each([undefined, "", "other", ["draft", "published"]])(
-    "shows nothing for %j",
-    (saved) => {
-      const { container } = render(<GoalTemplateSavedNotice saved={saved} />);
+  it("takes the flag out of the address, and keeps the other parameters", async () => {
+    window.history.replaceState(null, "", "/templates?tab=draft&saved=draft");
 
-      expect(container.textContent).toBe("");
-    },
-  );
+    renderNotice("draft");
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/templates?tab=draft", { scroll: false }));
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([undefined, "", "other", "archived", "toString", ["draft", "published"]])("says nothing for %j", async (saved) => {
+    renderNotice(saved);
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText(/successfully|not published/i)).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
 });

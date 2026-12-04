@@ -1,38 +1,36 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { Toaster } from "@/components/ui/toast";
 import { ReviewCycleSavedNotice } from "@/features/review-cycles/components/review-cycle-saved-notice";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => "/review-cycles" }));
+
+const renderNotice = (saved: string | string[] | undefined) =>
+  render(
+    <Toaster>
+      <ReviewCycleSavedNotice saved={saved} />
+    </Toaster>,
+  );
+
 describe("ReviewCycleSavedNotice", () => {
-  it("says the cycle was saved as a draft, and that it is not launched", () => {
-    render(<ReviewCycleSavedNotice saved="draft" />);
+  it.each([
+    ["draft", "Successfully Saved!", "The review cycle has been successfully saved as a draft."],
+    ["updated", "Successfully Updated!", "The review cycle has been successfully updated."],
+    ["launched", "Successfully Launched!", "The review cycle has been successfully launched."],
+    ["scheduled", "Successfully Scheduled!", "The review cycle has been successfully scheduled."],
+    ["cancelled", "Successfully Cancelled!", "The review cycle has been successfully cancelled."],
+  ])("shows a toast for a %s cycle", async (saved, title, description) => {
+    renderNotice(saved);
 
-    expect(screen.getByRole("status").textContent).toContain("Cycle saved as a draft");
-    expect(screen.getByRole("status").textContent).toContain("not launched");
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(title));
+    expect(screen.getByRole("status")).toHaveTextContent(description);
+    expect(screen.getByRole("status")).toHaveAttribute("data-slot", "toast");
   });
 
-  it("says the cycle was updated", () => {
-    render(<ReviewCycleSavedNotice saved="updated" />);
+  it.each([undefined, "", "published", "toString", "constructor", "__proto__", ["draft", "draft"]])("says nothing for the flag %j", async (saved) => {
+    renderNotice(saved);
 
-    expect(screen.getByRole("status").textContent).toContain("Cycle updated");
-  });
-
-  it("says the cycle was launched, and that its assignments exist", () => {
-    render(<ReviewCycleSavedNotice saved="launched" />);
-
-    const notice = screen.getByRole("status");
-    expect(notice.textContent).toContain("Cycle launched");
-    expect(notice.textContent).toContain("assignments");
-  });
-
-  it("says the cycle was cancelled", () => {
-    render(<ReviewCycleSavedNotice saved="cancelled" />);
-
-    expect(screen.getByRole("status").textContent).toContain("Cycle cancelled");
-  });
-
-  it.each([undefined, "", "published", "toString", "constructor", "__proto__", ["draft", "draft"]])("says nothing for the flag %j", (saved) => {
-    render(<ReviewCycleSavedNotice saved={saved} />);
-
-    expect(screen.queryByRole("status")).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText(/successfully/i)).toBeNull();
   });
 });

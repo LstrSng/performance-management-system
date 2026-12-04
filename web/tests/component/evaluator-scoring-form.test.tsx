@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "@/components/ui/toast";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewSectionDto } from "@pms/shared-types";
 import { EvaluatorScoringForm, type EvaluatorScoringFormProps } from "@/features/evaluations/components/evaluator-scoring-form";
@@ -63,7 +64,6 @@ function renderForm(props: Partial<EvaluatorScoringFormProps> = {}) {
   return { ...render(<EvaluatorScoringForm {...all} />), props: all };
 }
 
-const box = (name: RegExp) => screen.getByRole("combobox", { name });
 const ratings = (name: RegExp) => screen.getByRole("radiogroup", { name });
 const rating = (question: RegExp, choice: string) => within(ratings(question)).getByRole("radio", { name: choice });
 const rate = (question: RegExp, choice: string) => userEvent.setup().click(rating(question, choice));
@@ -92,7 +92,7 @@ describe("EvaluatorScoringForm questions", () => {
     expect(text(/Tell us more/)).toHaveAccessibleDescription("Optional");
     await openSection("Ownership");
     expect(text(/One strength/)).toHaveAccessibleDescription("Optional");
-    expect(box(/Asks for help/)).toBeRequired();
+    expect(ratings(/Asks for help/)).toHaveAttribute("aria-required", "true");
   });
 
   it("numbers the sections, counts their questions, and numbers each question", () => {
@@ -114,7 +114,7 @@ describe("EvaluatorScoringForm questions", () => {
 
     expect(section("Ownership")).toHaveAttribute("aria-expanded", "true");
     expect(section("Collaboration")).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("radiogroup")).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: /Meets commitments/ })).toBeNull();
     await openSection("Ownership");
     expect(section("Ownership")).toHaveAttribute("aria-expanded", "false");
   });
@@ -257,6 +257,7 @@ describe("EvaluatorScoringForm progress", () => {
 
 describe("EvaluatorScoringForm save and submit", () => {
   it("saves a draft with what is filled in, and says so", async () => {
+    const success = vi.spyOn(toast, "success");
     renderForm();
     await rate(/Shares knowledge/, "Not Observed");
     await userEvent.setup().type(text(/Tell us more/), "Steady.");
@@ -270,7 +271,8 @@ describe("EvaluatorScoringForm save and submit", () => {
         { questionId: NOTE, score: null, writtenAnswer: "Steady.", optionId: null, isNotObserved: false },
       ],
     });
-    expect(await screen.findByText("Draft saved.")).toBeTruthy();
+    await waitFor(() => expect(success).toHaveBeenCalledWith("Successfully Saved!", expect.objectContaining({ description: "The review has been successfully saved as a draft." })));
+    expect(screen.queryByText("Draft saved.")).toBeNull();
   });
 
   it("asks for the required answers on their questions, before any confirmation", async () => {
@@ -288,7 +290,7 @@ describe("EvaluatorScoringForm save and submit", () => {
     expect(within(section("Collaboration")).getByText("1 to fix")).toBeTruthy();
     expect(within(section("Ownership")).getByText("1 to fix")).toBeTruthy();
     await openSection("Ownership");
-    expect(box(/Asks for help/).getAttribute("aria-invalid")).toBe("true");
+    expect(ratings(/Asks for help/)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("opens the section of the first problem, and moves the focus there", async () => {
@@ -323,7 +325,7 @@ describe("EvaluatorScoringForm save and submit", () => {
     expect(ratings(/Meets commitments/)).not.toHaveAccessibleDescription("Answer this question.");
     expect(ratings(/Shares knowledge/)).toHaveAttribute("aria-invalid", "true");
     await openSection("Ownership");
-    expect(box(/Asks for help/)).toHaveAttribute("aria-invalid", "true");
+    expect(ratings(/Asks for help/)).toHaveAttribute("aria-invalid", "true");
   });
 
   it("drops the words about required questions once every one is answered", async () => {
@@ -354,7 +356,7 @@ describe("EvaluatorScoringForm save and submit", () => {
     fireEvent.click(button("Submit Review"));
 
     await waitFor(() => expect(section("Ownership")).toHaveAttribute("aria-expanded", "true"));
-    await waitFor(() => expect(box(/Asks for help/)).toHaveFocus());
+    await waitFor(() => expect(rating(/Asks for help/, "Often")).toHaveFocus());
   });
 
   it("asks before it submits, then sends the answers once", async () => {
@@ -362,7 +364,7 @@ describe("EvaluatorScoringForm save and submit", () => {
 
     await userEvent.setup().click(button("Submit Review"));
     const dialog = within(await screen.findByRole("alertdialog"));
-    expect(dialog.getByText("After you submit, you cannot change your answers.")).toBeTruthy();
+    expect(dialog.getByText("You won't be able to change your answers after submitting.")).toBeTruthy();
     expect(onSubmit).not.toHaveBeenCalled();
     await userEvent.setup().click(dialog.getByRole("button", { name: "Submit" }));
 
@@ -492,7 +494,7 @@ describe("EvaluatorScoringForm leaving", () => {
 
     await userEvent.setup().click(button("Back to Reviews"));
     expect(push).not.toHaveBeenCalled();
-    await userEvent.setup().click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard changes" }));
+    await userEvent.setup().click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Discard Changes" }));
 
     expect(push).toHaveBeenCalledWith(BACK);
     expect((text(/Tell us more/) as HTMLTextAreaElement).value).toBe("");

@@ -1,3 +1,4 @@
+import { RequiredMark } from "@/components/atoms/required-mark";
 import { DefinitionGrid } from "@/components/molecules/definition-grid";
 import { FormSection } from "@/components/molecules/form-section";
 import { FormSelect } from "@/components/molecules/form-select";
@@ -56,7 +57,7 @@ export function KpiBasicInformation({ template, positions, isPreview, messages, 
     <FormSection title="Basic Information">
       <Field>
         <FieldLabel htmlFor="template-name" className="text-pms-label">
-          Template Name <span aria-hidden="true">*</span>
+          Template Name <RequiredMark />
         </FieldLabel>
         <Input
           id="template-name"

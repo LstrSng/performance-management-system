@@ -37,7 +37,7 @@ describe("BehavioralTemplateEditor, leaving the page", () => {
     expect(await screen.findByText("Leave without saving?")).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+    await user.click(screen.getByRole("button", { name: "Discard Changes" }));
 
     expect(push).toHaveBeenCalledWith(BACK);
   });
@@ -48,7 +48,7 @@ describe("BehavioralTemplateEditor, leaving the page", () => {
     await user.type(screen.getByLabelText(/template name/i), "Quarterly");
     await user.click(screen.getByRole("link", { name: BACK_LINK }));
 
-    await user.click(await screen.findByRole("button", { name: "Keep editing" }));
+    await user.click(await screen.findByRole("button", { name: "Keep Editing" }));
 
     expect(push).not.toHaveBeenCalled();
     expect((screen.getByLabelText(/template name/i) as HTMLInputElement).value).toBe("Quarterly");
@@ -67,14 +67,6 @@ describe("BehavioralTemplateEditor, leaving the page", () => {
     const edited = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(edited);
     expect(edited.defaultPrevented).toBe(true);
-  });
-
-  it("has no prompt on the details page, which has nothing to edit", async () => {
-    render(<BehavioralTemplateEditor readOnly backHref={BACK} onSave={vi.fn()} />);
-
-    await userEvent.setup().click(screen.getByRole("link", { name: BACK_LINK }));
-
-    expect(screen.queryByText("Leave without saving?")).toBeNull();
   });
 
   it("starts over when Next keeps the page and hides it, so a return shows a blank builder", async () => {

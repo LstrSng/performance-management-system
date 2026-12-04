@@ -151,7 +151,7 @@ Shall identifies a mandatory requirement. Should identifies a recommended behavi
 | Company date           | Calendar date; Asia/Manila in current live mode | Demo date is explicit and validated; changing it does not reverse applied work.                                                 |
 | KPI actual / target    | Nonnegative numeric value                       | Reject missing required, negative and non-finite values; zero is valid.                                                         |
 | Score / weight         | Configured numeric value / percentage           | Scores respect the configured range; indicator weights are positive and total 100%; new simplified cycle components total 100%. |
-| Assessment answer      | Question-type-specific value                    | Required answer matches Rating, Short Answer, Paragraph or Multiple Choice type.                                                |
+| Assessment answer      | Question-type-specific value                    | Required answer matches Rating, Short Answer, Paragraph, Multiple Choice, Multi Select or Dropdown type.                        |
 | Reason / feedback      | Text                                            | Required for returns, corrections, cancellation, early closure and other explicitly reasoned exceptions.                        |
 | Date interval          | Inclusive calendar start/end                    | Validate real calendar dates, order, week length and overlap rules.                                                             |
 | Persistence/API limits | Not specified by prototype                      | Production implementation shall set documented limits; do not infer limits from UI control length.                              |
@@ -255,18 +255,17 @@ Define position-based KPI indicators, targets, weights, direction and scoring cr
 
 ### 4.2 Listing and Navigation
 
-Listing / entry point: HR template list with position, version, publication/archive state and actions.
+Listing / entry point: HR template list with position, version, publication state and actions.
 
 - Lists, detail views, search, filters, counts and exports shall be limited to the caller role, company and record ownership.
 - Opening a predecessor or downstream reference shall not disclose restricted detail. The system shall preserve relevant list context when returning from a record.
 
 ### 4.3 Status Workflow
 
-| Status    | Visibility / ownership | Editability                                    | Permitted next action / effect               |
-| --------- | ---------------------- | ---------------------------------------------- | -------------------------------------------- |
-| Draft     | Creator/HR             | Editable                                       | Save, preview, publish                       |
-| Published | HR                     | Version is frozen for existing cycle snapshots | Create a new version or archive under policy |
-| Archived  | HR                     | Historical use retained                        | Not selectable for new cycles                |
+| Status    | Visibility / ownership | Editability                                    | Permitted next action / effect |
+| --------- | ---------------------- | ---------------------------------------------- | ------------------------------ |
+| Draft     | Creator/HR             | Editable                                       | Save, preview, publish         |
+| Published | HR                     | Version is frozen for existing cycle snapshots | Create a new version           |
 
 ### 4.4 User Journey / Processing Workflow
 
@@ -321,8 +320,8 @@ Published position-compatible templates, version history, preview of scoring out
 
 ### Tpl-G-001
 
-| Current | HR can create, edit, preview, publish, version and archive KPI Goal Templates assigned to a position. | Given valid in-scope data, the stated action succeeds and displays the resulting state; invalid, unauthorized, duplicate and boundary actions are rejected without partial writes. |
-| ------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current | HR can create, edit, preview, publish and version KPI Goal Templates assigned to a position. | Given valid in-scope data, the stated action succeeds and displays the resulting state; invalid, unauthorized, duplicate and boundary actions are rejected without partial writes. |
+| ------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 
 ### Tpl-G-002
 
@@ -351,8 +350,8 @@ Published position-compatible templates, version history, preview of scoring out
 
 ### Tpl-G-007
 
-| Production gate | Store immutable version history and publication actor/time in durable storage; define archival retention and template deletion policy. | Given valid in-scope data, the stated action succeeds and displays the resulting state; invalid, unauthorized, duplicate and boundary actions are rejected without partial writes. |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Production gate | Store immutable version history and publication actor/time in durable storage; define a retention and template deletion policy. | Given valid in-scope data, the stated action succeeds and displays the resulting state; invalid, unauthorized, duplicate and boundary actions are rejected without partial writes. |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 
 ### 4.11 User Messages, Error, Exception and Concurrency Handling
 
@@ -382,15 +381,14 @@ Listing / entry point: HR template list with status, version and section/questio
 
 ### 5.3 Status Workflow
 
-| Status    | Visibility / ownership | Editability                             | Permitted next action / effect      |
-| --------- | ---------------------- | --------------------------------------- | ----------------------------------- |
-| Draft     | HR                     | Editable                                | Save, preview, publish              |
-| Published | HR                     | Frozen for new selected cycle snapshots | Create next version or archive      |
-| Archived  | HR                     | Read-only historical reference          | Unavailable for new cycle selection |
+| Status    | Visibility / ownership | Editability                             | Permitted next action / effect |
+| --------- | ---------------------- | --------------------------------------- | ------------------------------ |
+| Draft     | HR                     | Editable                                | Save, preview, publish         |
+| Published | HR                     | Frozen for new selected cycle snapshots | Create next version            |
 
 ### 5.4 User Journey / Processing Workflow
 
-## 1. HR creates sections and adds Rating Scale, Short Answer, Paragraph and Multiple Choice questions.
+## 1. HR creates sections and adds Rating Scale, Short Answer, Paragraph, Multiple Choice, Multi Select and Dropdown questions, each with an optional description, and Title and Description blocks of text.
 
 ## 2. HR configures requiredness and whether Not Observed is available for rating questions.
 
@@ -404,16 +402,19 @@ Listing / entry point: HR template list with status, version and section/questio
 
 This table defines conceptual fields and validation requirements. It is not a database schema or API contract; production types, identifiers and length limits remain an engineering decision unless specified.
 
-| Field / group           | Type / format                          | Required            | Validation / behavior                                                      |
-| ----------------------- | -------------------------------------- | ------------------- | -------------------------------------------------------------------------- |
-| Template version        | ID + version                           | Yes                 | Section/question configuration is frozen by cycle.                         |
-| Question                | ID, prompt, type, required flag        | Yes                 | Response type must match question type; required questions need an answer. |
-| Rating answer           | Integer 1-5 or configured Not Observed | As configured       | Only observed numeric 1-5 answers contribute to behavioral scoring.        |
-| Multiple-choice options | Distinct option set                    | For Multiple Choice | At least one valid option; duplicates are rejected.                        |
+| Field / group           | Type / format                          | Required                                       | Validation / behavior                                                      |
+| ----------------------- | -------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
+| Template version        | ID + version                           | Yes                                            | Section/question configuration is frozen by cycle.                         |
+| Question                | ID, prompt, type, required flag        | Yes                                            | Response type must match question type; required questions need an answer. |
+| Rating answer           | Integer 1-5 or configured Not Observed | As configured                                  | Only observed numeric 1-5 answers contribute to behavioral scoring.        |
+| Multiple-choice options | Distinct option set                    | For Multiple Choice, Multi Select and Dropdown | At least two options; duplicates are rejected.                             |
+| Question description    | Text, at most 2000 characters          | No                                             | Shown under the question to the respondent.                                |
+| Title and description   | Title and optional text                | No                                             | Words to read: never required, no answer, not counted as a question.       |
 
 ### 5.6 Business Rules, Preconditions and Data Effects
 
-- Narrative and multiple-choice answers do not contribute numeric rating.
+- Narrative, multiple-choice, multi select and dropdown answers do not contribute numeric rating.
+- A published section needs at least one question; a title and description block alone is not enough.
 - Not Observed and unanswered optional items are excluded from numeric scoring.
 - Template changes after selection do not alter cycle snapshots.
 
@@ -442,8 +443,8 @@ Published questionnaire versions, response schema, preview.
 
 ### Tpl-B-001
 
-| Current | HR can create, preview, publish, version and archive sectioned templates with Rating Scale, Short Answer, Paragraph and Multiple Choice question types. | Given valid in-scope data, the stated action succeeds and displays the resulting state; invalid, unauthorized, duplicate and boundary actions are rejected without partial writes. |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current | HR can create, preview, publish and version sectioned templates with Rating Scale, Short Answer, Paragraph, Multiple Choice, Multi Select and Dropdown question types, with descriptions and title blocks. | Given valid in-scope data, the stated action succeeds and displays the resulting state; invalid, unauthorized, duplicate and boundary actions are rejected without partial writes. |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 
 ### Tpl-B-002
 
@@ -1086,8 +1087,8 @@ Actionable recovery queue, assignment history, scheduled/blocked/cancelled statu
 
 ### Rec-003
 
-| Current | HR may reopen a submitted assessment with a reason and explicit impact confirmation. Selected and downstream started/submitted responses are marked In Progress and must be resubmitted; prior versions remain readable to authorized users. | Reopen an earlier response in multi-stage flow; archive previous and downstream work and require sequential resubmission. |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Current | HR may reopen a submitted assessment with a reason and explicit impact confirmation. Selected and downstream started/submitted responses are marked In Progress and must be resubmitted; prior versions remain readable to authorized users. | Reopen an earlier response in multi-stage flow; keep the previous and downstream work readable as history and require sequential resubmission. |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 
 ### Rec-004
 

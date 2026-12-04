@@ -3,6 +3,7 @@
  * `pg` returns numeric columns as text, so every stored number is read with `Number`.
  */
 import { FEEDBACK_KEY } from './review-feedback.js';
+import type { StoredAnswers } from './review-answers.js';
 import { scaleScore, type EvaluatorType, type KpiDirection, type ResultBehaviorDto, type ScaleBound } from '@pms/shared-types';
 
 export interface ScoredIndicator {
@@ -20,7 +21,7 @@ export interface SubmittedAnswers {
   perspective: EvaluatorType;
   evaluatorName: string;
   submittedAt: string | null;
-  answers: Record<string, number | string>;
+  answers: StoredAnswers;
 }
 
 export interface ScoredQuestion {

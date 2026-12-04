@@ -25,6 +25,7 @@ export function fromBehavioralTemplateTree(tree: BehavioralTemplateTreeResponseD
         .map((question): Question => ({
           id: question.questionId,
           title: question.prompt,
+          description: question.description ?? "",
           type: question.questionType,
           choices: tree.options
             .filter((option) => option.questionId === question.questionId)

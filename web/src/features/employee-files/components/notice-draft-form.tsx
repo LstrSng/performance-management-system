@@ -4,6 +4,7 @@ import type { SaveNteRequestDto } from "@pms/shared-types";
 import { useState, useTransition } from "react";
 
 import { FormField } from "@/components/molecules/form-field";
+import { toastSaved } from "@/components/molecules/saved-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +57,13 @@ export function NoticeDraftForm({ employeeId, today, draft, onSave }: NoticeDraf
       const result = await onSave(body);
       setErrors(result.fieldErrors);
       setMessage(result.message ?? "");
-      if (!result.message && !draft) setValues(EMPTY);
+      if (result.message || Object.keys(result.fieldErrors).length > 0) return;
+      if (draft) {
+        toastSaved("Successfully Updated!", "The notice draft has been successfully updated.");
+        return;
+      }
+      setValues(EMPTY);
+      toastSaved("Successfully Saved!", "The notice has been successfully saved as a draft.");
     });
   }
 

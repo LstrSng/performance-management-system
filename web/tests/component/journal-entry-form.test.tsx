@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { toast } from "@/components/ui/toast";
 import { JournalEntryForm } from "@/features/employee-files/components/journal-entry-form";
 
 const EMPLOYEE = "00000000-0000-0000-0000-000000000027";
@@ -13,6 +14,7 @@ beforeEach(() => {
 
 describe("JournalEntryForm", () => {
   it("adds an entry for the employee with the shared request shape", async () => {
+    const success = vi.spyOn(toast, "success");
     render(<JournalEntryForm employeeId={EMPLOYEE} today="2026-12-05" onAdd={onAdd} />);
     const user = userEvent.setup();
 
@@ -30,6 +32,9 @@ describe("JournalEntryForm", () => {
         description: "Stayed to fix the release.",
         cycleId: null,
       }),
+    );
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith("Successfully Added!", expect.objectContaining({ description: "The journal entry has been successfully added." })),
     );
   });
 

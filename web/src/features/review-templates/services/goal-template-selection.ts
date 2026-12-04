@@ -68,8 +68,8 @@ interface Selectable {
 }
 
 /**
- * The rows for the current status, search, and page. The status filter is the way to the
- * Archived templates. Search matches the template name and the position title.
+ * The rows for the current status, search, and page. Search matches the template name and the
+ * position title.
  */
 export function selectGoalTemplates<Item extends Selectable>(
   items: readonly Item[],

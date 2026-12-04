@@ -12,7 +12,7 @@ export class AssignmentResponse {
 
   /** Keyed by question id: a rating number or "not_observed", a text, or the id of the chosen option. */
   @Column({ name: 'answers_json', type: 'jsonb' })
-  answersJson: Record<string, number | string>;
+  answersJson: Record<string, number | string | string[]>;
 
   @Column({ type: 'integer' })
   version: number;

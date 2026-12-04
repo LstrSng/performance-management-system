@@ -4,7 +4,7 @@ import {
   saveGoalTemplateRequestSchema,
 } from "@pms/shared-types";
 
-import type { BehavioralTemplate } from "@/features/review-templates/services/behavioral-template-state";
+import { hasChoices, type BehavioralTemplate } from "@/features/review-templates/services/behavioral-template-state";
 import type { KpiGoalTemplate } from "@/features/review-templates/services/kpi-goal-template-model";
 import { toMatrixInput } from "@/features/review-templates/services/indicator-matrix";
 
@@ -23,11 +23,12 @@ export function toSaveBehavioralTemplateRequest(template: BehavioralTemplate) {
       title: section.name,
       questions: section.questions.map((question) => ({
         prompt: question.title,
+        description: question.description,
         questionType: question.type,
         isRequired: question.required,
         allowNotObserved: question.type === "rating_scale" ? question.notObserved : null,
         choiceOptions:
-          question.type === "multiple_choice"
+          hasChoices(question.type)
             ? question.choices
                 .map((choice) => choice.trim())
                 .filter(Boolean)

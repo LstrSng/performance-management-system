@@ -176,7 +176,7 @@ describe("CycleWizard, leaving the page", () => {
 
     expect(await screen.findByText("Leave without saving?")).toBeTruthy();
     expect(push).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Discard changes" }));
+    await user.click(screen.getByRole("button", { name: "Discard Changes" }));
 
     expect(push).toHaveBeenCalledWith(BACK);
   });
@@ -476,7 +476,7 @@ describe("CycleWizard, launching and cancelling a saved draft", () => {
 
     const dialog = await screen.findByRole("alertdialog", { name: "Launch this cycle?" });
     expect(dialog.textContent).toContain("CY2027-Q1");
-    expect(dialog.textContent).toContain("cannot be edited");
+    expect(dialog.textContent).toContain("can't edit the cycle");
     expect(onLaunch).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole("button", { name: "Launch Cycle" }));

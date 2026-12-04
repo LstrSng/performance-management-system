@@ -17,7 +17,6 @@ export const behavioralTemplatesRowSchema = z.object({
   currentVersion: z.number().int(),
   publishedBy: idSchema.nullable(),
   publishedAt: timestampSchema.nullable(),
-  archivedAt: timestampSchema.nullable(),
   createdAt: timestampSchema,
   updatedAt: timestampSchema,
 });
