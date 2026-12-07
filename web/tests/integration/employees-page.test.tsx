@@ -10,7 +10,8 @@ vi.mock("@/features/employees/services/employee-reader", () => ({
   getEmployees: (...args: unknown[]) => getEmployees(...args),
   getEmployee: (...args: unknown[]) => getEmployee(...args),
 }));
-vi.mock("@/features/auth/services/current-user", () => ({ getCurrentUser: async () => ({ role: "ADMIN" }) }));
+let role = "ADMIN";
+vi.mock("@/features/auth/services/current-user", () => ({ getCurrentUser: async () => ({ role }) }));
 vi.mock("@/features/lookups/services/lookup-reader", () => ({ getLookups: async () => EMPTY_LOOKUPS }));
 
 import EmployeesPage from "@/app/(workspace)/employees/page";
@@ -34,6 +35,14 @@ function find(node: ReactNode, match: (element: AnyElement) => boolean): AnyElem
   return match(element) ? element : find(element.props.children, match);
 }
 
+/** Renders the list part of the page for these search params. */
+async function renderEmployees(searchParams: Record<string, string>) {
+  const page = EmployeesPage({ searchParams: Promise.resolve(searchParams) }) as AnyElement;
+  const employees = find(page, (element) => element.props.searchParams !== undefined);
+  const render = employees!.type as (props: AnyElement["props"]) => Promise<ReactNode>;
+  return render(employees!.props);
+}
+
 /** The key of the details modal the page renders for these search params. */
 async function dialogKey(searchParams: Record<string, string>) {
   const page = EmployeesPage({ searchParams: Promise.resolve(searchParams) }) as AnyElement;
@@ -50,6 +59,7 @@ describe("EmployeesPage", () => {
       data: { items: [RECORD], page: 1, pageSize: 10, pageCount: 1, total: 1 },
     });
     getEmployee.mockReset();
+    role = "ADMIN";
   });
 
   it("keys the details modal by guid only, so saving an edit does not reopen it", async () => {
@@ -67,5 +77,18 @@ describe("EmployeesPage", () => {
     getEmployee.mockResolvedValue({ kind: "ok", data: other });
 
     expect(await dialogKey({ employee: other.guid })).toBe(other.guid);
+  });
+
+  it("drops the department and position filters for a non-admin, who has no control to clear them", async () => {
+    role = "MANAGER";
+    await renderEmployees({ department: "Finance", position: "Analyst", status: "active" });
+
+    expect(getEmployees).toHaveBeenCalledWith(expect.objectContaining({ department: "", position: "", status: "active" }));
+  });
+
+  it("keeps the department and position filters for an admin", async () => {
+    await renderEmployees({ department: "Finance", position: "Analyst" });
+
+    expect(getEmployees).toHaveBeenCalledWith(expect.objectContaining({ department: "Finance", position: "Analyst" }));
   });
 });

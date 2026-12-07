@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { EmployeeTable } from "@/features/employees/components/employee-table";
 import { RECORD } from "../utils/employee-fixtures";
@@ -28,8 +28,9 @@ describe("EmployeeTable", () => {
   it("opens the details from anywhere on the row: the name link stretches over the whole row", () => {
     const { container } = render(<EmployeeTable employees={[RECORD]} viewHref={() => "/employees"} />);
 
-    expect(container.firstElementChild?.className).toContain("[&_tbody_tr]:relative");
+    expect(screen.getAllByRole("row")[1]!.className).toContain("relative");
     expect(screen.getByRole("link", { name: /Iging DotTech/ }).className).toContain("after:inset-0");
+    expect(container.firstElementChild?.className).not.toContain("[&_tbody_tr]");
   });
 
   it("never underlines the name, not even on hover (2026-12-02)", () => {
@@ -38,11 +39,13 @@ describe("EmployeeTable", () => {
     expect(screen.getByText("Iging DotTech").className).not.toContain("underline");
   });
 
-  it("spaces the columns evenly: a fixed layout, with a wider Employee column", () => {
+  it("keeps each heading on one line: the columns grow to fit it instead of a fixed even split (2026-12-07)", () => {
     const { container } = render(<EmployeeTable employees={[RECORD]} viewHref={() => "/employees"} />);
 
-    expect(container.firstElementChild?.className).toContain("[&_table]:table-fixed");
-    expect(container.firstElementChild?.className).toContain("[&_th:first-child]:w-1/5");
+    const classes = (container.firstElementChild?.className ?? "").split(" ");
+    expect(classes).toContain("sm:[&_th]:whitespace-nowrap");
+    expect(classes).not.toContain("[&_th]:whitespace-normal");
+    expect(classes).not.toContain("sm:[&_table]:table-fixed");
   });
 
   it("shows \"--\" in an empty column (display only), never other placeholder text", () => {
@@ -81,5 +84,51 @@ describe("EmployeeTable", () => {
   it("says when no employee matches the filters", () => {
     render(<EmployeeTable employees={[]} viewHref={() => ""} isFiltered />);
     expect(screen.getByText("No employees match these filters")).toBeTruthy();
+  });
+
+  it("writes the name dark and semibold, like the other lists, with the code under it", () => {
+    render(<EmployeeTable employees={[RECORD]} viewHref={() => "/employees"} />);
+
+    const link = screen.getByRole("link", { name: /Iging DotTech/ });
+    expect(link.className).toContain("font-semibold");
+    expect(link.className).toContain("text-foreground");
+    expect(link.innerHTML).not.toContain("text-primary");
+    expect(within(link).getByText("ITI-001")).toBeTruthy();
+  });
+
+  it("keeps the header color and padding of the shared table", () => {
+    const { container } = render(<EmployeeTable employees={[RECORD]} viewHref={() => "/employees"} />);
+
+    const layout = container.firstElementChild?.className ?? "";
+    expect(layout).not.toContain("[&_thead]:bg-muted");
+    expect(layout).not.toContain("[&_th]:px-4");
+  });
+
+  it("stacks on a phone instead of scrolling: the minimum width starts at the small breakpoint", () => {
+    const { container } = render(<EmployeeTable employees={[RECORD]} viewHref={() => "/employees"} />);
+
+    const classes = (container.firstElementChild?.className ?? "").split(" ");
+    expect(classes).toContain("sm:[&_table]:min-w-3xl");
+    expect(classes).not.toContain("[&_table]:min-w-3xl");
+  });
+
+  it("offers Clear Filters when filters leave no row", () => {
+    const onClearFilters = vi.fn();
+    render(<EmployeeTable employees={[]} viewHref={() => ""} isFiltered onClearFilters={onClearFilters} />);
+
+    expect(screen.getByText("No employees match these filters")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
+    expect(onClearFilters).toHaveBeenCalledOnce();
+  });
+
+  it("shows the given action on an empty list, and no button without one", () => {
+    const { rerender } = render(
+      <EmployeeTable employees={[]} viewHref={() => ""} emptyAction={<button type="button">Create Employee</button>} />,
+    );
+    expect(screen.getByText("No employees yet")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Create Employee" })).toBeTruthy();
+
+    rerender(<EmployeeTable employees={[]} viewHref={() => ""} />);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

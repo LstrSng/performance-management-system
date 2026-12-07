@@ -1,23 +1,25 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { TableCard } from "@/components/molecules/table-card";
 import { ListingPageTemplate } from "@/components/templates/listing-page-template";
+import { PAGE_SIZE_OPTIONS } from "@/constants/page-size";
 import { getCurrentUser } from "@/features/auth/services/current-user";
 import { EmployeeCreateAction } from "@/features/employees/components/employee-create-action";
+import { EmployeeCreateDialog } from "@/features/employees/components/employee-create-dialog";
 import { EmployeeListing } from "@/features/employees/components/employee-listing";
 import { EmployeeNotice } from "@/features/employees/components/employee-notice";
 import { EmployeeTable } from "@/features/employees/components/employee-table";
 import { EmployeeViewDialog } from "@/features/employees/components/employee-view-dialog";
 import {
-  EMPLOYEE_PAGE_SIZE_COOKIE,
   buildEmployeeHref,
   parseEmployeeListParams,
 } from "@/features/employees/services/employee-list-params";
 import { getEmployee, getEmployees } from "@/features/employees/services/employee-reader";
 import { getLookups } from "@/features/lookups/services/lookup-reader";
 import { EMPTY_LOOKUPS } from "@/features/lookups/services/lookup-types";
+import { getPageSize } from "@/services/page-size-preference";
 
 const title = "Employees";
 
@@ -28,14 +30,20 @@ interface EmployeesPageProps {
 }
 
 async function Employees({ searchParams }: EmployeesPageProps) {
-  const params = parseEmployeeListParams(await searchParams, (await cookies()).get(EMPLOYEE_PAGE_SIZE_COOKIE)?.value);
-    const [result, detail, user] = await Promise.all([
-    getEmployees(params),
-    params.employee ? getEmployee(params.employee) : null,
+  const [parsed, user] = await Promise.all([
+    getPageSize(PAGE_SIZE_OPTIONS, PAGE_SIZE_OPTIONS[0]).then(async (pageSize) =>
+      parseEmployeeListParams(await searchParams, pageSize),
+    ),
     getCurrentUser(),
   ]);
   // Only an admin may query the lookups (backend guard), so nobody else asks.
   const isAdmin = user?.role === "ADMIN";
+  // Only an admin sees the department and position filters, so nobody else can be stuck with one from a link.
+  const params = isAdmin ? parsed : { ...parsed, department: "", position: "" };
+  const [result, detail] = await Promise.all([
+    getEmployees(params),
+    params.employee ? getEmployee(params.employee) : null,
+  ]);
   const lookups = isAdmin ? await getLookups() : EMPTY_LOOKUPS;
 
   if (result.kind !== "ok") {
@@ -47,7 +55,12 @@ async function Employees({ searchParams }: EmployeesPageProps) {
 
   return (
     <>
-      <EmployeeListing result={result.data} params={params} lookups={isAdmin ? lookups : undefined} />
+      <EmployeeListing
+        result={result.data}
+        params={params}
+        lookups={isAdmin ? lookups : undefined}
+        emptyAction={isAdmin ? <EmployeeCreateDialog lookups={lookups} /> : undefined}
+      />
       {detail && (
         <EmployeeViewDialog
           // The guid only: after a save the same modal stays open with the new values, no close and reopen.
@@ -73,7 +86,13 @@ export default function EmployeesPage({ searchParams }: EmployeesPageProps) {
         </Suspense>
       }
     >
-      <Suspense fallback={<EmployeeTable employees={[]} viewHref={() => ""} isLoading />}>
+      <Suspense
+        fallback={
+          <TableCard>
+            <EmployeeTable employees={[]} viewHref={() => ""} isLoading />
+          </TableCard>
+        }
+      >
         <Employees searchParams={searchParams} />
       </Suspense>
     </ListingPageTemplate>

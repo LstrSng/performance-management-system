@@ -5,9 +5,9 @@ import {
   type EmploymentStatus,
 } from "@pms/shared-types";
 
+import { PAGE_SIZE_OPTIONS } from "@/constants/page-size";
+
 export const EMPLOYEE_PATH = "/employees";
-export const EMPLOYEE_PAGE_SIZES = [10, 20, 50] as const;
-export const EMPLOYEE_PAGE_SIZE_COOKIE = "pms-employees-page-size";
 export const MAX_EMPLOYEE_FILTER_LENGTH = 100;
 
 /** The Employees list state. It lives in the URL, so a link or the back button restores it. */
@@ -18,7 +18,7 @@ export interface EmployeeListParams {
   employmentStatus: EmploymentStatus | "all";
   status: EmployeeStatus | "all";
   page: number;
-  /** From the page size cookie, not the URL. */
+  /** From the shared page size cookie, not the URL. */
   pageSize: number;
   /** The guid of the employee shown in the view modal, or "" when it is closed. */
   employee: string;
@@ -31,7 +31,7 @@ export const DEFAULT_EMPLOYEE_PARAMS: EmployeeListParams = {
   employmentStatus: "all",
   status: "all",
   page: 1,
-  pageSize: EMPLOYEE_PAGE_SIZES[0],
+  pageSize: PAGE_SIZE_OPTIONS[0],
   employee: "",
 };
 
@@ -54,10 +54,12 @@ function toInteger(value: string | undefined): number | null {
   return value !== undefined && /^\d+$/.test(value) ? Number(value) : null;
 }
 
-/** Reads the URL params and the page size cookie. A missing or invalid value becomes its default. */
-export function parseEmployeeListParams(raw: RawParams, pageSizeCookie?: string): EmployeeListParams {
+/** Reads the URL params; the page size comes from the shared cookie. A missing or invalid value becomes its default. */
+export function parseEmployeeListParams(
+  raw: RawParams,
+  pageSize: number = DEFAULT_EMPLOYEE_PARAMS.pageSize,
+): EmployeeListParams {
   const page = toInteger(first(raw, "page"));
-  const pageSize = toInteger(pageSizeCookie);
 
   return {
     q: text(raw, "q"),
@@ -66,7 +68,7 @@ export function parseEmployeeListParams(raw: RawParams, pageSizeCookie?: string)
     employmentStatus: oneOf(EMPLOYMENT_STATUSES, first(raw, "employmentStatus")),
     status: oneOf(EMPLOYEE_STATUSES, first(raw, "status")),
     page: page !== null && page >= 1 ? page : DEFAULT_EMPLOYEE_PARAMS.page,
-    pageSize: EMPLOYEE_PAGE_SIZES.find((size) => size === pageSize) ?? DEFAULT_EMPLOYEE_PARAMS.pageSize,
+    pageSize,
     employee: first(raw, "employee") ?? "",
   };
 }
