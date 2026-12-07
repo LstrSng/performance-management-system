@@ -209,23 +209,6 @@ describe("EmployeeViewDialog", () => {
     expect(screen.getByText("First name is required")).toBeTruthy();
   });
 
-  it("shows a saved Other gender without listing it, and keeps it when Gender is not touched", async () => {
-    updateEmployee.mockResolvedValue({ ok: true, employee: RECORD });
-    const employee = { ...RECORD, gender: "other" as const };
-    const { user } = renderWithUser(<EmployeeViewDialog employee={employee} canEdit lookups={EMPTY_LOOKUPS} closeHref="/employees" />);
-
-    await user.click(screen.getByRole("button", { name: "Edit Employee" }));
-    const gender = screen.getByRole("combobox", { name: "Gender" });
-    expect(gender.textContent).toContain("Other");
-    await user.click(gender);
-    const options = within(await screen.findByRole("listbox")).getAllByRole("option").map((option) => option.textContent);
-    expect(options).toEqual(["Male", "Female", "Prefer not to say"]);
-    await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Save changes" }));
-
-    expect(updateEmployee).toHaveBeenCalledWith(RECORD.guid, expect.objectContaining({ gender: "other" }));
-  });
-
   it("edits the saved department and position as text, and saves them unchanged when not touched", async () => {
     updateEmployee.mockResolvedValue({ ok: true, employee: RECORD });
     const { user } = renderWithUser(<EmployeeViewDialog employee={RECORD} canEdit lookups={EMPTY_LOOKUPS} closeHref="/employees" />);

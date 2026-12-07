@@ -39,11 +39,7 @@ import {
   type Lookups,
 } from "@/features/lookups/services/lookup-types";
 
-/** Only three genders are offered. A saved "other" still shows as the placeholder, and is kept unless changed. */
-const GENDER_OPTIONS = optionsOf(
-  GENDERS.filter((gender) => gender !== "other"),
-  GENDER_LABELS,
-);
+const GENDER_OPTIONS = optionsOf(GENDERS, GENDER_LABELS);
 const MARITAL_STATUS_OPTIONS = optionsOf(MARITAL_STATUSES, MARITAL_STATUS_LABELS);
 const BLOOD_TYPE_OPTIONS = optionsOf(BLOOD_TYPES);
 
@@ -261,9 +257,7 @@ export function EmployeeForm({ mode, initialDraft, lookups, onSubmit, onSaved, o
         <FormSection title="Additional Information">
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             {text("mobileNumber", "Mobile number", { type: "tel", inputMode: "numeric", digitsOnly: true })}
-            {choice("gender", "Gender", GENDER_OPTIONS, {
-              placeholder: initialDraft.gender === "other" ? GENDER_LABELS.other : "",
-            })}
+            {choice("gender", "Gender", GENDER_OPTIONS, { placeholder: "" })}
             {text("birthDate", "Birth date", { type: "date" })}
             {text("placeOfBirth", "Place of birth")}
             {choice("maritalStatus", "Marital status", MARITAL_STATUS_OPTIONS, { placeholder: "" })}

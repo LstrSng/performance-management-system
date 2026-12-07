@@ -110,9 +110,6 @@ export function IsPhotoDataUrl() {
   );
 }
 
-/** New employees can't pick "other". Update still accepts it for rows saved with it before. */
-const NEW_GENDERS = GENDERS.filter((gender) => gender !== "other");
-
 /** One field per column of pms.employees. id, guid, created_at and updated_at are set by the server. */
 export class CreateEmployeeDto {
   // The web form keeps hrdotnetId disabled for now (HRDotNet sync not decided); the API still accepts it.
@@ -178,8 +175,8 @@ export class CreateEmployeeDto {
   @IsOptionalDigits()
   mobileNumber?: string | null;
 
-  @ApiPropertyOptional({ enum: NEW_GENDERS, nullable: true })
-  @IsOptionalChoice(NEW_GENDERS)
+  @ApiPropertyOptional({ enum: GENDERS, nullable: true })
+  @IsOptionalChoice(GENDERS)
   gender?: Gender | null;
 
   @ApiPropertyOptional({ example: "1995-04-12", format: "date", nullable: true })

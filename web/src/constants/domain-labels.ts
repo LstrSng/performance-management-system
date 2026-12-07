@@ -192,7 +192,6 @@ export const EMPLOYEE_STATUS_TONES = {
 export const GENDER_LABELS = {
   male: "Male",
   female: "Female",
-  other: "Other",
   prefer_not_to_say: "Prefer not to say",
 } as const satisfies Record<Gender, string>;
 

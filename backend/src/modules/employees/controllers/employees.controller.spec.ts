@@ -392,8 +392,8 @@ describe("UpdateEmployeeDto", () => {
     expect((await checkUpdate({ [field]: value })).fields).toContain(field);
   });
 
-  it("still accepts gender other on update, for employees saved with it before", async () => {
-    expect((await checkUpdate({ gender: "other" })).fields).toEqual([]);
+  it("rejects gender other on update too", async () => {
+    expect((await checkUpdate({ gender: "other" })).fields).toContain("gender");
   });
 
   it("accepts a mobile number of numbers only, and rejects any other character", async () => {
