@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { cn } from "cn";
 
 import { RequiredMark } from "@/components/atoms/required-mark";
 import {
@@ -28,6 +29,8 @@ interface FormSelectProps<Value extends string> {
   error?: string;
   required?: boolean;
   disabled?: boolean;
+  /** Extra classes for the trigger, merged over the defaults. */
+  className?: string;
 }
 
 export function FormSelect<Value extends string>({
@@ -41,6 +44,7 @@ export function FormSelect<Value extends string>({
   error,
   required,
   disabled,
+  className,
 }: FormSelectProps<Value>) {
   const generatedId = useId();
   const id = idProp ?? generatedId;
@@ -53,7 +57,8 @@ export function FormSelect<Value extends string>({
 
   return (
     <Field className="min-w-0" data-invalid={error ? true : undefined}>
-      <FieldLabel htmlFor={id} className="text-pms-label">
+      {/* gap-0: the required mark sits right after the label, with no space. */}
+      <FieldLabel htmlFor={id} className="gap-0 text-pms-label">
         {label}
         {required && <RequiredMark />}
       </FieldLabel>
@@ -69,7 +74,7 @@ export function FormSelect<Value extends string>({
           id={id}
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
-          className="min-h-pms-touch w-full min-w-0 rounded-pms-control"
+          className={cn("min-h-pms-touch w-full min-w-0 rounded-pms-control", className)}
         >
           <SelectValue placeholder={placeholder}>
             {options.find((option) => option.value === value)?.label}

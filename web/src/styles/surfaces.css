@@ -7,6 +7,17 @@
   --pms-control-border: #778699;
   --pms-focus: #205b99;
   --pms-scrim: rgb(15 23 42 / 50%);
+  /* One step above modals and their backdrop (z-50). */
+  --pms-layer-toast: 60;
+}
+
+/*
+ * Toasts show in front of modals. Both were z-50, and a modal, added to the page
+ * later, covered the toast (for example "Employee updated" after Save changes).
+ * Outside Tailwind layers, so it overrides the viewport's z-50 class in toast.tsx.
+ */
+[data-slot="toast-viewport"] {
+  z-index: var(--pms-layer-toast);
 }
 
 .dark {

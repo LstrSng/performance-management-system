@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS pms.employees (
 
     -- demographics
     mobile_number      text,
-    gender             text CHECK (gender IN ('male', 'female', 'other', 'prefer_not_to_say')),
+    gender             text CHECK (gender IN ('male', 'female', 'prefer_not_to_say')),
     birth_date         date CHECK (birth_date IS NULL OR birth_date > DATE '1900-01-01'),
     place_of_birth     text,
     marital_status     text CHECK (marital_status IN

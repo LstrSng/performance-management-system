@@ -1,0 +1,31 @@
+import type { EmployeeRecord } from "@/features/employees/services/employee-records";
+
+/** An employee as GET /employees/{guid} returns it, with its empty columns as null. */
+export const RECORD: EmployeeRecord = {
+  id: "21",
+  guid: "284ddc9e-ebe4-468d-945f-fb18af72e622",
+  employeeCode: "ITI-001",
+  email: "iging@example.com",
+  firstName: "Iging",
+  middleName: null,
+  lastName: "DotTech",
+  suffix: null,
+  company: "Example Company",
+  position: "Software Engineer",
+  division: null,
+  department: "Engineering",
+  branch: "Main",
+  employmentStatus: "regular",
+  status: "active",
+  mobileNumber: null,
+  gender: null,
+  birthDate: null,
+  placeOfBirth: null,
+  maritalStatus: null,
+  nationality: null,
+  religion: null,
+  bloodType: null,
+  photoUrl: null,
+  createdAt: "2026-11-25T00:00:00.000Z",
+  updatedAt: "2026-11-25T00:00:00.000Z",
+};

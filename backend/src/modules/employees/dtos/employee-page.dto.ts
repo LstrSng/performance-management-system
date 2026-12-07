@@ -1,9 +1,10 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { EmployeeDomain } from "../entities/employee-domain.entity.js";
+import type { PerformanceManager } from "../services/employee.service.js";
 
 export class EmployeePageDto {
   @ApiProperty({ type: [EmployeeDomain] })
-  items: Omit<EmployeeDomain, "hrdotnetId">[];
+  items: (Omit<EmployeeDomain, "hrdotnetId"> & { performanceManager: PerformanceManager | null })[];
 
   @ApiProperty({ example: 1, minimum: 1 })
   page: number;
