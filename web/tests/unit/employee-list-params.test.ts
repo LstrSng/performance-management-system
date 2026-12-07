@@ -45,10 +45,9 @@ describe("parseEmployeeListParams", () => {
     expect(parseEmployeeListParams(raw)).toEqual(DEFAULT_EMPLOYEE_PARAMS);
   });
 
-  it("takes the page size from its cookie, never from the URL, and falls back to 10", () => {
-    expect(parseEmployeeListParams({ pageSize: "50" }, "20").pageSize).toBe(20);
-    expect(parseEmployeeListParams({}, "7").pageSize).toBe(10);
-    expect(parseEmployeeListParams({}).pageSize).toBe(10);
+  it("takes the page size the page read from the shared cookie, never from the URL, and falls back to 10", () => {
+    expect(parseEmployeeListParams({ pageSize: "50" }, 20).pageSize).toBe(20);
+    expect(parseEmployeeListParams({ pageSize: "50" }).pageSize).toBe(10);
   });
 
   it("takes the first value of a repeated param and cuts long text to 100 characters", () => {

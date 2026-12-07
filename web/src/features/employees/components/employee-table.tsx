@@ -1,24 +1,22 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { StatusBadge } from "@/components/atoms/status-badge";
+import { NoMatches } from "@/components/molecules/no-matches";
 import { DataTable } from "@/components/organisms/data-table";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   EMPLOYEE_STATUS_LABELS,
   EMPLOYEE_STATUS_TONES,
   EMPLOYMENT_STATUS_LABELS,
 } from "@/constants/domain-labels";
+import { TABLE_NAME_LINK_CLASS } from "@/constants/table-name-link";
 import { employeeFullName, shownValue, type EmployeeRecord } from "@/features/employees/services/employee-records";
 
+// Each heading stays on one line and its column grows to fit it; values wrap. The table scrolls
+// before a column gets too narrow. A phone stacks the rows instead.
 const TABLE_LAYOUT =
-  "@container min-w-0 [&_table]:min-w-3xl " +
-  // Fixed layout: the columns share the width evenly instead of growing with their text.
-  "[&_table]:table-fixed [&_th:first-child]:w-1/5 " +
-  "[&_thead]:bg-muted [&_thead_tr:hover]:bg-transparent " +
-  "[&_th]:px-4 [&_th]:text-pms-label [&_th]:text-muted-foreground " +
-  "[&_td]:px-4 [&_td]:py-3 [&_td]:whitespace-normal " +
-  // The whole row opens the details: the name link stretches over its row (see the link class).
-  "[&_tbody_tr]:relative [&_tbody_tr]:cursor-pointer";
+  "min-w-0 sm:[&_table]:min-w-3xl sm:[&_th:first-child]:w-1/5 sm:[&_th]:whitespace-nowrap [&_td]:whitespace-normal";
 
 interface EmployeeTableProps {
   employees: readonly EmployeeRecord[];
@@ -26,10 +24,24 @@ interface EmployeeTableProps {
   viewHref: (employee: EmployeeRecord) => string;
   isFiltered?: boolean;
   isLoading?: boolean;
+  /** Given while a filter is on: an empty result offers Clear Filters. */
+  onClearFilters?: () => void;
+  /** The way to add the first employee, shown on an empty list (admins only). */
+  emptyAction?: ReactNode;
 }
 
 /** An empty column shows "--" (display only). */
-export function EmployeeTable({ employees, viewHref, isFiltered = false, isLoading = false }: EmployeeTableProps) {
+export function EmployeeTable({
+  employees,
+  viewHref,
+  isFiltered = false,
+  isLoading = false,
+  onClearFilters,
+  emptyAction,
+}: EmployeeTableProps) {
+  if (!isLoading && employees.length === 0 && onClearFilters) {
+    return <NoMatches message="No employees match these filters" onClear={onClearFilters} />;
+  }
   if (!isLoading && employees.length === 0) {
     return (
       <Empty>
@@ -39,6 +51,7 @@ export function EmployeeTable({ employees, viewHref, isFiltered = false, isLoadi
             {isFiltered ? "Change or clear the filters to see more employees." : "Create an employee to start."}
           </EmptyDescription>
         </EmptyHeader>
+        {emptyAction && <EmptyContent>{emptyAction}</EmptyContent>}
       </Empty>
     );
   }
@@ -60,12 +73,10 @@ export function EmployeeTable({ employees, viewHref, isFiltered = false, isLoadi
                 <Link
                   href={viewHref(row)}
                   scroll={false}
-                  className="group/link inline-grid min-h-pms-touch content-center gap-0.5 rounded-pms-control after:absolute after:inset-0 after:content-['']"
+                  className={`inline-grid gap-0.5 ${TABLE_NAME_LINK_CLASS}`}
                 >
-                  <span className="font-semibold text-primary">
-                    {employeeFullName(row)}
-                  </span>
-                  <span className="text-pms-label text-muted-foreground">{row.employeeCode}</span>
+                  <span>{employeeFullName(row)}</span>
+                  <span className="text-pms-label font-normal text-muted-foreground">{row.employeeCode}</span>
                 </Link>
               ) : (
                 <span className="inline-grid gap-0.5">
