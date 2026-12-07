@@ -5,13 +5,16 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import type { Request } from "express";
 import { AuthService } from "../services/auth.service.js";
+import { LoginLockedException } from "../services/login-lock.js";
 import { LoginDto } from "../dtos/login.dto.js";
 import { RefreshTokenDto } from "../dtos/refresh-token.dto.js";
 import { JwtAuthGuard } from "../../../common/guards/jwt-auth.guard.js";
+import { RateLimit } from "../../../common/rate-limit/rate-limit.decorator.js";
 import { CurrentUserResponseDto } from "../dtos/current-user-response.dto.js";
 import { TokenResponseDto } from "../dtos/token-response.dto.js";
 import { ApiErrorResponseDto } from "../../../common/dtos/api-response.dto.js";
@@ -24,15 +27,24 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post("login")
+  @RateLimit("login")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "authenticate with email or username and password" })
   @ApiOkResponse({ description: "Success", type: TokenResponseDto })
   @ApiBadRequestResponse({ description: "Bad Request", type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: "Unauthorized", type: ApiErrorResponseDto })
+  @ApiTooManyRequestsResponse({
+    description: "Locked or limited login. The Retry-After header holds the seconds.",
+    type: ApiErrorResponseDto,
+  })
   async login(@Body() dto: LoginDto, @Req() request: Request) {
     try {
       return await this.auth.login(dto.identifier, dto.password);
     } catch (error) {
+      if (error instanceof LoginLockedException) {
+        request.res?.setHeader("Retry-After", String(error.retryAfterSeconds));
+        this.logger.warn({ event: "login_locked", peerIp: request.socket.remoteAddress });
+      }
       if (error instanceof UnauthorizedException) {
         this.logger.warn({ event: "login_rejected", peerIp: request.socket.remoteAddress });
       }
@@ -41,6 +53,7 @@ export class AuthController {
   }
 
   @Post("refresh-token")
+  @RateLimit("refresh")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "submit a valid access token to get a new one with longer expiry" })
   @ApiOkResponse({ description: "Success", type: TokenResponseDto })
@@ -51,6 +64,7 @@ export class AuthController {
   }
 
   @Get("me")
+  @RateLimit("session")
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: "Get the current authenticated user" })

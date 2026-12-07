@@ -20,8 +20,13 @@ export function fetchBehavioralTemplates(accessToken: string) {
   return getRequest("behavioral-assessment", accessToken);
 }
 
-export function fetchBehavioralTemplate(accessToken: string, templateId: string) {
-  return getRequest(`behavioral-assessment/${templateId}`, accessToken);
+export function fetchBehavioralTemplate(accessToken: string, templateId: string, version?: number) {
+  const suffix = version ? `/versions/${version}` : "";
+  return getRequest(`behavioral-assessment/${templateId}${suffix}`, accessToken);
+}
+
+export function fetchBehavioralTemplateVersions(accessToken: string, templateId: string) {
+  return getRequest(`behavioral-assessment/${templateId}/versions`, accessToken);
 }
 
 function postRequest(path: string, accessToken: string, body?: unknown) {

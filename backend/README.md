@@ -23,7 +23,7 @@ The PMS API: a NestJS 12 service with JWT authentication, employee records, KPI 
 | `GET /kpi-goals`, `GET /kpi-goals/:id`         | List KPI goal templates, and one with its indicator tree  |
 | `POST /kpi-goals/create`                       | Create a draft template                                   |
 | `POST /kpi-goals/:id/update`                   | Replace the draft version                                 |
-| `POST /kpi-goals/:id/published`, `POST /kpi-goals/:id/archived` | Publish the draft, archive a template   |
+| `POST /kpi-goals/:id/published` | Publish the draft   |
 | `GET /behavioral-assessment`, `GET /behavioral-assessment/:id` | List templates, and one with its section tree |
 | `POST /behavioral-assessment/create`, `POST /behavioral-assessment/:id/update`, `POST /behavioral-assessment/:id/published` | Create, replace the draft, publish |
 

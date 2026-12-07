@@ -4,10 +4,8 @@ import { useState, useTransition } from "react";
 import type { GoalTemplateDetailResponseDto } from "@pms/shared-types";
 
 import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
-import {
-  KpiGoalTemplateEditor,
-  type KpiGoalTemplate,
-} from "@/features/review-templates/components/kpi-goal-template-editor";
+import { KpiGoalTemplateEditor } from "@/features/review-templates/components/kpi-goal-template-editor";
+import type { KpiGoalTemplate } from "@/features/review-templates/services/kpi-goal-template-model";
 import { GOAL_TEMPLATE_PATH } from "@/constants/goal-template-path";
 import { fromGoalTemplateDetail } from "@/features/review-templates/services/goal-template-editor-state";
 import { PUBLISH_CONFIRMATION } from "@/features/review-templates/services/publish-confirmation";
@@ -64,7 +62,7 @@ export function GoalTemplateEditForm({ detail, positions }: GoalTemplateEditForm
         title={pending?.intent === "update" ? "Update this template?" : PUBLISH_CONFIRMATION.title}
         description={
           pending?.intent === "update"
-            ? `This publishes version ${(currentVersion ?? 0) + 1}. Cycles that already use version ${currentVersion} keep it.`
+            ? `Your changes will be published as version ${(currentVersion ?? 0) + 1}. Review cycles already using version ${currentVersion} won't change.`
             : PUBLISH_CONFIRMATION.description
         }
         confirmLabel={pending?.intent === "update" ? "Update Template" : PUBLISH_CONFIRMATION.confirmLabel}

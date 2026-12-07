@@ -7,8 +7,9 @@ import {
   type GoalTemplateListParams,
 } from "@/features/review-templates/services/goal-template-selection";
 
-const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+const { replace, savePageSize } = vi.hoisted(() => ({ replace: vi.fn(), savePageSize: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace }) }));
+vi.mock("@/services/save-page-size", () => ({ savePageSize }));
 
 const PATH = "/reviews/templates/kpi-goal-template";
 const ROW = {
@@ -21,7 +22,6 @@ const ROW = {
   currentVersion: 1,
   publishedBy: null,
   publishedAt: null,
-  archivedAt: null,
   createdAt: "2026-11-01T00:00:00.000Z",
   updatedAt: "2026-11-05T00:00:00.000Z",
   indicatorCount: 3,
@@ -34,17 +34,29 @@ function renderListing(params: Partial<GoalTemplateListParams> = {}, total = 30)
   );
 }
 
-beforeEach(() => replace.mockReset());
+beforeEach(() => {
+  replace.mockReset();
+  savePageSize.mockReset();
+});
 
 describe("GoalTemplateListing", () => {
-  it("shows the position, its version, the indicator count, and the status as words", () => {
+  // The rows per page is a cookie of the person: the address holds the page and the filters only.
+  it("keeps the rows per page in the cookie, and out of the address", async () => {
+    renderListing({ page: 2 });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("combobox", { name: /rows per page/i }));
+    await user.click(await screen.findByRole("option", { name: "50" }));
+
+    expect(savePageSize).toHaveBeenCalledWith(50);
+    expect(replace).toHaveBeenLastCalledWith(PATH, { scroll: false });
+  });
+
+  it("shows the template, the indicator count, and the status as words", () => {
     renderListing();
 
-    expect(screen.getByRole("link", { name: /Software Engineer Performance Goals/ }).getAttribute("href")).toBe(
-      `${PATH}/${ROW.templateId}`,
-    );
-    expect(screen.getByText("Version 1")).toBeTruthy();
-    expect(screen.getByText("3")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Software Engineer Performance Goals" }).getAttribute("href")).toBe(`${PATH}/${ROW.templateId}`);
+    expect(within(screen.getByRole("table")).getByText("3")).toBeTruthy();
     expect(within(screen.getByRole("table")).getByText("Published")).toBeTruthy();
   });
 
@@ -54,6 +66,13 @@ describe("GoalTemplateListing", () => {
     const row = within(screen.getByRole("row", { name: /Software Engineer Performance Goals/ }));
     expect(row.getByRole("link", { name: /Software Engineer Performance Goals/ })).toBeTruthy();
     expect(row.getByText("Software Engineer")).toBeTruthy();
+  });
+
+  it("lets a long column heading wrap, so it never covers the next one", () => {
+    renderListing();
+
+    // The shared table header does not wrap by itself.
+    expect(screen.getByRole("table").closest("[class*='min-w-2xl']")?.className).toContain("[&_th]:whitespace-normal");
   });
 
   it("falls back to the position title for an older template with no name", () => {
@@ -69,20 +88,12 @@ describe("GoalTemplateListing", () => {
     expect(screen.getByRole("link", { name: /Software Engineer/ })).toBeTruthy();
   });
 
-  it("puts the tab in the URL and goes back to page 1", async () => {
-    renderListing({ page: 2 });
-
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Draft" }));
-
-    expect(replace).toHaveBeenLastCalledWith(`${PATH}?tab=draft`, { scroll: false });
-  });
-
   it("puts the page in the URL and keeps the other filters", async () => {
-    renderListing({ tab: "published", q: "eng" });
+    renderListing({ status: "published", q: "eng" });
 
     await userEvent.setup().click(screen.getByRole("button", { name: /next/i }));
 
-    expect(replace).toHaveBeenLastCalledWith(`${PATH}?tab=published&q=eng&page=2`, {
+    expect(replace).toHaveBeenLastCalledWith(`${PATH}?status=published&q=eng&page=2`, {
       scroll: false,
     });
   });
@@ -100,9 +111,9 @@ describe("GoalTemplateListing", () => {
   });
 
   it("clears the search and the status together", async () => {
-    renderListing({ status: "archived", q: "eng" });
+    renderListing({ status: "draft", q: "eng" });
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Clear filters" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Clear Filters" }));
 
     await waitFor(() => expect(replace).toHaveBeenLastCalledWith(PATH, { scroll: false }));
   });
@@ -120,12 +131,17 @@ describe("GoalTemplateListing", () => {
     expect(screen.getByText("No records match these filters.")).toBeTruthy();
   });
 
-  it("shows the status filter on the All tab only", () => {
-    renderListing();
-    expect(screen.getByRole("combobox", { name: /status/i })).toBeTruthy();
+  it("puts a chosen status in the URL and goes back to page 1", async () => {
+    renderListing({ page: 2 });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("combobox", { name: /status/i }));
+    await user.click(await screen.findByRole("option", { name: "Draft" }));
+
+    expect(replace).toHaveBeenLastCalledWith(`${PATH}?status=draft`, { scroll: false });
   });
 
-  it("offers Draft and Published in the status filter, and no Archived", async () => {
+  it("offers every status in the filter: draft and published", async () => {
     renderListing();
 
     await userEvent.setup().click(screen.getByRole("combobox", { name: /status/i }));
@@ -133,15 +149,10 @@ describe("GoalTemplateListing", () => {
     const options = await screen.findAllByRole("option");
 
     expect(options.map((option) => option.textContent)).toEqual([
-      "All statuses",
+      "All Statuses",
       "Draft",
       "Published",
     ]);
   });
 
-  it("hides the status filter on the Draft and Published tabs", () => {
-    renderListing({ tab: "draft" });
-
-    expect(screen.queryByRole("combobox", { name: /status/i })).toBeNull();
-  });
 });

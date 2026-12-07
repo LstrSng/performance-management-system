@@ -1,5 +1,16 @@
 "use client";
 
+import { XIcon } from "lucide-react";
+
+import {
+  DIALOG_BOX_CLASS,
+  DIALOG_CLOSE_CLASS,
+  DIALOG_DESTRUCTIVE_CLASS,
+  DIALOG_FOOTER_CLASS,
+  DIALOG_HEAD_CLASS,
+  DIALOG_TITLE_CLASS,
+  DIALOG_WORDS_CLASS,
+} from "@/components/molecules/dialog-layout";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -7,7 +18,6 @@ import {
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
-  AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
@@ -16,6 +26,10 @@ interface ConfirmationDialogProps {
   title: string;
   description: string;
   confirmLabel: string;
+  /** The words of the button that changes nothing. */
+  cancelLabel?: string;
+  /** True when confirming throws work away: the button is red. */
+  isDestructive?: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -25,6 +39,8 @@ export function ConfirmationDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Cancel",
+  isDestructive = false,
   onClose,
   onConfirm,
 }: ConfirmationDialogProps) {
@@ -35,16 +51,23 @@ export function ConfirmationDialog({
         if (!next) onClose();
       }}
     >
-      <AlertDialogContent className="rounded-pms-overlay">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-pms-touch">
-            Cancel
+      <AlertDialogContent className={`${DIALOG_BOX_CLASS} data-[size=default]:sm:max-w-md`}>
+        <div data-slot="dialog-head" className={DIALOG_HEAD_CLASS}>
+          <AlertDialogTitle className={DIALOG_TITLE_CLASS}>{title}</AlertDialogTitle>
+          <AlertDialogCancel variant="ghost" size="icon" aria-label="Close" className={DIALOG_CLOSE_CLASS}>
+            <XIcon aria-hidden="true" />
           </AlertDialogCancel>
-          <AlertDialogAction className="min-h-pms-touch" onClick={onConfirm}>
+        </div>
+        <AlertDialogDescription className={DIALOG_WORDS_CLASS}>{description}</AlertDialogDescription>
+        <AlertDialogFooter className={DIALOG_FOOTER_CLASS}>
+          <AlertDialogCancel className="min-h-pms-touch">
+            {cancelLabel}
+          </AlertDialogCancel>
+          <AlertDialogAction
+            variant={isDestructive ? "destructive" : "default"}
+            className={`min-h-pms-touch ${isDestructive ? DIALOG_DESTRUCTIVE_CLASS : ""}`}
+            onClick={onConfirm}
+          >
             {confirmLabel}
           </AlertDialogAction>
         </AlertDialogFooter>

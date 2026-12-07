@@ -1,33 +1,27 @@
-import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { SavedToast } from "@/components/molecules/saved-toast";
 
 const SAVED = {
   draft: {
-    title: "Template saved as a draft",
-    description: "Open it from the list to review it. It is not available to cycles yet.",
+    type: "success",
+    title: "Successfully Saved!",
+    description: "The template has been successfully saved as a draft.",
   },
   published: {
-    title: "Template published",
-    description: "The version is frozen. New cycles can use it.",
+    type: "success",
+    title: "Successfully Published!",
+    description: "The template has been successfully published.",
   },
   updated: {
-    title: "Template updated",
-    description: "A new version is published. Cycles that already use the template keep their version.",
+    type: "success",
+    title: "Successfully Updated!",
+    description: "The template has been successfully updated. Cycles that already use it keep their version.",
   },
-  archived: {
-    title: "Template archived",
-    description: "It is no longer offered to new cycles.",
+  publish_failed: {
+    type: "error",
+    title: "Saved as a draft, not published",
+    description: "The template was saved, but publishing it failed. It stays a draft.",
   },
 } as const;
-
-const PUBLISH_FAILED = {
-  title: "Saved as a draft, not published",
-  description: "The template was saved, but publishing it failed. It stays a draft.",
-} as const;
-
-function isSavedFlag(value: unknown): value is keyof typeof SAVED {
-  return typeof value === "string" && value in SAVED;
-}
 
 /** What happened to the template the user just saved. `saved` is the `?saved=` flag. */
 export function GoalTemplateSavedNotice({
@@ -35,22 +29,8 @@ export function GoalTemplateSavedNotice({
 }: {
   saved: string | string[] | undefined;
 }) {
-  if (saved === "publish_failed") {
-    return (
-      <Alert variant="destructive" role="alert">
-        <CircleAlertIcon aria-hidden="true" />
-        <AlertTitle>{PUBLISH_FAILED.title}</AlertTitle>
-        <AlertDescription>{PUBLISH_FAILED.description}</AlertDescription>
-      </Alert>
-    );
-  }
-  if (!isSavedFlag(saved)) return null;
+  // `in` would also accept inherited keys such as "toString".
+  if (typeof saved !== "string" || !Object.hasOwn(SAVED, saved)) return null;
 
-  return (
-    <Alert role="status">
-      <CircleCheckIcon aria-hidden="true" />
-      <AlertTitle>{SAVED[saved].title}</AlertTitle>
-      <AlertDescription>{SAVED[saved].description}</AlertDescription>
-    </Alert>
-  );
+  return <SavedToast flag={saved} {...SAVED[saved as keyof typeof SAVED]} />;
 }

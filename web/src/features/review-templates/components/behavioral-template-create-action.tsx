@@ -19,7 +19,7 @@ export async function BehavioralTemplateCreateAction() {
       className={buttonVariants({ className: "min-h-pms-touch" })}
     >
       <PlusIcon aria-hidden="true" data-icon="inline-start" />
-      Create Behavioral Assessment Template
+      Create Template
     </Link>
   );
 }

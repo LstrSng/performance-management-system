@@ -8,6 +8,7 @@ export const behavioralQuestionsRowSchema = z.object({
   questionId: idSchema,
   sectionId: idSchema,
   prompt: z.string(),
+  description: z.string().nullable(),
   questionType: behavioralQuestionTypeSchema,
   isRequired: z.boolean(),
   canMarkNotObserved: z.boolean().nullable(),

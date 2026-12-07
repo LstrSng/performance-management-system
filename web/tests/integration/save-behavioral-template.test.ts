@@ -50,7 +50,6 @@ const TREE = {
     currentVersion: 1,
     publishedBy: null,
     publishedAt: null,
-    archivedAt: null,
     createdAt: "2026-11-24T06:00:00.000Z",
     updatedAt: "2026-11-24T06:00:00.000Z",
   },
@@ -108,7 +107,7 @@ describe("createBehavioralTemplate", () => {
   });
 
   it("refuses an unknown intent, before any request", async () => {
-    const result = await createBehavioralTemplate(BODY, "archive");
+    const result = await createBehavioralTemplate(BODY, "remove");
 
     expect(result.message).toBeTruthy();
     expect(postCreateBehavioralTemplate).not.toHaveBeenCalled();

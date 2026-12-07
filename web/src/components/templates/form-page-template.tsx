@@ -6,9 +6,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** Shared with `FormPageSkeleton` so the two never drift apart. */
-const PAGE_CLASS = "grid w-full min-w-0 gap-4 px-3 pt-6";
+const PAGE_CLASS = "grid w-full min-w-0 gap-4 px-pms-gutter pt-6";
 const ACTIONS_CLASS =
-  "sticky bottom-0 z-10 -mx-3 flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-background px-3 py-3";
+  "sticky bottom-0 z-10 -mx-pms-gutter flex min-w-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-background px-pms-gutter py-3";
 
 interface FormPageTemplateProps {
   title: string;

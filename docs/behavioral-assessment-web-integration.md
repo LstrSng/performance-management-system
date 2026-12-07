@@ -1,6 +1,8 @@
 # Behavioral Assessment templates in the web: scope note
 
-Status: **built, browser pass open** (2026-11-24). The list, the builder (create, save as draft, publish), the details page, the edit of a draft, the publish of a draft, and the edit of a published template (its next version) are in the web and the backend. Archive and duplicate wait for backend routes. The state is in `docs/handoffs/2026-11-24-behavioral-template-new-version.md`.
+Update 2026-12-03: a question has an optional description, and there are three more types (multi select, dropdown, title and description). The note below records the earlier state.
+
+Status: **built, browser pass open** (2026-11-24). The list, the builder (create, save as draft, publish), the details page, the edit of a draft, the publish of a draft, and the edit of a published template (its next version) are in the web and the backend. Duplicate waits for a backend route. The state is in `docs/handoffs/2026-11-24-behavioral-template-new-version.md`.
 
 Written 2026-11-24.
 
@@ -29,8 +31,8 @@ Web: only a placeholder page, `web/src/app/(workspace)/reviews/templates/behavio
 ## Open questions for the restart
 
 1. Does the web feature need the company field, or does the backend take the company from the account (as KPI does through `CompanyResolver`)?
-2. Which pages: list, builder, details, edit, and publish? The backend has no archive route.
-3. Answered on 2026-11-24: yes. The PRD gives the same next step for both (a published template: create the next version, or archive). `POST behavioral-assessment/:id/versions` works like the KPI route: it locks the template row, publishes version N+1 frozen at once, and keeps version N as it is.
+2. Which pages: list, builder, details, edit, and publish?
+3. Answered on 2026-11-24: yes. The PRD gives the same next step for both (a published template: create the next version). `POST behavioral-assessment/:id/versions` works like the KPI route: it locks the template row, publishes version N+1 frozen at once, and keeps version N as it is.
 4. Is the backend owner changing `behavioral-assessment`, and in what order relative to the KPI text change?
 
 ## Not in this note

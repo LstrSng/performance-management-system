@@ -161,7 +161,7 @@ describe("EmployeeCreateDialog", () => {
     for (const name of required) {
       const label = labels.find((element) => element.firstChild?.textContent === name);
       expect(label?.textContent).toBe(`${name}*`);
-      expect(label?.querySelector('[data-slot="required-mark"]')?.className).toContain("text-(color:--pms-feedback-error)");
+      expect(label?.querySelector('span[aria-hidden="true"]')?.className).toContain("text-destructive");
       expect(label?.className).toContain("gap-0");
     }
   });
@@ -179,7 +179,7 @@ describe("EmployeeCreateDialog", () => {
   it("is the primary (blue) header button, now that Assign Manager left the header (2026-12-02)", () => {
     renderWithUser(<EmployeeCreateDialog lookups={LOOKUPS} />);
 
-    expect(screen.getByRole("button", { name: "Create Employee" }).className).toContain("bg-primary");
+    expect(screen.getByRole("button", { name: "Create Employee" }).className).toContain("bg-(--pms-button)");
   });
 
   /** The red box at the top of the form; field messages use FieldError instead. */

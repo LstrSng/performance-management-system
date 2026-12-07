@@ -13,6 +13,7 @@ export * from "./behavioral-template-category.enum.js";
 export * from "./behavioral-review-type.enum.js";
 export * from "./review-type.enum.js";
 export * from "./cycle-status.enum.js";
+export * from "./evaluation-type.enum.js";
 export * from "./evaluator-type.enum.js";
 export * from "./accomplishment-status.enum.js";
 export * from "./verification-status.enum.js";

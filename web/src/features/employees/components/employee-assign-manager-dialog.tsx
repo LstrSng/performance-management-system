@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 
+import { RequiredMark } from "@/components/atoms/required-mark";
 import { FormField } from "@/components/molecules/form-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -218,7 +219,7 @@ function AssignManagerForm({
               <fieldset className={LOOKUP_CLASS}>
                 <legend className="mb-2 text-pms-label text-muted-foreground">
                   Manager lookup
-                  <span aria-hidden="true" data-slot="required-mark" className="text-(color:--pms-feedback-error)">*</span>
+                  <RequiredMark />
                 </legend>
                 <Input
                   type="search"

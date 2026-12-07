@@ -1,7 +1,15 @@
+"use client";
+
 import Link from "next/link";
-import type { BehavioralTemplateListResponseDto } from "@pms/shared-types";
+import type { ComponentProps } from "react";
+import {
+  TEMPLATE_VERSION_STATUSES,
+  type BehavioralTemplateListResponseDto,
+} from "@pms/shared-types";
 import { StatusBadge } from "@/components/atoms/status-badge";
+import { TableCard } from "@/components/molecules/table-card";
 import { DataTable } from "@/components/organisms/data-table";
+import { FilteredTable } from "@/components/organisms/filtered-table";
 import {
   Empty,
   EmptyDescription,
@@ -10,24 +18,21 @@ import {
 } from "@/components/ui/empty";
 import { BEHAVIORAL_TEMPLATE_PATH } from "@/constants/behavioral-template-path";
 import {
-  BEHAVIORAL_REVIEW_TYPE_LABELS,
-  BEHAVIORAL_TEMPLATE_CATEGORY_LABELS,
   TEMPLATE_VERSION_STATUS_LABELS,
   TEMPLATE_VERSION_STATUS_TONES,
 } from "@/constants/domain-labels";
-import { formatTemplateDate } from "@/features/review-templates/services/goal-template-format";
+import { TABLE_NAME_LINK_CLASS } from "@/constants/table-name-link";
+import { formatWorkspaceDate } from "@/utils/workspace-date";
 
 type BehavioralTemplateRow = BehavioralTemplateListResponseDto[number];
 
+// Headings and values wrap, and the table scrolls before a column gets too narrow. A phone stacks the rows instead.
 const TABLE_LAYOUT =
-  "@container min-w-0 [&_table]:min-w-xl [&_table]:table-fixed " +
-  "[&_thead]:bg-muted [&_thead_tr:hover]:bg-transparent " +
-  "[&_th]:px-4 [&_th]:text-pms-label [&_th]:text-muted-foreground " +
-  "[&_td]:px-4 [&_td]:py-3 [&_td]:whitespace-normal";
+  "min-w-0 sm:[&_table]:min-w-2xl [&_th]:whitespace-normal [&_td]:whitespace-normal sm:[&_th_button]:whitespace-normal sm:[&_th:first-child]:w-1/4";
 
 /**
  * A template made before the name column existed has no name: a short id names
- * it, and its missing category and review type read as not set.
+ * it, and a missing description reads as not set.
  */
 export function BehavioralTemplateList({
   templates,
@@ -50,63 +55,78 @@ export function BehavioralTemplateList({
     );
   }
 
+  const columns: ComponentProps<typeof DataTable<BehavioralTemplateRow>>["columns"] = [
+    {
+      id: "template",
+      heading: "Template Name",
+      renderCell: (row) => (
+        <Link href={`${BEHAVIORAL_TEMPLATE_PATH}/${row.templateId}`} className={TABLE_NAME_LINK_CLASS}>
+          <span className="wrap-break-word">{row.name ?? `Template ${row.templateId.slice(0, 8)}`}</span>
+        </Link>
+      ),
+    },
+    {
+      id: "description",
+      heading: "Description",
+      renderCell: (row) => <span className="wrap-break-word">{row.description || "Not set"}</span>,
+    },
+    {
+      id: "questions",
+      heading: "Questions",
+      renderCell: (row) => <span className="tabular-nums">{row.questionCount}</span>,
+    },
+    {
+      id: "updated",
+      heading: "Last Updated",
+      renderCell: (row) => <span className="tabular-nums">{formatWorkspaceDate(row.updatedAt)}</span>,
+    },
+    {
+      id: "status",
+      heading: "Status",
+      renderCell: (row) => (
+        <StatusBadge label={TEMPLATE_VERSION_STATUS_LABELS[row.status]} tone={TEMPLATE_VERSION_STATUS_TONES[row.status]} />
+      ),
+    },
+  ];
+  const getRowId = (row: BehavioralTemplateRow) => row.templateId;
+  const empty = "No behavioral assessment templates yet";
+
+  if (isLoading) {
+    return (
+      <div className={TABLE_LAYOUT}>
+        <TableCard>
+          <DataTable<BehavioralTemplateRow>
+            caption="Behavioral assessment templates"
+            rows={templates}
+            isLoading
+            getRowId={getRowId}
+            emptyMessage={empty}
+            columns={columns}
+          />
+        </TableCard>
+      </div>
+    );
+  }
+
   return (
     <div className={TABLE_LAYOUT}>
-      <DataTable<BehavioralTemplateRow>
+      <FilteredTable<BehavioralTemplateRow>
         caption="Behavioral assessment templates"
         rows={templates}
-        isLoading={isLoading}
-        getRowId={(row) => row.templateId}
-        emptyMessage="No behavioral assessment templates yet"
-        columns={[
-          {
-            id: "template",
-            heading: "Template",
-            renderCell: (row) => (
-              <Link
-                href={`${BEHAVIORAL_TEMPLATE_PATH}/${row.templateId}`}
-                className="group/link inline-grid min-h-pms-touch content-center gap-0.5 rounded-pms-control"
-              >
-                <span className="font-semibold text-primary group-hover/link:underline group-focus-visible/link:underline">
-                  {row.name ?? `Template ${row.templateId.slice(0, 8)}`}
-                </span>
-                <span className="text-pms-label text-muted-foreground">
-                  Version {row.currentVersion}
-                </span>
-              </Link>
-            ),
-          },
-          {
-            id: "category",
-            heading: "Category",
-            renderCell: (row) =>
-              row.category ? BEHAVIORAL_TEMPLATE_CATEGORY_LABELS[row.category] : "Not set",
-          },
-          {
-            id: "review-type",
-            heading: "Review type",
-            renderCell: (row) =>
-              row.reviewType ? BEHAVIORAL_REVIEW_TYPE_LABELS[row.reviewType] : "Not set",
-          },
+        columns={columns}
+        getRowId={getRowId}
+        emptyMessage={empty}
+        noMatchMessage="No templates match these filters."
+        searchPlaceholder="Search templates..."
+        searchText={(row) => `${row.name ?? ""} ${row.description ?? ""}`}
+        sortDates={{ updated: (row) => row.updatedAt }}
+        filters={[
           {
             id: "status",
-            heading: "Status",
-            renderCell: (row) => (
-              <StatusBadge
-                label={TEMPLATE_VERSION_STATUS_LABELS[row.status]}
-                tone={TEMPLATE_VERSION_STATUS_TONES[row.status]}
-              />
-            ),
-          },
-          {
-            id: "updated",
-            heading: "Last updated",
-            align: "end",
-            renderCell: (row) => (
-              <span className="text-muted-foreground">
-                {formatTemplateDate(row.updatedAt)}
-              </span>
-            ),
+            label: "Status",
+            allLabel: "All Statuses",
+            options: TEMPLATE_VERSION_STATUSES.map((value) => ({ value, label: TEMPLATE_VERSION_STATUS_LABELS[value] })),
+            matches: (row, value) => row.status === value,
           },
         ]}
       />

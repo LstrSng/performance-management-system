@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Pagination,
   PaginationContent,
+  PaginationEllipsis,
   PaginationItem,
 } from "@/components/ui/pagination";
 import {
@@ -27,6 +28,21 @@ interface ListingPaginationProps {
   onPageSizeChange: (pageSize: number) => void;
 }
 
+/** The first page, the last, and the pages beside the current one. A null stands for a gap. */
+function pageItems(current: number, count: number): (number | null)[] {
+  const shown = [...new Set([1, current - 1, current, current + 1, count])]
+    .filter((page) => page >= 1 && page <= count)
+    .sort((a, b) => a - b);
+  return shown.flatMap((page, index) => {
+    const step = page - (shown[index - 1] ?? 0);
+    // A gap of one page shows that page: an ellipsis would hide only one number.
+    if (step === 2) return [page - 1, page];
+    return step > 2 ? [null, page] : [page];
+  });
+}
+
+const PAGE_BUTTON_CLASS = "min-h-pms-touch min-w-pms-touch rounded-pms-control tabular-nums";
+
 export function ListingPagination({
   page,
   pageSize,
@@ -40,19 +56,25 @@ export function ListingPagination({
   const currentPage = Math.min(Math.max(1, page), pageCount);
   const firstRow = totalRows === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const lastRow = Math.min(currentPage * pageSize, totalRows);
+  const ref = useRef<HTMLDivElement>(null);
+  // The pager sits under the rows: another page shows from the top of the body that scrolls.
+  useEffect(() => {
+    const body = ref.current?.closest('[data-slot="pinned-body"]');
+    if (body) body.scrollTop = 0;
+  }, [currentPage]);
 
   return (
-    <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2">
+    <div ref={ref} className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2">
       <p
         role="status"
-        className="text-pms-label tabular-nums text-muted-foreground"
+        className="me-auto text-pms-label tabular-nums text-muted-foreground"
       >
         {totalRows === 0
-          ? "No results"
-          : `${firstRow}–${lastRow} of ${totalRows} results`}
+          ? "No records"
+          : `Showing ${firstRow}–${lastRow} of ${totalRows} records`}
       </p>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Label htmlFor={pageSizeId} className="text-pms-label">
+      <div className="min-w-0">
+        <Label htmlFor={pageSizeId} className="sr-only">
           Rows per page
         </Label>
         <Select
@@ -63,13 +85,13 @@ export function ListingPagination({
         >
           <SelectTrigger
             id={pageSizeId}
-            className="min-h-pms-touch min-w-pms-touch rounded-pms-control text-pms-label"
+            className="min-h-pms-touch min-w-pms-touch rounded-pms-control"
           >
-            <SelectValue>{pageSize}</SelectValue>
+            <SelectValue>{pageSize} per page</SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent alignItemWithTrigger={false}>
             {pageSizes.map((size) => (
-              <SelectItem key={size} value={size}>
+              <SelectItem key={size} value={size} className="min-h-pms-touch">
                 {size}
               </SelectItem>
             ))}
@@ -77,7 +99,7 @@ export function ListingPagination({
         </Select>
       </div>
       <Pagination aria-label="Listing pagination" className="mx-0 w-auto">
-        <PaginationContent className="flex-wrap gap-2">
+        <PaginationContent className="flex-wrap justify-end gap-2">
           <PaginationItem>
             <Button
               type="button"
@@ -85,7 +107,7 @@ export function ListingPagination({
               size="icon"
               aria-label="Previous page"
               disabled={currentPage === 1}
-              className="min-h-pms-touch min-w-pms-touch rounded-pms-control"
+              className={PAGE_BUTTON_CLASS}
               onClick={() => onPageChange(currentPage - 1)}
             >
               <ChevronLeft
@@ -94,9 +116,28 @@ export function ListingPagination({
               />
             </Button>
           </PaginationItem>
-          <PaginationItem className="text-pms-label tabular-nums">
+          <PaginationItem className="text-pms-label tabular-nums sm:hidden">
             Page {currentPage} of {pageCount}
           </PaginationItem>
+          {pageItems(currentPage, pageCount).map((item, index) => (
+            <PaginationItem key={item ?? `gap-${index}`} className="hidden sm:block">
+              {item === null ? (
+                <PaginationEllipsis />
+              ) : (
+                <Button
+                  type="button"
+                  variant={item === currentPage ? "default" : "outline"}
+                  size="icon"
+                  aria-label={`Page ${item}`}
+                  aria-current={item === currentPage ? "page" : undefined}
+                  className={PAGE_BUTTON_CLASS}
+                  onClick={() => onPageChange(item)}
+                >
+                  {item}
+                </Button>
+              )}
+            </PaginationItem>
+          ))}
           <PaginationItem>
             <Button
               type="button"
@@ -104,7 +145,7 @@ export function ListingPagination({
               size="icon"
               aria-label="Next page"
               disabled={currentPage === pageCount}
-              className="min-h-pms-touch min-w-pms-touch rounded-pms-control"
+              className={PAGE_BUTTON_CLASS}
               onClick={() => onPageChange(currentPage + 1)}
             >
               <ChevronRight
@@ -119,21 +160,18 @@ export function ListingPagination({
   );
 }
 
-/** Result count on the left, page size and pager on the right. */
+/** Record count on the left, page size and pager on the right. */
 export function ListingPaginationSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex w-full min-w-0 flex-wrap items-center justify-between gap-2"
+      className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2"
     >
-      <Skeleton className="h-[1lh] w-40 text-pms-label" />
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Skeleton className="h-[1lh] w-24 text-pms-label" />
-        <Skeleton className="h-pms-touch w-pms-touch rounded-pms-control" />
-        <Skeleton className="h-pms-touch w-pms-touch rounded-pms-control" />
-        <Skeleton className="h-[1lh] w-20 text-pms-label" />
-        <Skeleton className="h-pms-touch w-pms-touch rounded-pms-control" />
-      </div>
+      <Skeleton className="me-auto h-[1lh] w-40 text-pms-label" />
+      <Skeleton className="h-pms-touch w-32 rounded-pms-control" />
+      <Skeleton className="h-pms-touch w-pms-touch rounded-pms-control" />
+      <Skeleton className="h-pms-touch w-pms-touch rounded-pms-control" />
+      <Skeleton className="h-pms-touch w-pms-touch rounded-pms-control" />
     </div>
   );
 }

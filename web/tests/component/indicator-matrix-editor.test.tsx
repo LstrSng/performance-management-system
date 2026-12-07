@@ -1,12 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  KpiGoalTemplateEditor,
-  type Indicator,
-  type KpiGoalTemplate,
-  type SaveIntent,
-} from "@/features/review-templates/components/kpi-goal-template-editor";
+import { KpiGoalTemplateEditor } from "@/features/review-templates/components/kpi-goal-template-editor";
+import type {
+  Indicator,
+  KpiGoalTemplate,
+  SaveIntent,
+} from "@/features/review-templates/services/kpi-goal-template-model";
 import {
   matrixOfKind,
   noMatrix,
@@ -247,6 +247,13 @@ describe("a custom reference table", () => {
     await user.click(screen.getByRole("button", { name: "Remove column 1" }));
     expect(screen.queryByLabelText("Row 2, column 3")).toBeNull();
     expect(screen.getByLabelText("Column 1 label")).toHaveValue("Guidance");
+  });
+
+  it("keeps the last column and the last row, which cannot be removed", () => {
+    renderEditor({ ...table(), columns: ["Criteria"], rows: [["Quality"]] });
+
+    expect(screen.getByRole("button", { name: "Remove column 1" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove row 1" })).toBeDisabled();
   });
 
   it("sends the table cells the user typed", async () => {

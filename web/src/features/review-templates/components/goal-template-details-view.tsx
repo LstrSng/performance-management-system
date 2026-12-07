@@ -21,14 +21,16 @@ import { publishGoalTemplate } from "@/features/review-templates/services/manage
 interface GoalTemplateDetailsViewProps {
   detail: GoalTemplateDetailResponseDto;
   positions: readonly { value: string; label: string }[];
+  /** An older version that the page shows: it has no action. */
+  shownVersion?: number;
 }
 
 /**
  * The details page: the builder layout, read-only. A draft offers Edit Draft and
  * Publish Template. A published template offers Edit Template, and stays
- * editable. An archived one has no actions.
+ * editable.
  */
-export function GoalTemplateDetailsView({ detail, positions }: GoalTemplateDetailsViewProps) {
+export function GoalTemplateDetailsView({ detail, positions, shownVersion }: GoalTemplateDetailsViewProps) {
   const [message, setMessage] = useState("");
   const [asking, setAsking] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -63,12 +65,12 @@ export function GoalTemplateDetailsView({ detail, positions }: GoalTemplateDetai
               tone={TEMPLATE_VERSION_STATUS_TONES[status]}
             />
             {currentVersion !== null && (
-              <span className="text-muted-foreground">Version {currentVersion}</span>
+              <span className="text-muted-foreground">Version {shownVersion ?? currentVersion}</span>
             )}
           </span>
         }
         headerActions={
-          status === "draft" ? (
+          shownVersion ? null : status === "draft" ? (
             <>
               <Link
                 href={editHref}
@@ -85,11 +87,11 @@ export function GoalTemplateDetailsView({ detail, positions }: GoalTemplateDetai
                 Publish Template
               </Button>
             </>
-          ) : status === "published" ? (
+          ) : (
             <Link href={editHref} className={buttonVariants({ className: "min-h-pms-touch" })}>
               Edit Template
             </Link>
-          ) : null
+          )
         }
       />
       <ConfirmationDialog

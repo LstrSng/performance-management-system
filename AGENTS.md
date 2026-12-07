@@ -39,12 +39,52 @@ Apply to every change to production code: a feature, a bug fix, or a refactor. D
 5. Report the red run and the green run in the closing message, each with its command and result.
 6. Load the `test-driven-development` skill when available.
 
+## Split a large file
+
+Apply when a file passes 300 lines or holds more than one domain, and a split is asked for. A split changes no behavior: it never mixes with a feature or a fix. Where this section differs from the `split-file` skill, this section wins.
+
+1. Load the `split-file` skill. It reads its own reference files: module organization and naming conventions.
+2. Map the responsibilities first. Stop when the file is one cohesive domain under 250 lines.
+3. Move the code exactly, with no barrel and no `export *`. Delete the original file when nothing is left in it, or keep it as the shell. Update every consumer import by hand. A type or a constant that a component and a service share lives in `services/` or `constants/`.
+4. Aim for each new file under 250 lines. A shell that stays above it because it is one cohesive component is allowed when the report says why.
+5. Run the full suite green before and after. A split has no red run: write a unit test for each new exported pure function and prove it by mutation (break a rule, see the test fail, restore it). Say in the report that the split ran under a green suite.
+6. Commit one file per commit, apart from any feature change.
+
 ## Security
 
 - Apply `security-best-practices` during every module or feature implementation when the skill is available. Validate external input at the server boundary, enforce authorization where data is accessed or changed, parameterize database queries, and keep secrets out of code, logs, and client responses. Check cookie flags and token handling when the change affects authentication.
 - Before reporting a module complete, use `security-auditor` to review all affected layers. If the skill is unavailable, perform the review manually. Check authentication, authorization, input handling, sensitive data, and changed dependencies as applicable. Report verified findings with severity and file references, and state which checks remain unverified.
 - Use named skills when available. Apply the rules in these tracked instructions even when a skill is missing from the local install.
-- Get a second review (a reviewer agent, a senior developer, or a stronger model) before you commit to an approach on a complex change: work across workspaces, an access rule or schema decision, a new shared contract, or a bug that resists a first fix. Get it again before you report the work complete.
+
+## Second review
+
+A second reviewer finds what the author misses, most of all while the approach can still change.
+
+Ask for a review:
+
+1. On every plan, before you show it for approval, and again after a change to its approach, scope, or risks.
+2. Before you edit code that no reviewed plan covers, for: work across workspaces, authentication or an access rule, a database schema or migration script, a new shared contract, or a step that is hard to undo.
+3. When you are stuck: a bug that resists a first fix, an error that returns, or evidence that does not fit.
+4. Before you leave an approach that a review accepted.
+5. Before you report the work complete. Save the work first.
+
+Ask also when a second view can make the implementation stronger, for example a choice between two designs, an edge case you cannot settle, or a test that may prove less than it claims. A question, a read, or a small dictated edit with no plan needs no review.
+
+The reviewer is a reviewer agent, a senior developer, or a stronger model. Give it the plan or the change, the constraints, and the evidence. Apply each finding, or write why you do not. When your evidence contradicts a finding, show the reviewer the conflict before you choose. A review never replaces the approval of the user.
+
+If no review is possible, say so in the plan or the closing message and call the work unreviewed.
+
+## Reply style (always on)
+
+Applies to replies in chat, not to code, commit messages, documentation, or handoffs.
+
+The shape comes first. For a task (fix, build, run, write), the first line is the result or the next action, multi-step work is numbered, and one `Next:` line ends the reply only when something is left to do. For a question or a conversation, answer in plain prose with no step list and no `Next:` line. When the reader asks to explain or walk through, explain in full with headings. Keep a list to five items: group a longer one, and drop nothing from it. Say where the work stands, so the reply makes sense without earlier messages. Give a time estimate only when evidence supports it.
+
+Inside that shape, the words follow the Caveman tier `full` by default: short sentences or fragments, no filler. `/caveman lite`, `/caveman full`, `/caveman ultra`, and `/caveman off` change the tier for the session. A conversation or an explanation uses complete sentences.
+
+Brevity never removes code, commands, paths, error text, negations, units, failed or unverified checks, security warnings, or the confirmation of an irreversible action: write warnings and confirmations in normal prose. The reports that these rules require (Lean Report, red and green runs, security findings) stay, after the answer and before the `Next:` line. When two rules conflict, safety and accuracy win, then shape, then brevity.
+
+These rules are complete on their own. When available, the `caveman` and `adhd-communication-adapter` skills hold examples (the second also in its `references/` folder): open them for an example, not in every session.
 
 ## Project rules
 
@@ -52,7 +92,7 @@ Apply to every change to production code: a feature, a bug fix, or a refactor. D
 - No emojis in code, comments, or commit messages. No em dashes: use a colon, parentheses, or a new sentence. No Latin abbreviations: write "for example", "that is", "and so forth".
 - Follow the Test-driven development rules above: the failing test comes first.
 - Validate external input at the boundary. Use shared Zod schemas where applicable and the existing Nest DTO validators for DTO-backed API routes. Hardcode no secret, connection string, or token. Log no secret.
-- Replies use the Caveman style at tier `ultra`. Keep code, commands, paths, and negations exact.
+- Replies follow the Reply style section above.
 
 ## Code style
 

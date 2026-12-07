@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { KpiGoalTemplate } from "@/features/review-templates/components/kpi-goal-template-editor";
+import type { KpiGoalTemplate } from "@/features/review-templates/services/kpi-goal-template-model";
 import { noMatrix } from "@/features/review-templates/services/indicator-matrix";
 import { toSaveGoalTemplateRequest } from "@/features/review-templates/services/template-requests";
 

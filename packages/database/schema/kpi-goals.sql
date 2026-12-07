@@ -11,11 +11,10 @@ CREATE TABLE IF NOT EXISTS pms.kpi_goal_templates (
     -- name: required for a new template, in the API. NULL for rows made before the column existed.
     name            text,
     description     text,
-    status          text NOT NULL CHECK (status IN ('draft','published','archived')),
+    status          text NOT NULL CHECK (status IN ('draft','published')),
     current_version integer NOT NULL DEFAULT 0,
     published_by    uuid,
     published_at    timestamptz,
-    archived_at     timestamptz,
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now()
 );

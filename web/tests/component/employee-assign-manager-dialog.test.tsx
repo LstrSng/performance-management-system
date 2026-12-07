@@ -180,7 +180,7 @@ describe("EmployeeAssignManagerDialog", () => {
 
     const legend = screen.getByText("Manager lookup", { selector: "legend", exact: false });
     expect(legend.textContent).toBe("Manager lookup*");
-    expect(legend.querySelector('[data-slot="required-mark"]')).not.toBeNull();
+    expect(legend.querySelector('span[aria-hidden="true"]')?.className).toContain("text-destructive");
   });
 
   it("assigns: is titled Assign Manager and shows the manager lookup only", async () => {

@@ -13,14 +13,15 @@ import { roleCodeSchema, type CurrentUserDto } from "@pms/shared-types";
 import { User } from "../entities/user.entity.js";
 import { EmployeeDomain } from "../../employees/entities/employee-domain.entity.js";
 import { UserRole } from "../entities/user-role.entity.js";
+import { LoginLockedException, nextLoginState, UnknownNameLocks } from "./login-lock.js";
 
-const MAX_FAILED_LOGINS = 5;
-const LOGIN_COOLDOWN_MS = 15 * 60 * 1000;
 // Public dummy hash keeps unknown-account failures on the same bcrypt path.
 const DUMMY_PASSWORD_HASH = "$2b$10$QrE0aGNOnK5bTuVY3sg9xugTU.8fDihC6pXK/mgW.EiwaN56VmHnW";
 
 @Injectable()
 export class AuthService {
+  private readonly unknownNames = new UnknownNameLocks();
+
   constructor(
     @InjectRepository(User)
     private readonly users: Repository<User>,
@@ -37,7 +38,7 @@ export class AuthService {
   async login(identifier: string, password: string) {
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
 
-    const user = await this.dataSource.transaction(async (manager) => {
+    const { user, lockedUntil } = await this.dataSource.transaction(async (manager) => {
       const users = manager.getRepository(User);
       const account = await users.findOne({
         where: isEmail ? { email: identifier } : { username: identifier },
@@ -47,19 +48,19 @@ export class AuthService {
       const isLocked = (account?.loginLockedUntil?.getTime() ?? 0) > now;
       const passwordHash = account && !isLocked ? account.passwordHash : DUMMY_PASSWORD_HASH;
       const matches = await bcrypt.compare(password, passwordHash);
-      if (!account || isLocked) return null;
+      if (!account) return { user: null, lockedUntil: this.unknownNames.fail(identifier, Date.now()) };
+      if (isLocked) return { user: null, lockedUntil: account.loginLockedUntil };
 
-      const previousFailures = account.loginLockedUntil ? 0 : account.failedLoginAttempts;
-      const failedLoginAttempts = matches ? 0 : previousFailures + 1;
-      const loginLockedUntil = failedLoginAttempts >= MAX_FAILED_LOGINS
-        ? new Date(Date.now() + LOGIN_COOLDOWN_MS)
-        : null;
-
-      if (failedLoginAttempts !== account.failedLoginAttempts || account.loginLockedUntil) {
-        await users.update(account.id, { failedLoginAttempts, loginLockedUntil });
+      const next = nextLoginState(account, matches, Date.now());
+      if (next.failedLoginAttempts !== account.failedLoginAttempts || account.loginLockedUntil) {
+        await users.update(account.id, next);
       }
-      return matches ? account : null;
+      return { user: matches ? account : null, lockedUntil: next.loginLockedUntil };
     });
+    // Thrown after the transaction, so the stored count and lock stay.
+    if (lockedUntil) {
+      throw new LoginLockedException(Math.ceil((lockedUntil.getTime() - Date.now()) / 1000));
+    }
     if (!user) {
       throw new UnauthorizedException("Invalid credentials");
     }
@@ -89,6 +90,7 @@ export class AuthService {
       employeeCode: employee?.employeeCode ?? null,
       firstName: employee?.firstName ?? null,
       lastName: employee?.lastName ?? null,
+      company: employee?.company ?? null,
     };
   }
 

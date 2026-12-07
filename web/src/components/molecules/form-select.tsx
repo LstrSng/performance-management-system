@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { cn } from "cn";
 
+import { RequiredMark } from "@/components/atoms/required-mark";
 import {
   Field,
   FieldDescription,
@@ -22,6 +23,7 @@ interface FormSelectProps<Value extends string> {
   value: Value | null;
   options: readonly { value: Value; label: string }[];
   onChange: (value: Value) => void;
+  placeholder?: string;
   description?: string;
   /** Inline error message. Also marks the control invalid. */
   error?: string;
@@ -29,8 +31,6 @@ interface FormSelectProps<Value extends string> {
   disabled?: boolean;
   /** Extra classes for the trigger, merged over the defaults. */
   className?: string;
-  /** Shown while no listed option is chosen. */
-  placeholder?: string;
 }
 
 export function FormSelect<Value extends string>({
@@ -39,12 +39,12 @@ export function FormSelect<Value extends string>({
   value,
   options,
   onChange,
+  placeholder = "Select an option",
   description,
   error,
   required,
   disabled,
   className,
-  placeholder = "Select an option",
 }: FormSelectProps<Value>) {
   const generatedId = useId();
   const id = idProp ?? generatedId;
@@ -60,15 +60,7 @@ export function FormSelect<Value extends string>({
       {/* gap-0: the required mark sits right after the label, with no space. */}
       <FieldLabel htmlFor={id} className="gap-0 text-pms-label">
         {label}
-        {required && (
-          <span
-            aria-hidden="true"
-            data-slot="required-mark"
-            className="text-(color:--pms-feedback-error)"
-          >
-            *
-          </span>
-        )}
+        {required && <RequiredMark />}
       </FieldLabel>
       <Select<Value>
         value={value}

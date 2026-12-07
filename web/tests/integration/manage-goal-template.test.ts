@@ -20,13 +20,11 @@ const api = {
   postUpdateGoalTemplate: vi.fn(),
   postGoalTemplateVersion: vi.fn(),
   postPublishGoalTemplate: vi.fn(),
-  postArchiveGoalTemplate: vi.fn(),
 };
 vi.mock("@/features/review-templates/api/goal-template-requests", () => ({
   postUpdateGoalTemplate: (...args: unknown[]) => api.postUpdateGoalTemplate(...args),
   postGoalTemplateVersion: (...args: unknown[]) => api.postGoalTemplateVersion(...args),
   postPublishGoalTemplate: (...args: unknown[]) => api.postPublishGoalTemplate(...args),
-  postArchiveGoalTemplate: (...args: unknown[]) => api.postArchiveGoalTemplate(...args),
 }));
 
 import {
@@ -151,3 +149,4 @@ describe("publishGoalTemplate", () => {
     expect(api.postPublishGoalTemplate).not.toHaveBeenCalled();
   });
 });
+

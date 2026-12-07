@@ -4,10 +4,8 @@ import { useState, useTransition } from "react";
 
 import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
 import { BEHAVIORAL_TEMPLATE_PATH } from "@/constants/behavioral-template-path";
-import {
-  BehavioralTemplateEditor,
-  type BehavioralTemplate,
-} from "@/features/review-templates/components/behavioral-template-editor";
+import { BehavioralTemplateEditor } from "@/features/review-templates/components/behavioral-template-editor";
+import type { BehavioralTemplate } from "@/features/review-templates/services/behavioral-template-state";
 import { PUBLISH_CONFIRMATION } from "@/features/review-templates/services/publish-confirmation";
 import { createBehavioralTemplate } from "@/features/review-templates/services/save-behavioral-template";
 import { toSaveBehavioralTemplateRequest } from "@/features/review-templates/services/template-requests";

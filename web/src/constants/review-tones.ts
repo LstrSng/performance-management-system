@@ -12,6 +12,15 @@ export const REVIEW_TONE_SURFACE_CLASS = {
   alert: "bg-(--pms-review-alert-surface)",
 } as const satisfies Record<ReviewTone, string>;
 
+/** Text on the surface of the same tone. */
+export const REVIEW_TONE_INK_CLASS = {
+  neutral: "text-(color:--pms-review-neutral-ink)",
+  active: "text-(color:--pms-review-active-ink)",
+  queued: "text-(color:--pms-review-queued-ink)",
+  complete: "text-(color:--pms-review-complete-ink)",
+  alert: "text-(color:--pms-review-alert-ink)",
+} as const satisfies Record<ReviewTone, string>;
+
 export const REVIEW_TONE_ACCENT_CLASS = {
   neutral: "bg-(--pms-review-neutral-accent)",
   active: "bg-(--pms-review-active-accent)",

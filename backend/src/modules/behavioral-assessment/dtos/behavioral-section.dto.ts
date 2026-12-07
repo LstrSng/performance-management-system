@@ -7,6 +7,9 @@ export const BEHAVIORAL_QUESTION_TYPES = [
   'short_answer',
   'paragraph',
   'multiple_choice',
+  'multi_select',
+  'dropdown',
+  'title_description',
 ] as const;
 
 export type BehavioralQuestionType =
@@ -22,7 +25,7 @@ export class ChoiceOptionDto {
 }
 
 export class QuestionDto {
-  @ApiProperty({ description: 'Optional. Generated on create when missing.' })
+  @ApiProperty({ description: 'Accepted and ignored: the server gives every saved question a new id.' })
   @IsOptional()
   @IsString()
   questionId?: string;
@@ -31,7 +34,14 @@ export class QuestionDto {
   @IsString()
   @MinLength(1)
   @MaxLength(2000)
+  @Matches(/\S/, { message: 'prompt must not be blank' })
   prompt: string;
+
+  @ApiProperty({ description: 'The words under the prompt.', required: false })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
 
   @ApiProperty({ enum: BEHAVIORAL_QUESTION_TYPES })
   @IsIn([...BEHAVIORAL_QUESTION_TYPES])
@@ -59,7 +69,7 @@ export class QuestionDto {
 
   @ApiProperty({
     description:
-      'Required for multiple_choice questions, at least two options.',
+      'Required for multiple_choice, multi_select, and dropdown questions, at least two options.',
     required: false,
     type: [ChoiceOptionDto],
   })
@@ -71,7 +81,7 @@ export class QuestionDto {
 }
 
 export class SectionDto {
-  @ApiProperty({ description: 'Optional. Generated on create when missing.' })
+  @ApiProperty({ description: 'Accepted and ignored: the server gives every saved section a new id.' })
   @IsOptional()
   @IsString()
   sectionId?: string;
@@ -80,6 +90,7 @@ export class SectionDto {
   @IsString()
   @MinLength(1)
   @MaxLength(300)
+  @Matches(/\S/, { message: 'title must not be blank' })
   title: string;
 
   @ApiProperty({ default: 0 })

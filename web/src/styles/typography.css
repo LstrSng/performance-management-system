@@ -1,7 +1,7 @@
 /* Dashboard typography */
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-inter);
+  --font-sans: var(--font-poppins);
+  --font-heading: var(--font-poppins);
   --font-mono: var(--font-jetbrains-mono);
 
   /* Page and section titles scale from 320px to 1440px. */
@@ -14,6 +14,11 @@
   --text-pms-section-title--line-height: 1.4;
   --text-pms-section-title--letter-spacing: -0.01em;
   --text-pms-section-title--font-weight: 600;
+
+  /* The title of a card on a detail page: a fixed step, as the dense scale asks. */
+  --text-pms-card-title: 1rem;
+  --text-pms-card-title--line-height: 1.4;
+  --text-pms-card-title--font-weight: 600;
 
   --text-pms-metric: 1.5rem;
   --text-pms-metric--line-height: 1.25;

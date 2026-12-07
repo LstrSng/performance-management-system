@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useId } from "react";
+import { RequiredMark } from "@/components/atoms/required-mark";
 import {
   Field,
   FieldDescription,
@@ -45,15 +46,7 @@ export function FormField({
       {/* gap-0: the required mark sits right after the label, with no space. */}
       <FieldLabel htmlFor={id} className="gap-0 text-pms-label">
         {label}
-        {required && (
-          <span
-            aria-hidden="true"
-            data-slot="required-mark"
-            className="text-(color:--pms-feedback-error)"
-          >
-            *
-          </span>
-        )}
+        {required && <RequiredMark />}
       </FieldLabel>
       {children({
         id,

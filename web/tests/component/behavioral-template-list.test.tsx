@@ -14,42 +14,38 @@ const ROW = {
   currentVersion: 2,
   publishedBy: null,
   publishedAt: null,
-  archivedAt: null,
   createdAt: "2026-11-01T00:00:00.000Z",
   updatedAt: "2026-11-05T00:00:00.000Z",
+  questionCount: 6,
 };
 
 describe("BehavioralTemplateList", () => {
-  it("links each template to its details, named by its name, with its version, category, review type, and status as words", () => {
+  it("keeps five readable columns above a phone: headings wrap, and the table scrolls before a column gets too narrow", () => {
+    render(<BehavioralTemplateList templates={[ROW]} />);
+
+    const layout = screen.getByRole("table").closest("[class*='min-w-2xl']")?.className;
+    expect(layout).toContain("sm:[&_table]:min-w-2xl");
+    // A phone stacks the rows instead, so it takes no minimum width. No column has a fixed width.
+    expect(layout).not.toContain(" [&_table]:min-w");
+    expect(layout).not.toContain("nth-child");
+    expect(layout).toContain("[&_th]:whitespace-normal");
+  });
+
+  it("links each template to its details, named by its name, with its status as words", () => {
     render(<BehavioralTemplateList templates={[ROW]} />);
 
     const row = within(screen.getAllByRole("row")[1]!);
-    expect(row.getByRole("link", { name: /Quarterly Performance Review/ }).getAttribute("href")).toBe(
-      `${PATH}/${ROW.templateId}`,
-    );
-    expect(row.getByText("Version 2")).toBeTruthy();
-    expect(row.getByText("General Performance")).toBeTruthy();
-    expect(row.getByText("Self")).toBeTruthy();
+    expect(row.getByRole("link", { name: "Quarterly Performance Review" }).getAttribute("href")).toBe(`${PATH}/${ROW.templateId}`);
     expect(row.getByText("Published")).toBeTruthy();
   });
 
-  it("names a template made before the name column existed by a short id, and shows its missing details as not set", () => {
-    render(
-      <BehavioralTemplateList
-        templates={[{ ...ROW, name: null, category: null, reviewType: null, status: "draft", currentVersion: 1 }]}
-      />,
-    );
+  it("names a template made before the name column existed by a short id, and its missing description reads as not set", () => {
+    render(<BehavioralTemplateList templates={[{ ...ROW, name: null, status: "draft" }]} />);
 
     const row = within(screen.getAllByRole("row")[1]!);
     expect(row.getByRole("link", { name: /Template 3f2504e0/ })).toBeTruthy();
     expect(row.getByText("Draft")).toBeTruthy();
-    expect(row.getAllByText("Not set").length).toBe(2);
-  });
-
-  it("shows Others for a template with the Others category and review type", () => {
-    render(<BehavioralTemplateList templates={[{ ...ROW, category: "others", reviewType: "others" }]} />);
-
-    expect(within(screen.getAllByRole("row")[1]!).getAllByText("Others")).toHaveLength(2);
+    expect(row.getByText("Not set")).toBeTruthy();
   });
 
   it("says there are no templates, and how to start, when the list is empty", () => {

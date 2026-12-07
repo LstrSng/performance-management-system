@@ -3,7 +3,7 @@ import type { GoalTemplateDetailResponseDto } from "@pms/shared-types";
 import type {
   Indicator,
   KpiGoalTemplate,
-} from "@/features/review-templates/components/kpi-goal-template-editor";
+} from "@/features/review-templates/services/kpi-goal-template-model";
 import {
   noMatrix,
   type IndicatorMatrix,

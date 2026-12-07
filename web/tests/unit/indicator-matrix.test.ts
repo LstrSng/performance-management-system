@@ -1,6 +1,6 @@
 import { indicatorMatrixErrors } from "@pms/shared-types";
 import { describe, expect, it } from "vitest";
-import type { Indicator } from "@/features/review-templates/components/kpi-goal-template-editor";
+import type { Indicator } from "@/features/review-templates/services/kpi-goal-template-model";
 import {
   addScaleRow,
   addTableColumn,

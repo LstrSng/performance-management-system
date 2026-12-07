@@ -2,10 +2,11 @@ import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { fileURLToPath } from "node:url";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppModule, ObserveInstrument } from "./app.module.js";
-import { ApiExceptionFilter, validationException } from "./common/filters/api-exception.filter.js";
+import { ApiExceptionFilter } from "./common/filters/api-exception.filter.js";
+import { globalPipes } from "./common/pipes/global-pipes.js";
+import { globalInterceptors } from "./common/rate-limit/global-interceptors.js";
 import type { Env } from "./config/env.config.js";
 
 async function bootstrap() {
@@ -21,14 +22,8 @@ async function bootstrap() {
     dotfiles: "deny",
   });
 
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      transform: true,
-      forbidNonWhitelisted: true,
-      exceptionFactory: validationException,
-    }),
-  );
+  app.useGlobalPipes(...globalPipes());
+  app.useGlobalInterceptors(...globalInterceptors());
   // Every failed request leaves as the error envelope of @pms/shared-types.
   app.useGlobalFilters(new ApiExceptionFilter());
 

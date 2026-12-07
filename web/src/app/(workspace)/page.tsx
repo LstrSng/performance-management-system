@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 export default function DashboardPage() {
   return (
-    <div className="w-full min-w-0 px-3 py-6">
+    <div className="w-full min-w-0 px-pms-gutter py-6">
       <PageHeader
         title="Dashboard"
         description="HRDotNet Performance Management"

@@ -3,10 +3,8 @@
 import { useState, useTransition } from "react";
 
 import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
-import {
-  KpiGoalTemplateEditor,
-  type KpiGoalTemplate,
-} from "@/features/review-templates/components/kpi-goal-template-editor";
+import { KpiGoalTemplateEditor } from "@/features/review-templates/components/kpi-goal-template-editor";
+import type { KpiGoalTemplate } from "@/features/review-templates/services/kpi-goal-template-model";
 import { GOAL_TEMPLATE_PATH } from "@/constants/goal-template-path";
 import { createGoalTemplate } from "@/features/review-templates/services/create-goal-template";
 import { PUBLISH_CONFIRMATION } from "@/features/review-templates/services/publish-confirmation";

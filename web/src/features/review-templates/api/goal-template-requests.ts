@@ -20,8 +20,13 @@ export function fetchGoalTemplates(accessToken: string) {
   return getRequest("kpi-goals", accessToken);
 }
 
-export function fetchGoalTemplate(accessToken: string, templateId: string) {
-  return getRequest(`kpi-goals/${templateId}`, accessToken);
+export function fetchGoalTemplate(accessToken: string, templateId: string, version?: number) {
+  const suffix = version ? `/versions/${version}` : "";
+  return getRequest(`kpi-goals/${templateId}${suffix}`, accessToken);
+}
+
+export function fetchGoalTemplateVersions(accessToken: string, templateId: string) {
+  return getRequest(`kpi-goals/${templateId}/versions`, accessToken);
 }
 
 export function fetchGoalTemplatePositions(accessToken: string) {

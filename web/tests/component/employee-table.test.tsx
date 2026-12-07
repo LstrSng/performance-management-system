@@ -4,6 +4,13 @@ import { describe, expect, it } from "vitest";
 import { EmployeeTable } from "@/features/employees/components/employee-table";
 import { RECORD } from "../utils/employee-fixtures";
 
+
+/** The text of a cell without the column name that the table shows on a phone. */
+function valueOf(cell: HTMLElement) {
+  const label = cell.querySelector('[data-slot="cell-label"]')?.textContent ?? "";
+  return cell.textContent?.slice(label.length);
+}
+
 describe("EmployeeTable", () => {
   it("links each employee to its view modal, with its code, department, branch, and statuses as words", () => {
     render(<EmployeeTable employees={[RECORD]} viewHref={(row) => `/employees?employee=${row.guid}`} />);
@@ -42,7 +49,7 @@ describe("EmployeeTable", () => {
     render(<EmployeeTable employees={[{ ...RECORD, position: null }]} viewHref={() => "/employees"} />);
 
     const cells = within(screen.getAllByRole("row")[1]!).getAllByRole("cell");
-    expect(cells[3]!.textContent).toBe("--");
+    expect(valueOf(cells[3]!)).toBe("--");
     expect(screen.queryByText(/not set/i)).toBeNull();
   });
 
@@ -67,8 +74,8 @@ describe("EmployeeTable", () => {
     const headings = screen.getAllByRole("columnheader").map((heading) => heading.textContent);
     const column = headings.indexOf("Assigned manager");
     const [, withManager, withoutManager] = screen.getAllByRole("row");
-    expect(within(withManager!).getAllByRole("cell")[column]!.textContent).toBe("Angela Reyes");
-    expect(within(withoutManager!).getAllByRole("cell")[column]!.textContent).toBe("--");
+    expect(valueOf(within(withManager!).getAllByRole("cell")[column]!)).toBe("Angela Reyes");
+    expect(valueOf(within(withoutManager!).getAllByRole("cell")[column]!)).toBe("--");
   });
 
   it("says when no employee matches the filters", () => {

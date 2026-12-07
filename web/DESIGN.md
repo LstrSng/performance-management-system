@@ -114,9 +114,196 @@ Components read these, not the palette directly.
 | `--pms-nav-hover-foreground` | `#015A7F` | `#D8ECFF` | Derived |
 | `--pms-ink-on-tint` | Tailwind slate-950 | same | Derived |
 
-Why `--pms-action` is not `--base-primary`: white text on `#559CDA` is 2.94 to 1, below the 4.5 to 1 needed. `#205B99` is a darker blue that passes (6.96 to 1).
+Why `--pms-action` is not `--base-primary`: it writes links and fills checkboxes and toast icons, and `#559CDA` is under 4.5 to 1 against white. `#205B99` passes (6.96 to 1). Primary buttons do not read it in light: see "Listing pages and buttons" below. The light theme so holds two blues.
 
-Why the selected nav item is the same in both themes: white on `#0172A0` is 5.36 to 1, and it stays readable on a dark sidebar. The earlier dark version (dark text on bright cyan) was hard to read.
+Why the selected nav item is the same in both themes: white on `#0172A0` is 5.36 to 1, and it stays readable on a dark sidebar. The earlier dark version (dark text on bright cyan) was hard to read. Since the sidebar redesign of 2026-12-01 the workspace menu does not use `--pms-nav-selected*` or `--pms-nav-hover*`: they remain the defaults of `components/ui/sidebar.tsx` and of `globals.css`.
+
+#### Workspace sidebar
+
+Source: Figma file "PMS" (sidebar set `171:2843`, submenu `191:28262`, screen `363:23342`). Component: `src/layouts/workspace-sidebar.tsx`. Figma defines the light theme only.
+
+| Role | Light | Dark | Contrast of its text (light, dark) |
+| --- | --- | --- | --- |
+| `--pms-nav-active-gradient`, `--pms-nav-active-text` | `90deg`: `#559CDA` 0%, `#7BADFF` 54.33%, `#FFB58D` 77.4%, `#ED8028` 100%; text `#FFFFFF` | same | White on the stops: 2.9, 2.3, 1.7, 2.7. Below 4.5, accepted by the user on 2026-12-01 as in Figma |
+| `--pms-nav-text` | `#475569` | `#FAFAFA` | on the panel: 7.6, 14.8 |
+| `--pms-nav-text-muted` | `#6D6D6D` | `#A1A1A1` | on the panel: 5.2, 6.0 |
+| `--pms-nav-item-hover` | `#F5F5F5` | `#262626` | covered by the test |
+| `--pms-nav-item-pressed` | `#EBEBEB` | `#333333` | covered by the test |
+| `--pms-nav-current`, `--pms-nav-current-text` | `#E6F0FA`, `#22638F` | `#18374A`, `#D8ECFF` | covered by the test |
+
+`tests/unit/sidebar-contrast.test.ts` holds the 4.5 to 1 rule for these pairs, except the text on the gradient (exception above). `--pms-sidebar-width` (`layout.css`) is `clamp(17rem, 22vw, 21.25rem)`: 340 px from 1545 px wide, 272 px at 1024 px. Rows are 48 px high, nested rows write 13 px, and the gap is 8 px below 1024 px and 4 px from there.
+
+Changes from Figma, for the designer to confirm:
+
+| Figma | App | Reason |
+| --- | --- | --- |
+| `#969696` company sub line | `#6D6D6D` | 3.0 to 1 on white |
+| 12 px nested items, 11 px sub line | 13 px | Smallest text size of the app |
+| Search border `#CBD5E1` | `--pms-control-border` | 1.5 to 1 on white |
+| Gray current leaf under Templates | The light blue of the other current items, weight 600 | The gray equals hover |
+| Initials tile `#4000FF` | `--primary` | The color belongs to the sample company |
+| Radius 10 on search and company | 8 (`rounded-pms-control`) | Radius scale |
+| Fixed 340 by 1080 | Fluid width, scrolling menu | Layout |
+| Company switcher | The company of the employee record, as text | No company switch exists |
+| No pressed, focus, or dark state | Added | Component states |
+
+The `--base-hrdotnet-logo` gradient of the designer palette has other stops (27% and 76%): it is unchanged. The "Performance" word of the logo is `#6D6D6D`, about 3.0 to 1 on the dark panel: a dark logo version waits for the designer.
+
+#### Listing pages and buttons
+
+Source: Figma file "PMS", sampled from a screenshot of the Reviews page that the user supplied on 2026-12-01. The values are not read from the Figma inspector.
+
+| Role | Light | Dark | Contrast (light, dark) |
+| --- | --- | --- | --- |
+| `--pms-table-header`, `--pms-table-header-text` | `#E6F0FA`, `#475569` | `#22314A`, `#D8E2F0` | 6.57, 10.00 |
+| `--pms-tab-active-text` on the canvas | `#22638F` | `#D8ECFF` | 6.18, 14.67 |
+| `--pms-tab-active-line` | `--base-primary` | same | 2.81 on the light canvas; the weight and `aria-selected` also mark the tab |
+| `--pms-button` with `--pms-text-on-action` | `#559CDA` | `--pms-action` | 2.94, 6.08 |
+| `--pms-button-hover`, `--pms-button-pressed` | 90% and 80% of `--base-primary` over black | the action hover and pressed | 3.58 and 4.38, 7.61 and 9.23 |
+
+`components/ui/button.tsx` reads `--pms-button*` in its default variant, and the current page of the pager uses that variant. `tests/unit/listing-colors.test.ts` holds these pairs.
+
+Deviations from the accessibility baseline, each chosen by the user on 2026-12-01:
+
+| Deviation | Detail |
+| --- | --- |
+| White on the light button blue | 2.9 to 1 at rest, under 4.5 to 1 |
+| Search and filter selects with no label on screen | The labels stay for assistive technology. The box shows "All ..." or the placeholder, and a chosen value shows alone, with no filter name before it (user, 2026-12-04). Form fields keep visible labels |
+| Page state in the URL | Only the Reviews list and the KPI Goal Templates list keep it there. Other lists and their tabs keep it in memory |
+| No "Skip to content" link (WCAG 2.4.1) | A screen reader passes the menu by the `main` and navigation landmarks (technique ARIA11). A keyboard user with no screen reader tabs through the menu to reach the page |
+
+Changes from Figma, for the designer to confirm:
+
+| Figma | App | Reason |
+| --- | --- | --- |
+| Header text about 11 px, about `#6F7C8D` | 13 px, `#475569` | Smallest text size of the app; contrast |
+| Light badge text | A darker ink per tone | Contrast |
+| Controls about 36 px | 44 px | Touch target |
+| One page number | First, last, current and its neighbours, with an ellipsis | Long lists |
+| Table on a phone | Each row stacks into a block under its divider, and each value is named | No sideways scroll |
+| Sort arrows on every column | Sort on date columns only | The user's choice |
+| Plain bold employee name in the Reviews table | The same dark bold, as a link | The row must open its review |
+| Published badge blue on the KPI list, green on the behavioral list | Green on both | One status, one color: the Complete and Published surface that the user gave |
+| "Search employees" on the KPI list | "Search templates..." | The list searches templates |
+| One Reviews subtitle that speaks of goals | The text of the app, in the Figma size and color | The Figma line belongs to Goals |
+| Evaluation Type differs between rows of one cycle | The same for every review of one participant | It comes from the templates that the cycle froze for the participant |
+
+#### Rows and pinned pages
+
+A table cell is padded 12 px above and below. A link in a row spreads its invisible area over the whole row (`constants/table-name-link.ts`; the row is the positioned parent), so a click anywhere in the row opens it and the row is as tall as its text. A button in the same row sits above it (`relative z-10`). The Review Cycles register writes its progress as one line of counts over the bar.
+
+| Variant (`globals.css`) | Where it holds | What it does |
+| --- | --- | --- |
+| `pinned` | 768 px wide and 640 px high | A listing page is as tall as the screen: the header and the tabs stay, and `PinnedBody` scrolls. Behavioral Assessment Template Details, the behavioral builder, and its preview do the same under their headers |
+| `split` | 1280 px wide and 640 px high | Assessment Details: the header and Review Progress stay, and the review scrolls |
+
+Below those sizes the whole page scrolls, so a phone, a short window, and 200% zoom lose no content. Between the two, the header of Assessment Details sticks, and the scroller keeps a 10rem scroll padding so that a focused control stays below it. A scroll box is `relative`: a hidden label left to the page stretches it and makes a second scrollbar. A page change shows the new rows from the top.
+
+#### Behavioral template builder, saved toasts, and the leave dialog
+
+| Part | Rule |
+| --- | --- |
+| Menu of the builder | A click adds: nothing is dragged out of it. A field goes after the card that had focus last (first in a section whose title had focus), else at the end. The focus moves to the title of the new card |
+| Drag | By the grip of a section or question card only (`@dnd-kit`). A section lands on sections, a question on questions or on the slot of an empty section. The Move up and Move down buttons stay |
+| Saved toast | Every save as draft, publish, update, create, and launch says so with a toast (`components/molecules/saved-toast.tsx`): "Successfully Saved!", "Successfully Published!", and so on. A save that leaves the page carries `?saved=`, which the next page takes out of the address |
+| Confirmations | One layout for every confirmation (`components/molecules/dialog-layout.ts`): title and Close over a rule, the words in body color, a rule, then the buttons at the right. A dialog that cancels something says Go Back, not Cancel |
+| Wording | Plain words a person says, with contractions: no "frozen", "locks", "read only", or "the system". The title asks, the button names the action |
+| Leave without saving | "This record hasn't been submitted. Discarding will remove all entered data.", then Keep Editing and Discard Changes. Discard Changes is solid `--destructive` with the canvas color as text (`isDestructive`): the exact red of the design (`--base-error`) reaches only 3.3 to 1 with white |
+| Back links | No underline on hover |
+| Delete in the builder | Red words and icon on a light red (`DELETE_BUTTON_CLASS`, the `alert` surface and ink): the card of a question or title block, and the section |
+| Validation | Under its own field, with a red label and box; the first problem takes the focus. The box on top holds only what belongs to no field |
+| Required mark | `components/atoms/required-mark.tsx`: a red star, hidden from a screen reader. Every required label uses it |
+| Active section | The chosen card has a 1px primary border, and nothing else marks it: no badge and no line in the menu. With none chosen, a new field goes to the last section |
+
+#### Review Details
+
+Source: seven screenshots of the Figma, 2026-12-01 (second set). Not read from the Figma inspector; the icons are Lucide.
+
+The header reads "Review Details" with the assessment and the employee under it. In order: the facts of the review, Evaluation Overview, Goals Performance, Behavioral Performance, Written Feedback, and the earlier versions. Review Progress stands beside them, 18rem wide from the `split` size.
+
+| Rule | Value |
+| --- | --- |
+| Card | `components/molecules/section-card.tsx`: icon, title, a rule from edge to edge (not on Evaluation Overview), padding 16 px, 24 px from `sm` |
+| Card title | `text-pms-card-title`: 16 px, 600. Names, values, section and question titles 14 px, 600. Labels 13 px, the smallest size |
+| Facts | One row from 42rem of card: each fact is as wide as its content plus an equal share of the rest, and starts at the left of that width, 16 px after its divider, not centered (designer, 2026-12-04) |
+| Stages | Equal columns with the arrow in the middle of the gap. Two or three stages in a row from 36rem; four or five in two columns until 42rem, then in a row, with the mark over the words until 64rem. A check on a finished stage and its number on any other; an outline status on the open stage, a lock on a locked one |
+| Stage tones (2026-12-02) | A card takes the tone of its status, as a light wash of the accent (`--pms-review-*-accent` at 10 percent, border at 40): finished green, Not Started amber, Locked gray. In Progress has no wash, because its pale badge would vanish into one: a white card with the border `--pms-review-active-border` (`#BFDBFECC`, as given on 2026-12-02) and a blue mark. This map is local to the cards (`STAGE_TONES`): the lists keep their own, where Submitted is amber. The active stage is where the work stands: the first stage that is not submitted, or the last one when all are. It does not follow the review that is open (that may be a locked one). It has a blue mark and `aria-current="step"`; its card is the primary color, except in progress, which keeps the white card and the blue border |
+| Stage links | A card that the API gives a review id opens it (`GuardedLink`); the review that is open, a locked stage, an anonymous group, and a card with no id are not links. A move away from unsaved answers asks first, as Back does |
+| Questions | One open section. Ratings in one row of equal tiles from 32rem, in two or three columns below |
+| Goals table | Its own gray header and 20 px cell padding; the other tables keep their compact rows |
+
+| Figma | App | Reason |
+| --- | --- | --- |
+| A title and a prompt for each question | The prompt, in the title style | The data holds one text |
+| "Questions answered" | "Required questions answered" | Only required questions are counted |
+| No buttons in Review Progress | Save as Draft and Submit Review under the note | The actions of the page |
+| One note in Review Progress | The reason that holds the caller back, when there is one; the rule of the required questions otherwise | The facts card of the design holds no sentence |
+| "Faster" under a lower-is-better result | "Target Met" | The data does not say that the unit is time |
+| "5.0 / 5.0" | "5.00 / 5", as the Results page writes it | One format for a score |
+| A score on every row | "Pending" until the result may be read, "Not rated" for an indicator with none, "Unavailable" when the read fails | The result API decides who reads a score |
+| Achievement | Actual over target; where less is better, 2 minus that ratio, not below 0; none over a target of 0 | The rule is inferred from the examples, for display only |
+| No "Open Goals" | A link in the header of the goals card | The way to the report |
+| No word on verification | "Unverified" on a submitted report | A reader must know |
+| One status in the facts card | The same: the cycle carries no badge, and an ended cycle is said in the note of Review Progress | Two "Completed" badges read as one shown twice (user, 2026-12-01) |
+| Muted text on the gray boxes | `--pms-subtitle`; the green percent in `--pms-feedback-success` | 4.5 to 1 in both themes |
+| 40 px icon tiles | 32 px | The one-row card fits beside the sidebar at 1440 |
+
+Left out with the design, 2026-12-01: the name of the reviewer on the stage cards (a review with no stage card still names the reviewer and the review type), the name, version, and description of the behavioral template, the note about Not Observed, and the status badge of the goal report.
+
+#### 202 Files
+
+Source: thirteen images from the designer, 2026-12-04. Not read from the Figma inspector.
+
+| Part | Rule |
+| --- | --- |
+| List | One table of employees. Sort on Last Updated only: the latest journal entry or notice change, "No Entries" with none |
+| Employee file | "Back to 202 Files", a facts card of four equal columns (dividers from 42rem of card), tabs kept in `?tab=`. The header button follows the tab, for HR in another person's file only |
+| Journal | Cards, newest date first. Search, "All Records" (entry type), and a date range |
+| Date range | `components/molecules/date-range-field.tsx`: two months (one below 1024 px), This month, Last 30 days, Reset, Apply. Solid `--pms-button` ends, `--pms-review-active-surface` between |
+| Type chips | Coaching / Feedback `active`, Achievement `complete`, Performance Observation `--pms-journal-observation-*` (`#7a2fc0` on `#f5edff`, the same in both themes), any other stored value `neutral` |
+| Notice tones | Issued is green (`complete`) and Closed blue (`active`), as the images show: the reverse of the earlier mapping |
+| Notice view | A dialog over the file, named in the address (`?notice=`). Buttons by status; none on Closed or Cancelled. A cancel replaces the view with its reason dialog, with a red Confirm |
+| Forms | A page of their own: back link, header with the save, one "General Information" card of two columns from 48rem. "Recorded By" is a disabled box |
+
+Changes from the images, for the designer to confirm:
+
+| Image | App | Reason |
+| --- | --- | --- |
+| "Issued By" filled on a draft | "Not issued" | A draft has no issuer |
+| History line "Published ... by" | "Nov 25, 2026 by ..." | A draft is not published |
+| "Record a performance confidential performance log." | "Record a confidential performance log." | Doubled words |
+| "Canceled" | "Cancelled" | The spelling of the app |
+| "All Entry" | "All Records" | As the other images |
+| No required stars on the notice form | Stars | The validation rule above |
+| No note on the journal form | "An entry cannot be edited or deleted after you add it." | The entry is permanent |
+| "Contents are locked" | Kept as the designer wrote it | It differs from the wording rule above |
+
+#### Reviews table
+
+Reviews follow the Figma of 2026-12-01. Every tab holds Employee Name, Review Cycle, Evaluation Type, Reviewer, Due Date, and Status; My Reviews adds Review Type. The filters are the search, the cycle (not on My Reviews), and "All Statuses". The position, the avatar, the note "Assigned to you", and the state of a cycle left the table; the review itself still says it, in the note of Review Progress.
+
+#### Template lists
+
+| List | Columns | Filters |
+| --- | --- | --- |
+| KPI Goal Templates | Template Name, Applicable Position, Indicators, Last Updated, Status | Search, All Statuses |
+| Behavioral Assessment Templates | Template Name, Description, Questions, Last Updated, Status | Search, All Statuses |
+
+Neither list has tabs. The version, the category, and the review type of a behavioral template left the lists; the template itself still shows them. The name column asks for a quarter of the table, and each create button reads "Create Template". Every status filter of the app reads "All Statuses".
+
+A name that opens a row in these three tables is dark and semibold, with no underline: the whole row opens, and the row shows the hover (`constants/table-name-link.ts`). The Goals list keeps the blue person link: it has no new design.
+
+Deviations chosen by the user on 2026-12-01:
+
+| Deviation | Detail |
+| --- | --- |
+| No visible sort direction | One icon in every state, as the designer sent it. `aria-sort` states the direction to assistive technology only |
+| Numbers and dates at the start of their column | As in Figma, on the template lists. They keep `tabular-nums` |
+| A name link with no color of its own | It is the first column of its row, and it shows an underline on hover and focus |
+
+#### Page spacing and subtitle
+
+Every page template and page uses `px-pms-gutter`; the sticky actions of a form use the same value to reach the edges. `PageHeader` writes the subtitle at `text-pms-table` in `--pms-subtitle`: `#475569` in light, `--muted-foreground` in dark.
 
 ### 2.3 Surfaces and edges (`surfaces.css`)
 
@@ -160,19 +347,19 @@ shadcn components read these names. They point at the PMS roles, or hold a deriv
 
 ### 2.5 Review status tones (`colors.css`)
 
-Five tones for status badges, timelines, and charts. They are derived and are not in the designer's guide. Each has a pastel surface (badge fill) and an accent (dots, markers, chart fills). Badge text always uses `--pms-ink-on-tint`. A status is always written as a word, never shown by color alone.
+Five tones for status badges, timelines, and charts. They are derived and are not in the designer's guide. The user gave the surfaces on 2026-12-01. Each tone has a pastel surface (badge fill), an ink (badge text, 4.5 to 1 or better on its surface), and an accent (dots, markers, chart fills). A status is always written as a word, never shown by color alone.
 
-| Tone | Used for | Surface | Accent | Closest guide color |
+| Tone | Used for | Surface | Ink | Accent |
 | --- | --- | --- | --- | --- |
-| `neutral` | Draft, Not Started, Archived | `#F0F3F6` | `#8897A4` | `status-closed` |
-| `active` | Active, In Progress | `#EAF4FD` | `#5295CE` | `status-posted` |
-| `queued` | Scheduled, Submitted | `#EFEDFF` | `#8D75C8` | `status-filed` |
-| `complete` | Completed, Published | `#E4F7EE` | `#369773` | `status-approved` |
-| `alert` | Overdue, Cancelled | `#FFECE9` | `#CA6D5D` | `status-failed` or `status-cancelled` |
+| `neutral` | Draft, Not Started | `--base-gray` (`#F5F5F5`) | `#475569` | `#8897A4` |
+| `active` | Active, In Progress | `--base-secondary` (`#EBF6FA`) | `#22638F` | `#5295CE` |
+| `queued` | Pending: Pending Approval, Pending verification, Submitted, Scheduled, Responded, Awaiting Planning | `#FFFBEB` | `#92400E` | `#B45309` |
+| `complete` | Completed, Published | `#DAFFEA` | `#17663A` | `#369773` |
+| `alert` | Overdue, Cancelled | `#FFE3E0` | `#B42318` | `#CA6D5D` |
 
 The tones are the same in dark. The badges are light pastel blocks on a dark canvas. The contrast passes, and the look is a design decision still open (section 9).
 
-In code: `REVIEW_TONE_SURFACE_CLASS`, `REVIEW_TONE_ACCENT_CLASS`, and `REVIEW_TONE_ACCENT_COLOR` in `src/constants/review-tones.ts`.
+In code: `REVIEW_TONE_SURFACE_CLASS`, `REVIEW_TONE_INK_CLASS`, `REVIEW_TONE_ACCENT_CLASS`, and `REVIEW_TONE_ACCENT_COLOR` in `src/constants/review-tones.ts`. `--pms-ink-on-tint` no longer writes badges; the indicator matrix editor still reads it.
 
 ### 2.6 Theme switch (`colors.css`)
 
@@ -191,16 +378,18 @@ Measured with the WCAG relative luminance formula on 2026-11-10. Text needs 4.5 
 | `--foreground` on canvas | 18.92 | 17.00 |
 | `--foreground` on panel | 19.80 | 14.78 |
 | `--muted-foreground` on canvas | 4.53 | 6.87 |
+| `--pms-subtitle` on canvas | 7.24 | 6.87 |
 | `--muted-foreground` on panel | 4.74 | 5.97 |
 | `--muted-foreground` on floating | 4.74 | 5.00 |
 | `--pms-text-on-action` on `--pms-action` | 6.96 | 6.08 |
+| `--pms-text-on-action` on `--pms-button` (accepted below 4.5 in light) | 2.94 | 6.08 |
 | Same, hover | 8.80 | 7.61 |
 | Same, pressed | 11.09 | 9.23 |
 | Nav selected foreground on nav selected | 5.36 | 5.36 |
 | Nav hover foreground on nav hover | 6.85 | 10.31 |
 | `--destructive` on panel | 4.77 | 5.34 |
 | `--destructive` on canvas | 4.56 | 6.14 |
-| Badge ink on tone surface | 17.5 to 18.1 (all five) | same |
+| Badge ink on its tone surface | 5.42 to 6.95 (all five) | same |
 
 **Non-text**
 
@@ -211,7 +400,7 @@ Measured with the WCAG relative luminance formula on 2026-11-10. Text needs 4.5 
 | Focus ring on canvas (light) or panel (dark) | 6.65 | 9.96 |
 | Focus ring on white panel (light) | 6.96 | n/a |
 | Divider on panel (decorative, no minimum) | 1.31 | 1.92 |
-| Tone accents on white | 3.00 to 3.81 | n/a |
+| Tone accents on white | 3.00 to 5.02 | n/a |
 | Tone accents on dark panel | n/a | 4.05 to 5.15 |
 | Tone accents on dark floating | n/a | 3.39 to 4.31 |
 | Theme switch track on dark menu | n/a | 4.96 |
@@ -237,7 +426,7 @@ For the designer's review. A value under 3 to 1 must not carry meaning alone, an
 
 ## 3. Typography (`typography.css`)
 
-Fonts: Inter for body and headings (`--font-sans`, `--font-heading`, from `--font-inter`), and JetBrains Mono for code (`--font-mono`). Both load through `next/font`.
+Fonts: Poppins (weights 400, 500, 600, 700) for body and headings (`--font-sans`, `--font-heading`, from `--font-poppins`), and JetBrains Mono for code (`--font-mono`). Both load through `next/font`.
 
 | Token | Size | Line height | Tracking | Weight | Use |
 | --- | --- | --- | --- | --- | --- |
@@ -258,6 +447,8 @@ Fonts: Inter for body and headings (`--font-sans`, `--font-heading`, from `--fon
 | --- | --- | --- |
 | `container-pms-dashboard` | `90rem` (1440 px) | Maximum content width |
 | `container-pms-form` | `53rem` (848 px) | Width of a builder form column, as in the legacy builder. Use `max-w-pms-form`. |
+| `container-pms-detail` | `60rem` (960 px) | Width of the column of cards of a details page (Behavioral Assessment Template Details). The header over it takes the width of the page. Use `max-w-pms-detail`. |
+| `container-pms-palette` | `17rem` (272 px) | Width of the menu beside the behavioral template builder on a `split` screen. Below it the menu is a bar at the bottom. |
 | `spacing-pms-gutter` | `clamp(1rem, 4vw, 2rem)` | Side padding |
 | `spacing-pms-section` | `clamp(1.5rem, 4vw, 3rem)` | Space between page sections |
 | `spacing-pms-header` | `4rem` (64 px) | Header height |
@@ -294,6 +485,10 @@ Resting cards have a border and no shadow. A floating layer always has a shadow.
 
 **Overlay:** dialogs, alert dialogs, and sheets sit on `--pms-scrim` with a light backdrop blur.
 
+### Scrollbars
+
+One thin scrollbar for every scroll box (`surfaces.css`): a 6 px round thumb in a 10 px lane, no arrow buttons, no track. The thumb is `--pms-control-border`, 3 to 1 or better on the canvas and the panel of both themes (`tests/unit/scrollbar.test.ts`), darker or lighter on hover. A browser without the custom thumb gets `scrollbar-width: thin`. High contrast keeps the system scrollbar, and a hidden scrollbar (the sidebar) stays hidden.
+
 ## 6. Motion (`motion.css`)
 
 | Token | Value | Use |
@@ -311,6 +506,17 @@ Resting cards have a border and no shadow. A floating layer always has a shadow.
 - The 404 illustration animates by itself (a designer file) and is shown as an image so its own animation runs.
 - The theme provider does not disable transitions on change, because that would stop the knob from sliding.
 
+### Loading states (2026-12-02)
+
+| Rule | Value |
+| --- | --- |
+| Delay | `--pms-skeleton-delay` is `200ms`. The utility `skeleton-reveal` hides a loading state for that long, then fades it in over `--pms-motion-feedback`. A load that ends sooner never shows one. Reduced motion keeps the pause and drops the fade |
+| Box | `SkeletonRegion`: a status region, `aria-busy`, with a screen reader label. The shapes inside are `aria-hidden`. The boxes hold their space from the first frame, so nothing moves when the page arrives |
+| Motion | The primitive pulses (`animate-pulse`), off for reduced motion. Nothing else moves |
+| Mirror | Real titles, headings, and column headings are text (they are known before the data); only values are bars. The skeleton copies the box classes of the page, and a test keeps its headings equal to the real ones. Measured at 1440 px: the heading, tabs, filters, header, and rows of All Reviews sit where the real ones do; Review Details matches within 4 to 8 px, where the length of the data decides the rest |
+| Role | `useWorkspaceRole` (given by the workspace layout) chooses the shape: a manager has a third tab, and a person who is not HR reads a sentence over the filters |
+| Routes | `reviews/(list)/loading.tsx` and `reviews/[assignment-id]/loading.tsx`, and the `Suspense` fallback of each page. The list lives in the group `(list)` so that its loading state does not cover Results and Templates |
+
 ## 7. Icons and media (`media.css`)
 
 | Token | Value | Use |
@@ -323,14 +529,20 @@ Resting cards have a border and no shadow. A floating layer always has a shadow.
 | `aspect-pms-media-card` | `4 / 3` | Card media |
 
 - Icons come from `lucide-react`. They are `aria-hidden` when a label sits beside them, and an icon-only control has an `aria-label`.
+- An icon that the designer supplies is a file in `public/icons`, drawn by `MaskIcon` in the text color: the sidebar menu, and `sort.svg` for a column that can sort. The same icon shows in every state of the column.
 - Decorative images use `alt=""`. Meaningful images have a description (the 404 robot is described).
 
 ## 8. Shared building blocks
 
 Reusable components that carry these tokens, in `src/components/`:
 
+- Listing pages: `ListingPageTemplate` holds `PageHeader` and the content. A list draws `ListingTabs` (only if it has tabs), then `FilterBar`, then one `TableCard` with `DataTable` and `ListingPagination`. Filters never live inside the table. `NoMatches` is the empty state of a search or a select that left no row. `utils/sort-by-date.ts` orders the date columns in the browser.
+- The rows per page menu opens beside its box, never over it, with rows of 44 px.
+- `#workspace-content` is `relative`: a hidden label is positioned absolutely, and without a positioned scroller it stretches the document, which then scrolls twice.
+- Below 640 px `DataTable` stacks each row. It states the table roles, and each cell carries its column name, hidden from assistive technology.
+- The sidebar logos are `public/logo/hrdotnet-logo.png` and `hrdotnet-icon.png`: the pixels inside the SVG files, cut to the window that each SVG shows. The SVG files hold a raster image, and the browser scaled it roughly. A vector file from the designer replaces them.
 - Atoms: `StatusBadge`, `ProgressCell`, `ScoreBar`, `AchievementBadge`.
-- Molecules: `PageHeader`, `MetricCard`, `ListingToolbar`, `FilterBar`, `ListingTabs`, `ListingPagination`, `FormField`, `FormSelect`, `FormSection`, `ErrorSummary`, `DateField`, `EmployeeLookup`, `PersonCell`, `RowActionsMenu`, `Stepper`, `Timeline`, `DefinitionGrid`, `ReasonDialog`, `ConfirmationDialog`, `UnsavedChangesDialog`, `ExportButton`, `ThemeToggle`.
+- Molecules: `PageHeader`, `MetricCard`, `ListingToolbar`, `FilterBar`, `ListingTabs`, `ListingPagination`, `FormField`, `FormSelect`, `FormSection`, `ErrorSummary`, `DateField`, `EmployeeLookup`, `PersonCell`, `RowActionsMenu`, `Stepper`, `Timeline`, `DefinitionGrid`, `ReasonDialog`, `ConfirmationDialog`, `UnsavedChangesDialog`, `ExportButton`, `ThemeToggle`, `TableCard`, `NoMatches`.
 - Organisms: `DataTable`, `BarChart`, `DonutChart`, `NotificationMenu`, `NotFoundState`, `ErrorState`.
 - Templates: `ListingPageTemplate`, `DetailPageTemplate`, `FormPageTemplate`.
 - Loading: every page template and the main shared parts export a skeleton with the same layout, and `(workspace)/loading.tsx` shows the listing skeleton by default.
@@ -351,5 +563,5 @@ For the team:
 1. `--muted-foreground` (`oklch(0.556 0 0)`, about `#737373`) could point at `--base-on-surface` (`#6D6D6D`) to match the guide and raise contrast from 4.53 to 5.17. It changes the color slightly.
 2. `globals.css` still mixes the PMS radius scale with the shadcn `--radius` calculation (`radius-md`, `-3xl`, `-4xl`).
 3. No `theme-color` meta tag is set for the two themes.
-4. `motion.css` has no reduced-motion rule. Some components add `motion-reduce:` utilities on their own.
+4. `motion.css` has no reduced-motion rule. Some components, the skeleton among them, add `motion-reduce:` utilities on their own.
 5. The pure grey neutrals in dark (`oklch(0.269 0 0)`) have no tint. The canvas is slate.
