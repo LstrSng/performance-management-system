@@ -3,10 +3,14 @@ import type {
   BehavioralReviewType,
   BehavioralTemplateCategory,
   CycleStatus,
+  EmployeeStatus,
+  EmploymentStatus,
   EvaluationStatus,
   EvaluatorType,
+  Gender,
   GoalStatus,
   KpiDirection,
+  MaritalStatus,
   MatrixKind,
   NteStatus,
   PipStatus,
@@ -163,3 +167,40 @@ export const EVALUATOR_TYPE_LABELS = {
   peer: "Peer",
   upward: "Upward",
 } as const satisfies Record<EvaluatorType, string>;
+
+export const EMPLOYMENT_STATUS_LABELS = {
+  probationary: "Probationary",
+  regular: "Regular",
+  resigned: "Resigned",
+  terminated: "Terminated",
+  contractual: "Contractual",
+  end_of_contract: "End of Contract",
+  retired: "Retired",
+  separated: "Separated",
+} as const satisfies Record<EmploymentStatus, string>;
+
+export const EMPLOYEE_STATUS_LABELS = {
+  active: "Active",
+  inactive: "Inactive",
+} as const satisfies Record<EmployeeStatus, string>;
+
+export const EMPLOYEE_STATUS_TONES = {
+  active: "complete",
+  inactive: "neutral",
+} as const satisfies Record<EmployeeStatus, ReviewTone>;
+
+export const GENDER_LABELS = {
+  male: "Male",
+  female: "Female",
+  other: "Other",
+  prefer_not_to_say: "Prefer not to say",
+} as const satisfies Record<Gender, string>;
+
+export const MARITAL_STATUS_LABELS = {
+  single: "Single",
+  married: "Married",
+  widowed: "Widowed",
+  separated: "Separated",
+  divorced: "Divorced",
+  annulled: "Annulled",
+} as const satisfies Record<MaritalStatus, string>;

@@ -1,9 +1,20 @@
+import { EMPLOYMENT_STATUSES } from "@pms/shared-types";
 import { z } from "zod";
+import { EmployeeStatus } from "../types/employee-status.enum.js";
 
-export const DEFAULT_EMPLOYEE_PAGE_SIZE = 20;
+export const DEFAULT_EMPLOYEE_PAGE_SIZE = 10;
 export const MAX_EMPLOYEE_PAGE_SIZE = 100;
 
+export const MAX_EMPLOYEE_FILTER_LENGTH = 100;
+
 const decimalNumber = z.string().regex(/^[0-9]+$/, "Expected a positive integer").transform(Number);
+
+const textFilter = z
+  .string()
+  .trim()
+  .max(MAX_EMPLOYEE_FILTER_LENGTH)
+  .transform((value) => value || undefined)
+  .optional();
 
 export const listEmployeesQuerySchema = z.object({
   page: decimalNumber
@@ -12,6 +23,12 @@ export const listEmployeesQuerySchema = z.object({
   pageSize: decimalNumber
     .pipe(z.number().int().min(1).max(MAX_EMPLOYEE_PAGE_SIZE))
     .default(DEFAULT_EMPLOYEE_PAGE_SIZE),
+  // A blank text filter is dropped, so it never filters on an empty value.
+  search: textFilter,
+  department: textFilter,
+  position: textFilter,
+  employmentStatus: z.enum(EMPLOYMENT_STATUSES).optional(),
+  status: z.enum(EmployeeStatus).optional(),
 });
 
 export type ListEmployeesQueryDto = z.output<typeof listEmployeesQuerySchema>;

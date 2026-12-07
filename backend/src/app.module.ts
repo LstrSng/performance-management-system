@@ -6,6 +6,7 @@ import { validateEnv, type Env } from "./config/env.config.js";
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { BehavioralAssessmentModule } from "./modules/behavioral-assessment/behavioral-assessment.module.js";
 import { EmployeeModule } from "./modules/employees/employees.module.js";
+import { LookupsModule } from "./modules/lookups/lookups.module.js";
 import { User } from "./modules/auth/entities/user.entity.js";
 import { EmployeeDomain } from "./modules/employees/entities/employee-domain.entity.js";
 import { BehavioralTemplate } from "./modules/behavioral-assessment/entities/behavioral-template.entity.js";
@@ -63,6 +64,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     BehavioralAssessmentModule,
     EmployeeModule,
+    LookupsModule,
     KpiGoalsModule,
 
     ObserveModule.forRoot({ appKey: "YOUR_APP_KEY", appSecret: "YOUR_APP_SECRET", serviceId: "pms" }),

@@ -42,9 +42,18 @@ export function FormField({
 
   return (
     <Field className="min-w-0" data-invalid={error ? true : undefined}>
-      <FieldLabel htmlFor={id} className="text-pms-label">
+      {/* gap-0: the required mark sits right after the label, with no space. */}
+      <FieldLabel htmlFor={id} className="gap-0 text-pms-label">
         {label}
-        {required && <span aria-hidden="true">*</span>}
+        {required && (
+          <span
+            aria-hidden="true"
+            data-slot="required-mark"
+            className="text-(color:--pms-feedback-error)"
+          >
+            *
+          </span>
+        )}
       </FieldLabel>
       {children({
         id,

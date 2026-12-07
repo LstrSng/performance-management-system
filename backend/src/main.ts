@@ -1,4 +1,6 @@
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { fileURLToPath } from "node:url";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -7,8 +9,16 @@ import { ApiExceptionFilter, validationException } from "./common/filters/api-ex
 import type { Env } from "./config/env.config.js";
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     instrument: ObserveInstrument,
+  });
+  // An employee photo arrives as base64 in the JSON body (up to 2 MB of image).
+  app.useBodyParser("json", { limit: "4mb" });
+  // Uploaded files live in backend/uploads/<module>, outside src.
+  app.useStaticAssets(fileURLToPath(new URL("../uploads/", import.meta.url)), {
+    prefix: "/uploads/",
+    index: false,
+    dotfiles: "deny",
   });
 
   app.useGlobalPipes(
