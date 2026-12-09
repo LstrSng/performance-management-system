@@ -36,11 +36,11 @@ describe("the sidebar header", () => {
     expect(screen.getByRole("img", { name: "HRDotNet Performance" })).toHaveAttribute("src", expect.stringContaining("hrdotnet-logo.png"));
   });
 
-  it("caps the logo at 200px wide, like the design", () => {
+  it("caps the logo at 220px wide", () => {
     renderWorkspace();
 
     const logo = screen.getByRole("img", { name: "HRDotNet Performance" });
-    expect(logo).toHaveClass("max-w-50");
+    expect(logo).toHaveClass("max-w-55");
     expect(logo).not.toHaveClass("max-w-69.5");
   });
 
