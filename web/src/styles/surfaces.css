@@ -46,7 +46,7 @@
   :focus-visible:not([data-slot="input-group"] > [data-slot="input-group-control"]),
   [data-slot="input-group"]:has(> [data-slot="input-group-control"]:focus-visible)
 ) {
-  outline: 3px solid var(--pms-focus);
+  outline: 2px solid var(--pms-focus);
   outline-offset: 2px;
 }
 

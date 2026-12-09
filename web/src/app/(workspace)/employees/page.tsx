@@ -15,6 +15,7 @@ import { EmployeeViewDialog } from "@/features/employees/components/employee-vie
 import {
   buildEmployeeHref,
   parseEmployeeListParams,
+  toEmployeeApiQuery,
 } from "@/features/employees/services/employee-list-params";
 import { getEmployee, getEmployees } from "@/features/employees/services/employee-reader";
 import { getLookups } from "@/features/lookups/services/lookup-reader";
@@ -41,7 +42,7 @@ async function Employees({ searchParams }: EmployeesPageProps) {
   // Only an admin sees the department and position filters, so nobody else can be stuck with one from a link.
   const params = isAdmin ? parsed : { ...parsed, department: "", position: "" };
   const [result, detail] = await Promise.all([
-    getEmployees(params),
+    getEmployees(toEmployeeApiQuery(params)),
     params.employee ? getEmployee(params.employee) : null,
   ]);
   const lookups = isAdmin ? await getLookups() : EMPTY_LOOKUPS;

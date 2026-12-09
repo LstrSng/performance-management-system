@@ -26,7 +26,7 @@ export function ThemeToggle() {
         aria-label={`Theme: ${themeName}`}
         checked={isDark}
         onCheckedChange={(checked) => setTheme(checked ? "dark" : "light")}
-        className="group relative inline-flex h-[30px] w-14 shrink-0 cursor-pointer items-center rounded-full bg-(--pms-switch-track) p-[3px] transition-colors outline-none after:absolute after:-inset-2 focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:bg-(--pms-switch-track-on)"
+        className="group relative inline-flex h-[30px] w-14 shrink-0 cursor-pointer items-center rounded-full bg-(--pms-switch-track) p-[3px] transition-colors outline-none after:absolute after:-inset-2 data-checked:bg-(--pms-switch-track-on)"
       >
         <Switch.Thumb className="relative flex size-6 items-center justify-center rounded-full bg-(--pms-switch-knob) shadow-md transition-transform duration-400 ease-out data-checked:translate-x-6 data-checked:bg-(--pms-switch-knob-on)">
           <SunIcon

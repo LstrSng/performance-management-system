@@ -775,8 +775,7 @@ describe("EmployeeService", () => {
 
       const result = await service.findAll({ page: 1, pageSize: 20 }, SCOPE);
 
-      expect(repository.query).toHaveBeenCalledTimes(1);
-      const [sql, parameters] = vi.mocked(repository.query).mock.calls[0];
+      const [sql, parameters] = vi.mocked(repository.query).mock.calls.find(([text]) => String(text).includes("DISTINCT ON"))!;
       expect(sql).toContain("status = 'applied'");
       expect(parameters).toEqual([SCOPE.company, [GUID, other.guid]]);
       expect(result.items[0]).toMatchObject({ performanceManager: MANAGER });
@@ -959,6 +958,72 @@ describe("EmployeeService", () => {
       vi.spyOn(repository, "findOne").mockResolvedValue(null);
 
       await expect(service.accessScope("9")).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe("assignment status", () => {
+    const PENDING = "22222222-2222-4222-8222-222222222222";
+    const APPLIED = "33333333-3333-4333-8333-333333333333";
+    const NONE = "44444444-4444-4444-8444-444444444444";
+    const TEAM = { company: "Example Company", managerGuid: "11111111-1111-4111-8111-111111111111" };
+
+    /** The SQL of every raw condition inside one guid operator (an And holds several). */
+    function rawSqlOf(operator: unknown): string[] {
+      const found = operator as FindOperator<unknown>;
+      if (found.type === "raw") return [(found.getSql as (alias: string) => string)("guid")];
+      if (found.type === "and") return (found.value as unknown as unknown[]).flatMap(rawSqlOf);
+      return [];
+    }
+
+    it("adds pending, applied or null to each listed employee from one grouped query", async () => {
+      const rows = [PENDING, APPLIED, NONE].map((guid, index) => ({ id: String(index), guid, hrdotnetId: null }) as EmployeeDomain);
+      vi.spyOn(repository, "findAndCount").mockResolvedValue([rows, 3]);
+      vi.mocked(repository.query).mockImplementation(async (sql: string) =>
+        sql.includes("bool_or") ? [{ employeeId: PENDING, isPending: true }, { employeeId: APPLIED, isPending: false }] : [],
+      );
+
+      const result = await service.findAll({ page: 1, pageSize: 20 }, SCOPE);
+
+      const statusQueries = vi.mocked(repository.query).mock.calls.filter(([sql]) => String(sql).includes("bool_or"));
+      expect(statusQueries).toHaveLength(1);
+      const [[sql, parameters]] = statusQueries;
+      // A pending row counts only while its effective date is still ahead: no scheduler applies a due one yet.
+      expect(sql).toContain("effective_date > CURRENT_DATE");
+      expect(sql).not.toContain("'blocked'");
+      // A due pending row with no applied one is no assignment at all, the same as the applied filter says.
+      expect(sql).toContain("status = 'applied' OR (status = 'pending' AND effective_date > CURRENT_DATE)");
+      expect(parameters).toEqual([SCOPE.company, [PENDING, APPLIED, NONE]]);
+      expect(result.items.map((item) => item.assignmentStatus)).toEqual(["pending", "applied", null]);
+    });
+
+    it.each(["pending", "applied"] as const)("keeps the team condition beside the %s filter in every search branch", async (assignmentStatus) => {
+      vi.spyOn(repository, "findAndCount").mockResolvedValue([[], 0]);
+
+      await service.findAll({ page: 1, pageSize: 20, search: "maria", assignmentStatus }, TEAM);
+
+      const [{ where }] = vi.mocked(repository.findAndCount).mock.calls[0] as [{ where: { guid?: unknown }[] }];
+      expect(where).toHaveLength(4);
+      for (const item of where) {
+        expect(item.guid).toBeInstanceOf(FindOperator);
+        expect((item.guid as FindOperator<unknown>).type).toBe("and");
+        const sql = rawSqlOf(item.guid);
+        expect(sql).toHaveLength(2);
+        expect(sql.some((text) => text.includes(":managerGuid"))).toBe(true);
+        expect(sql.some((text) => text.includes("status = 'pending'") && text.includes("effective_date > CURRENT_DATE"))).toBe(true);
+      }
+    });
+
+    it("filters an HR list by applied: an applied row and no pending one ahead", async () => {
+      vi.spyOn(repository, "findAndCount").mockResolvedValue([[], 0]);
+
+      await service.findAll({ page: 1, pageSize: 20, assignmentStatus: "applied" }, SCOPE);
+
+      const [{ where }] = vi.mocked(repository.findAndCount).mock.calls[0] as [{ where: { guid?: unknown }[] }];
+      const [sql] = rawSqlOf(where[0].guid);
+      expect(sql).toContain("status = 'applied'");
+      expect(sql).toContain("NOT IN");
+      expect(sql).toContain("effective_date > CURRENT_DATE");
+      expect((where[0].guid as FindOperator<unknown>).objectLiteralParameters).toEqual({ company: SCOPE.company });
     });
   });
 

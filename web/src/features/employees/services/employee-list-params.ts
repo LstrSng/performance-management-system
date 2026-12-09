@@ -35,22 +35,22 @@ export const DEFAULT_EMPLOYEE_PARAMS: EmployeeListParams = {
   employee: "",
 };
 
-type RawParams = Record<string, string | string[] | undefined>;
+export type RawParams = Record<string, string | string[] | undefined>;
 
-function first(raw: RawParams, key: string): string | undefined {
+export function first(raw: RawParams, key: string): string | undefined {
   const value = raw[key];
   return Array.isArray(value) ? value[0] : value;
 }
 
-function text(raw: RawParams, key: string): string {
+export function text(raw: RawParams, key: string): string {
   return (first(raw, key) ?? "").trim().slice(0, MAX_EMPLOYEE_FILTER_LENGTH);
 }
 
-function oneOf<Value extends string>(values: readonly Value[], value: string | undefined): Value | "all" {
+export function oneOf<Value extends string>(values: readonly Value[], value: string | undefined): Value | "all" {
   return values.find((candidate) => candidate === value) ?? "all";
 }
 
-function toInteger(value: string | undefined): number | null {
+export function toInteger(value: string | undefined): number | null {
   return value !== undefined && /^\d+$/.test(value) ? Number(value) : null;
 }
 

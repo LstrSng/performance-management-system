@@ -291,6 +291,88 @@ describe("EmployeeViewDialog", () => {
     expect(screen.queryByText("This employee has no account yet.")).toBeNull();
   });
 
+  describe("leaving Edit with unsaved changes", () => {
+    async function editReligion() {
+      const view = renderWithUser(<EmployeeViewDialog employee={RECORD} canEdit lookups={EMPTY_LOOKUPS} closeHref="/employees" />);
+      await view.user.click(screen.getByRole("button", { name: "Edit Employee" }));
+      await view.user.type(screen.getByLabelText("Religion"), "Catholic");
+      return view;
+    }
+
+    it("asks before Cancel throws the changes away, and Keep Editing keeps them", async () => {
+      const { user } = await editReligion();
+
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      const confirm = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+      expect(within(confirm).getByText("This record hasn't been submitted. Discarding will remove all entered data.")).toBeTruthy();
+      await user.click(within(confirm).getByRole("button", { name: "Keep Editing" }));
+
+      await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(screen.getByLabelText("Religion")).toHaveValue(`${RECORD.religion ?? ""}Catholic`);
+    });
+
+    it("goes back to the details when Discard Changes follows Cancel", async () => {
+      const { user } = await editReligion();
+
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      await user.click(await screen.findByRole("button", { name: "Discard Changes" }));
+
+      expect(await screen.findByRole("button", { name: "Edit Employee" })).toBeTruthy();
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("closes the whole modal when Discard Changes follows the X", async () => {
+      const { user } = await editReligion();
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(replace).not.toHaveBeenCalled();
+      await user.click(await screen.findByRole("button", { name: "Discard Changes" }));
+
+      expect(replace).toHaveBeenCalledWith("/employees", { scroll: false });
+    });
+
+    it("asks on Escape, and Escape on the question leaves the form open", async () => {
+      const { user } = await editReligion();
+
+      await user.keyboard("{Escape}");
+      await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+      await user.keyboard("{Escape}");
+
+      await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(screen.getByLabelText("Religion")).toHaveValue(`${RECORD.religion ?? ""}Catholic`);
+      expect(replace).not.toHaveBeenCalled();
+    });
+
+    it("does not ask when nothing changed, or when a change was put back", async () => {
+      const { user } = renderWithUser(<EmployeeViewDialog employee={RECORD} canEdit lookups={EMPTY_LOOKUPS} closeHref="/employees" />);
+      await user.click(screen.getByRole("button", { name: "Edit Employee" }));
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByRole("button", { name: "Edit Employee" })).toBeTruthy();
+
+      await user.click(screen.getByRole("button", { name: "Edit Employee" }));
+      const religion = screen.getByLabelText("Religion");
+      await user.type(religion, "x");
+      await user.type(religion, "{Backspace}");
+      await user.click(screen.getByRole("button", { name: "Close" }));
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(replace).toHaveBeenCalledWith("/employees", { scroll: false });
+    });
+
+    it("does not ask after a successful save", async () => {
+      updateEmployee.mockResolvedValue({ ok: true, employee: RECORD });
+      const { user } = await editReligion();
+
+      await user.click(screen.getByRole("button", { name: "Save changes" }));
+      await screen.findByRole("button", { name: "Edit Employee" });
+      await user.click(screen.getByRole("button", { name: "Close" }));
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(replace).toHaveBeenCalledWith("/employees", { scroll: false });
+    });
+  });
+
   it("says when the employee cannot be found", () => {
     renderWithUser(<EmployeeViewDialog employee="not_found" canEdit lookups={EMPTY_LOOKUPS} closeHref="/employees" />);
     expect(screen.getByText("This employee could not be found.")).toBeTruthy();

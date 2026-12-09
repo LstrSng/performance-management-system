@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseEnumPipe, Request, UseGuards } from "@nestjs/common";
+import { Controller, ForbiddenException, Get, Param, ParseEnumPipe, Request, UseGuards } from "@nestjs/common";
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -11,16 +11,19 @@ import {
 } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../../../common/guards/jwt-auth.guard.js";
 import { ApiErrorResponseDto } from "../../../common/dtos/api-response.dto.js";
-import { AdminRoleGuard } from "../../employees/guards/admin-role.guard.js";
 import { EmployeeService } from "../../employees/services/employee.service.js";
 import type { AuthedUser } from "../../employees/types/authed-user.types.js";
 import { LookupService } from "../services/lookup.service.js";
-import { LOOKUP_TYPES, type LookupOption, type LookupType } from "../types/lookup-type.enum.js";
+import { LOOKUP_TYPES, MANAGER_LOOKUPS, type LookupOption, type LookupType } from "../types/lookup-type.enum.js";
 
-/** Pick lists for the employee form and filters. Admin (HR) only. */
+/**
+ * Pick lists for the employee form and filters. Admin (HR) for every list; a manager
+ * for departments and positions of their own team. The role check lives in each
+ * route, so a new route must add its own.
+ */
 @ApiTags("Lookups")
 @Controller("lookups")
-@UseGuards(JwtAuthGuard, AdminRoleGuard)
+@UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class LookupController {
   constructor(
@@ -29,7 +32,9 @@ export class LookupController {
   ) {}
 
   @Get(":type")
-  @ApiOperation({ summary: "list the values of one lookup in the admin's company (admin only)" })
+  @ApiOperation({
+    summary: "list the values of one lookup in the caller's company (admin; a manager gets departments and positions of their own team)",
+  })
   @ApiParam({ name: "type", enum: LOOKUP_TYPES })
   @ApiOkResponse({
     description: "The choices: column values A to Z, or the roles in id order",
@@ -39,13 +44,15 @@ export class LookupController {
     },
   })
   @ApiBadRequestResponse({ description: "Unknown lookup type", type: ApiErrorResponseDto })
-  @ApiForbiddenResponse({ description: "Forbidden: admin role required", type: ApiErrorResponseDto })
+  @ApiForbiddenResponse({ description: "Forbidden: no directory access, or a manager asking for an admin-only list", type: ApiErrorResponseDto })
   @ApiUnauthorizedResponse({ description: "Unauthorized", type: ApiErrorResponseDto })
   async list(
     @Request() request: { user: AuthedUser },
     @Param("type", new ParseEnumPipe(LOOKUP_TYPES)) type: LookupType,
   ): Promise<LookupOption[]> {
-    const { company } = await this.employees.accessScope(request.user.userId);
-    return this.lookups.list(type, company);
+    // accessScope refuses an employee (USER); only an admin scope has no managerGuid.
+    const scope = await this.employees.accessScope(request.user.userId);
+    if (scope.managerGuid && !MANAGER_LOOKUPS.includes(type)) throw new ForbiddenException("Admin role required");
+    return this.lookups.list(type, scope);
   }
 }

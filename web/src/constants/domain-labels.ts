@@ -12,6 +12,7 @@ import type {
   Gender,
   GoalStatus,
   KpiDirection,
+  ManagerAssignmentStatus,
   MaritalStatus,
   MatrixKind,
   NteStatus,
@@ -304,6 +305,20 @@ export const EMPLOYEE_STATUS_TONES = {
   active: "complete",
   inactive: "neutral",
 } as const satisfies Record<EmployeeStatus, ReviewTone>;
+
+export const MANAGER_ASSIGNMENT_STATUS_LABELS = {
+  pending: "Pending",
+  applied: "Assigned",
+  blocked: "Blocked",
+  cancelled: "Cancelled",
+} as const satisfies Record<ManagerAssignmentStatus, string>;
+
+export const MANAGER_ASSIGNMENT_STATUS_TONES = {
+  pending: "queued",
+  applied: "complete",
+  blocked: "alert",
+  cancelled: "neutral",
+} as const satisfies Record<ManagerAssignmentStatus, ReviewTone>;
 
 export const GENDER_LABELS = {
   male: "Male",

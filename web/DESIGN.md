@@ -481,7 +481,7 @@ In `globals.css`, `radius-sm`, `-lg`, `-xl`, and `-2xl` point at these. `radius-
 
 Resting cards have a border and no shadow. A floating layer always has a shadow. In dark, floating layers also use a lighter surface.
 
-**Focus ring:** `3px solid var(--pms-focus)`, offset `2px`, on every `:focus-visible`. An input group shows the ring on the group. Under `forced-colors: active`, the ring color is `Highlight`.
+**Focus ring:** `2px solid var(--pms-focus)`, offset `2px`, on every `:focus-visible`. An input group shows the ring on the group. Under `forced-colors: active`, the ring color is `Highlight`.
 
 **Overlay:** dialogs, alert dialogs, and sheets sit on `--pms-scrim` with a light backdrop blur.
 

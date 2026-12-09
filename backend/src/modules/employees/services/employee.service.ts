@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { And, type EntityManager, Equal, type FindOptionsWhere, ILike, In, Not, QueryFailedError, Raw, Repository } from "typeorm";
+import { And, type EntityManager, Equal, type FindOperator, type FindOptionsWhere, ILike, In, Not, QueryFailedError, Raw, Repository } from "typeorm";
 import type { ApiErrorDetail, RoleCode } from "@pms/shared-types";
 import { randomUUID } from "node:crypto";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { EmployeeDomain } from "../entities/employee-domain.entity.js";
 import { CreateEmployeeDto } from "../dtos/create-employee.dto.js";
 import type { EmployeePageDto } from "../dtos/employee-page.dto.js";
-import type { ListEmployeesQueryDto } from "../dtos/list-employees-query.dto.js";
+import type { ListAssignmentStatus, ListEmployeesQueryDto } from "../dtos/list-employees-query.dto.js";
 import { EmployeeStatus } from "../types/employee-status.enum.js";
 import { UpdateEmployeeDto } from "../dtos/update-employee.dto.js";
 import type { CreateManagerAssignmentDto } from "../dtos/create-manager-assignment.dto.js";
@@ -158,7 +158,7 @@ export interface EmployeeScope {
 const NO_DIRECTORY = "Your account cannot open employee records";
 
 /** The current manager of an employee is the one in their latest applied assignment in the company. */
-const currentTeam = (guid: string) => `${guid} IN (
+export const currentTeam = (guid: string) => `${guid} IN (
   SELECT latest.employee_id FROM (
     SELECT DISTINCT ON (employee_id) employee_id, manager_id
     FROM pms.manager_assignments
@@ -168,17 +168,45 @@ const currentTeam = (guid: string) => `${guid} IN (
   WHERE latest.manager_id = :managerGuid
 )`;
 
-/** The scope as TypeORM `where`, optionally narrowed to one guid. Filters never widen it. */
-function scopeWhere({ company, managerGuid }: EmployeeScope, guid?: string): FindOptionsWhere<EmployeeDomain> {
-  const team = managerGuid ? Raw(currentTeam, { company, managerGuid }) : undefined;
-  const byGuid = guid !== undefined && team ? And(Equal(guid), team) : (guid ?? team);
+/** A pending change counts only while its date is ahead: no scheduler applies a due one yet. */
+const PENDING_AHEAD = `SELECT employee_id FROM pms.manager_assignments
+    WHERE status = 'pending' AND effective_date > CURRENT_DATE AND company = :company`;
+
+/** The guid conditions of each assignment status filter. */
+const ASSIGNMENT_STATUS_WHERE: Record<ListAssignmentStatus, (guid: string) => string> = {
+  pending: (guid) => `${guid} IN (${PENDING_AHEAD})`,
+  applied: (guid) => `${guid} IN (
+    SELECT employee_id FROM pms.manager_assignments WHERE status = 'applied' AND company = :company
+  ) AND ${guid} NOT IN (${PENDING_AHEAD})`,
+};
+
+interface ScopeWhereOptions {
+  scope: EmployeeScope;
+  /** Narrows the scope to one employee. */
+  guid?: string;
+  /** Another guid condition, kept together with the team condition so it can never replace it. */
+  extra?: FindOperator<string>;
+}
+
+/** The scope as TypeORM `where`, optionally narrowed. Filters never widen it. */
+function scopeWhere({ scope: { company, managerGuid }, guid, extra }: ScopeWhereOptions): FindOptionsWhere<EmployeeDomain> {
+  const operators = [
+    ...(managerGuid ? [Raw(currentTeam, { company, managerGuid })] : []),
+    ...(extra ? [extra] : []),
+  ];
+  if (guid !== undefined) {
+    return { company, guid: operators.length > 0 ? And(Equal(guid), ...operators) : guid };
+  }
+  const byGuid = operators.length > 1 ? And(...operators) : operators[0];
   return { company, ...(byGuid && { guid: byGuid }) };
 }
 
 /** The list filters inside the scope as TypeORM `where` (OR between items). */
-function listWhere({ search, department, position, employmentStatus, status }: ListEmployeesQueryDto, scope: EmployeeScope) {
+function listWhere(query: ListEmployeesQueryDto, scope: EmployeeScope) {
+  const { search, department, position, employmentStatus, status, assignmentStatus } = query;
+  const extra = assignmentStatus && Raw(ASSIGNMENT_STATUS_WHERE[assignmentStatus], { company: scope.company });
   const filters: FindOptionsWhere<EmployeeDomain> = {
-    ...scopeWhere(scope),
+    ...scopeWhere({ scope, extra }),
     // The department and position come from the lookup lists, so they match exactly.
     ...(department && { department }),
     ...(position && { position }),
@@ -220,6 +248,14 @@ const CURRENT_MANAGERS = `
   WHERE assignment.status = 'applied' AND assignment.company = $1 AND assignment.employee_id = ANY($2::uuid[])
   ORDER BY assignment.employee_id, assignment.effective_date DESC, assignment.applied_at DESC NULLS LAST`;
 
+/** Per employee: whether a pending change is ahead. Employees with no applied row and no pending one ahead are left out. */
+const ASSIGNMENT_STATUSES_OF = `
+  SELECT employee_id AS "employeeId", bool_or(status = 'pending' AND effective_date > CURRENT_DATE) AS "isPending"
+  FROM pms.manager_assignments
+  WHERE company = $1 AND employee_id = ANY($2::uuid[])
+    AND (status = 'applied' OR (status = 'pending' AND effective_date > CURRENT_DATE))
+  GROUP BY employee_id`;
+
 /** Applied lines plus pending ones due by the date, oldest first, so the last row of an employee wins. */
 const PROJECTED_LINES = `
   SELECT employee_id AS "employeeId", manager_id AS "managerId"
@@ -242,6 +278,19 @@ async function currentManagers(
   if (guids.length === 0) return new Map();
   const rows: (PerformanceManager & { employeeId: string })[] = await database.query(CURRENT_MANAGERS, [company, guids]);
   return new Map(rows.map(({ employeeId, guid, name }) => [employeeId, { guid, name }]));
+}
+
+interface AssignmentStatusesOptions {
+  database: Pick<EntityManager, "query">;
+  company: string;
+  guids: string[];
+}
+
+/** The assignment status of each employee with an applied or pending row: pending wins while it is ahead. */
+async function assignmentStatuses({ database, company, guids }: AssignmentStatusesOptions): Promise<Map<string, ListAssignmentStatus>> {
+  if (guids.length === 0) return new Map();
+  const rows: { employeeId: string; isPending: boolean }[] = await database.query(ASSIGNMENT_STATUSES_OF, [company, guids]);
+  return new Map(rows.map(({ employeeId, isPending }) => [employeeId, isPending ? "pending" : "applied"]));
 }
 
 /** True when the manager already reports, directly or higher up, to one of the employees. */
@@ -492,7 +541,7 @@ export class EmployeeService {
 
   /** One employee inside the scope. Outside it, the answer is the same 404 as a missing guid. */
   async findById(guid: string, scope: EmployeeScope): Promise<EmployeeDomain> {
-    const entity = await this.employees.findOne({ where: scopeWhere(scope, guid) });
+    const entity = await this.employees.findOne({ where: scopeWhere({ scope, guid }) });
     if (!entity) {
       throw new NotFoundException("Employee not found");
     }
@@ -531,11 +580,15 @@ export class EmployeeService {
       take: pageSize,
     });
     const guids = rows.flatMap((row) => (row.guid ? [row.guid] : []));
-    const managers = await currentManagers(this.employees, scope.company, guids);
+    const [managers, statuses] = await Promise.all([
+      currentManagers(this.employees, scope.company, guids),
+      assignmentStatuses({ database: this.employees, company: scope.company, guids }),
+    ]);
     return {
       items: rows.map((row) => ({
         ...withoutHrdotnetId(row),
         performanceManager: (row.guid && managers.get(row.guid)) || null,
+        assignmentStatus: (row.guid && statuses.get(row.guid)) || null,
       })),
       page,
       pageSize,

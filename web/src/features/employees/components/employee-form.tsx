@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, type Resolver } from "react-hook-form";
 import { BLOOD_TYPES, GENDERS, MARITAL_STATUSES } from "@pms/shared-types";
@@ -63,6 +63,8 @@ interface EmployeeFormProps {
   onSubmit: (draft: EmployeeDraft) => Promise<SaveEmployeeResult>;
   onSaved: (employee: EmployeeRecord) => void;
   onCancel: () => void;
+  /** Told whether the fields differ from where they started; told false when the form closes. */
+  onDirtyChange?: (isDirty: boolean) => void;
 }
 
 /**
@@ -71,7 +73,15 @@ interface EmployeeFormProps {
  * change. Required fields follow the NOT NULL columns. In edit mode the read-only
  * fields show their value but cannot change, and they are not sent.
  */
-export function EmployeeForm({ mode, initialDraft, lookups, onSubmit, onSaved, onCancel }: EmployeeFormProps) {
+export function EmployeeForm({
+  mode,
+  initialDraft,
+  lookups,
+  onSubmit,
+  onSaved,
+  onCancel,
+  onDirtyChange,
+}: EmployeeFormProps) {
   const isEdit = mode === "edit";
   const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
   // HR creates employees in their own company only: with one company, it is chosen already.
@@ -89,12 +99,16 @@ export function EmployeeForm({ mode, initialDraft, lookups, onSubmit, onSaved, o
     control,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<EmployeeDraft>({
     mode: "onTouched",
     defaultValues,
     resolver: RESOLVERS[mode],
   });
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
   const readOnly = (field: EmployeeField) =>
     isEdit && (READ_ONLY_EMPLOYEE_FIELDS as readonly EmployeeField[]).includes(field);
 

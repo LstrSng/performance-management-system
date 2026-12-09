@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.fn();
@@ -274,5 +274,67 @@ describe("EmployeeAssignManagerDialog", () => {
 
     expect(await lookup("Manager lookup").findByText("No active employee matches.")).toBeInTheDocument();
     expect(lookup("Manager lookup").queryAllByRole("radio")).toEqual([]);
+  });
+  describe("leaving with unsaved changes", () => {
+    async function pickJames(currentManager: EmployeeChoice | null = null) {
+      const view = open(MARIA, currentManager);
+      await view.user.click(await lookup("Manager lookup").findByRole("radio", { name: /^James Santos/ }));
+      return view;
+    }
+
+    it("asks before Cancel throws away a picked manager, and Keep Editing keeps the pick", async () => {
+      const { user } = await pickJames();
+
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      const confirm = await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+      expect(onOpenChange).not.toHaveBeenCalled();
+      await user.click(within(confirm).getByRole("button", { name: "Keep Editing" }));
+
+      await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(lookup("Manager lookup").getByRole("radio", { name: /^James Santos/ })).toBeChecked();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("asks on the X after a changed date, and Discard Changes closes the dialog", async () => {
+      const { user } = open();
+      fireEvent.change(screen.getByLabelText(/Assignment effective date/), { target: { value: "2099-01-01" } });
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(onOpenChange).not.toHaveBeenCalled();
+      await user.click(await screen.findByRole("button", { name: "Discard Changes" }));
+
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it("asks on Escape, and Escape on the question keeps the dialog open", async () => {
+      const { user } = await pickJames(ANGELA_AS_CURRENT);
+
+      await user.keyboard("{Escape}");
+      await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+      await user.keyboard("{Escape}");
+
+      await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it("does not ask when Reassign opens and closes untouched", async () => {
+      const { user } = open(MARIA, ANGELA_AS_CURRENT);
+      await lookup("Manager lookup").findByRole("radio", { name: /^Angela Reyes/ });
+
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it("does not ask when the assignment saves", async () => {
+      assignManager.mockResolvedValue({ ok: true });
+      const { user } = await pickJames(ANGELA_AS_CURRENT);
+
+      await user.click(screen.getByRole("button", { name: "Save Reassignment" }));
+
+      await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
   });
 });

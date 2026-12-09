@@ -221,7 +221,7 @@ export function WorkspaceSidebar({ role, companyName, mobileAccountMenu }: Works
                 height={76}
                 loading="eager"
                 fetchPriority="high"
-                className="h-auto w-full max-w-69.5 min-w-0"
+                className="h-auto w-full max-w-50 min-w-0"
               />
               {isMobile && (
                 <Button

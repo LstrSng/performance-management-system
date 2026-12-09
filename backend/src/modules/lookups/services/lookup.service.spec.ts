@@ -4,6 +4,9 @@ import type { EmployeeDomain } from "../../employees/entities/employee-domain.en
 import type { UserRole } from "../../auth/entities/user-role.entity.js";
 import { LookupService } from "./lookup.service.js";
 
+/** An HR administrator of Example Company. */
+const ADMIN = { company: "Example Company" };
+
 describe("LookupService", () => {
   const query = {
     select: vi.fn().mockReturnThis(),
@@ -32,7 +35,7 @@ describe("LookupService", () => {
       { id: "3", code: "USER", name: "Employee" },
     ]);
 
-    await expect(service.list("user-types", "Example Company")).resolves.toEqual([
+    await expect(service.list("user-types", ADMIN)).resolves.toEqual([
       { value: "ADMIN", label: "HR Admin" },
       { value: "MANAGER", label: "Manager" },
       { value: "USER", label: "Employee" },
@@ -44,7 +47,7 @@ describe("LookupService", () => {
   it("lists the distinct non-blank values of the column in the company, A to Z", async () => {
     query.getRawMany.mockResolvedValue([{ value: "Engineering" }, { value: "Finance" }]);
 
-    await expect(service.list("departments", "Example Company")).resolves.toEqual([
+    await expect(service.list("departments", ADMIN)).resolves.toEqual([
       { value: "Engineering", label: "Engineering" },
       { value: "Finance", label: "Finance" },
     ]);
@@ -53,6 +56,20 @@ describe("LookupService", () => {
     expect(query.where).toHaveBeenCalledWith("employee.company = :company", { company: "Example Company" });
     expect(query.andWhere).toHaveBeenCalledWith("NULLIF(TRIM(employee.department), '') IS NOT NULL");
     expect(query.orderBy).toHaveBeenCalledWith("value", "ASC");
+    expect(query.andWhere).toHaveBeenCalledTimes(1);
+  });
+
+  it("limits a manager to the values of their current team", async () => {
+    query.getRawMany.mockResolvedValue([{ value: "Finance" }]);
+    const team = { company: "Example Company", managerGuid: "11111111-1111-4111-8111-111111111111" };
+
+    await expect(service.list("positions", team)).resolves.toEqual([{ value: "Finance", label: "Finance" }]);
+    expect(query.where).toHaveBeenCalledWith("employee.company = :company", { company: "Example Company" });
+    const [sql, parameters] = query.andWhere.mock.calls.find(([text]) => String(text).includes("pms.manager_assignments"))!;
+    expect(sql).toContain("employee.guid IN");
+    expect(sql).toContain("status = 'applied'");
+    expect(sql).toContain(":managerGuid");
+    expect(parameters).toEqual({ managerGuid: team.managerGuid });
   });
 
   it.each([
@@ -63,7 +80,7 @@ describe("LookupService", () => {
   ] as const)("reads %s from %s", async (type, column) => {
     query.getRawMany.mockResolvedValue([]);
 
-    await expect(service.list(type, "Example Company")).resolves.toEqual([]);
+    await expect(service.list(type, ADMIN)).resolves.toEqual([]);
     expect(query.select).toHaveBeenCalledWith(column, "value");
   });
 });

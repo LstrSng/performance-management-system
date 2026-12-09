@@ -7,6 +7,10 @@ export const MAX_EMPLOYEE_PAGE_SIZE = 100;
 
 export const MAX_EMPLOYEE_FILTER_LENGTH = 100;
 
+/** The manager-assignment states a list can filter on (blocked and cancelled have no writer yet). */
+export const LIST_ASSIGNMENT_STATUSES = ["applied", "pending"] as const;
+export type ListAssignmentStatus = (typeof LIST_ASSIGNMENT_STATUSES)[number];
+
 const decimalNumber = z.string().regex(/^[0-9]+$/, "Expected a positive integer").transform(Number);
 
 const textFilter = z
@@ -29,6 +33,7 @@ export const listEmployeesQuerySchema = z.object({
   position: textFilter,
   employmentStatus: z.enum(EMPLOYMENT_STATUSES).optional(),
   status: z.enum(EmployeeStatus).optional(),
+  assignmentStatus: z.enum(LIST_ASSIGNMENT_STATUSES).optional(),
 });
 
 export type ListEmployeesQueryDto = z.output<typeof listEmployeesQuerySchema>;

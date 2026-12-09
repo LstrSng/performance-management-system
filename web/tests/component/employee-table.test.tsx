@@ -12,14 +12,13 @@ function valueOf(cell: HTMLElement) {
 }
 
 describe("EmployeeTable", () => {
-  it("links each employee to its view modal, with its code, department, branch, and statuses as words", () => {
+  it("links each employee to its view modal, with its department, branch, and statuses as words", () => {
     render(<EmployeeTable employees={[RECORD]} viewHref={(row) => `/employees?employee=${row.guid}`} />);
 
     const row = within(screen.getAllByRole("row")[1]!);
     expect(row.getByRole("link", { name: /Iging DotTech/ }).getAttribute("href")).toBe(
       `/employees?employee=${RECORD.guid}`,
     );
-    expect(row.getByText("ITI-001")).toBeTruthy();
     expect(row.getByText("Engineering")).toBeTruthy();
     expect(row.getByText("Regular")).toBeTruthy();
     expect(row.getByText("Active")).toBeTruthy();
@@ -86,14 +85,22 @@ describe("EmployeeTable", () => {
     expect(screen.getByText("No employees match these filters")).toBeTruthy();
   });
 
-  it("writes the name dark and semibold, like the other lists, with the code under it", () => {
+  it("writes the name dark and semibold, like the other lists, with no code under it (2026-12-09)", () => {
     render(<EmployeeTable employees={[RECORD]} viewHref={() => "/employees"} />);
 
     const link = screen.getByRole("link", { name: /Iging DotTech/ });
     expect(link.className).toContain("font-semibold");
     expect(link.className).toContain("text-foreground");
     expect(link.innerHTML).not.toContain("text-primary");
-    expect(within(link).getByText("ITI-001")).toBeTruthy();
+    expect(link.textContent).toBe("Iging DotTech");
+    expect(screen.queryByText("ITI-001")).toBeNull();
+  });
+
+  it("shows no code under the name of an employee without a guid either (2026-12-09)", () => {
+    render(<EmployeeTable employees={[{ ...RECORD, guid: null }]} viewHref={() => "/employees"} />);
+
+    expect(screen.getByText("Iging DotTech")).toBeTruthy();
+    expect(screen.queryByText("ITI-001")).toBeNull();
   });
 
   it("keeps the header color and padding of the shared table", () => {

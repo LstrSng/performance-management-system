@@ -54,6 +54,7 @@ describe("EmployeeController.findAll", () => {
       position: " Analyst ",
       employmentStatus: "regular",
       status: "active",
+      assignmentStatus: "pending",
     });
 
     expect(findAll).toHaveBeenCalledWith({
@@ -64,6 +65,7 @@ describe("EmployeeController.findAll", () => {
       position: "Analyst",
       employmentStatus: "regular",
       status: "active",
+      assignmentStatus: "pending",
     }, SCOPE);
   });
 
@@ -85,6 +87,8 @@ describe("EmployeeController.findAll", () => {
     { pageSize: "" },
     { employmentStatus: "intern" },
     { status: "archived" },
+    { assignmentStatus: "blocked" },
+    { assignmentStatus: "cancelled" },
     { search: "x".repeat(101) },
     { search: ["a", "b"] },
   ])("rejects invalid pagination or filters before reading employees (%j)", async (query) => {

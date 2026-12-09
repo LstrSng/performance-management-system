@@ -8,8 +8,10 @@ import type { WorkspaceRole } from "@/types/role";
 const { usePathname } = vi.hoisted(() => ({ usePathname: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname }));
 vi.mock("next/image", () => ({
-  // eslint-disable-next-line @next/next/no-img-element
-  default: ({ src, alt }: { src: string; alt: string }) => <img src={typeof src === "string" ? src : "static"} alt={alt} />,
+  default: ({ src, alt, className }: { src: string; alt: string; className?: string }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={typeof src === "string" ? src : "static"} alt={alt} className={className} />
+  ),
 }));
 
 beforeEach(() => usePathname.mockReturnValue("/"));
@@ -32,6 +34,14 @@ describe("the sidebar header", () => {
     renderWorkspace();
 
     expect(screen.getByRole("img", { name: "HRDotNet Performance" })).toHaveAttribute("src", expect.stringContaining("hrdotnet-logo.png"));
+  });
+
+  it("caps the logo at 200px wide, like the design", () => {
+    renderWorkspace();
+
+    const logo = screen.getByRole("img", { name: "HRDotNet Performance" });
+    expect(logo).toHaveClass("max-w-50");
+    expect(logo).not.toHaveClass("max-w-69.5");
   });
 
   it("shows the company as text that cannot be activated", () => {

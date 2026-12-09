@@ -7,6 +7,7 @@ import { PencilIcon, UserCogIcon } from "lucide-react";
 import { StatusBadge } from "@/components/atoms/status-badge";
 import type { DefinitionItem } from "@/components/molecules/definition-grid";
 import { PersonCell } from "@/components/molecules/person-cell";
+import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,6 +36,7 @@ import { EMPTY_VALUE, employeeFullName, type EmployeeRecord } from "@/features/e
 import { draftFromEmployee } from "@/features/employees/services/employee-requests";
 import { updateEmployee } from "@/features/employees/services/save-employee";
 import { lookupLabel, type LookupOption, type Lookups } from "@/features/lookups/services/lookup-types";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 
 interface EmployeeViewDialogProps {
   /** The employee to show, or the reason it could not be read. */
@@ -105,11 +107,26 @@ export function EmployeeViewDialog({ employee, canEdit, lookups, closeHref }: Em
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [isAssigning, setIsAssigning] = useState(false);
+  const [isDirty, setIsDirty] = useState(false);
+  // Where Discard Changes goes: back to the details (Cancel) or out of the modal (X, Escape, outside click).
+  const [leaveTo, setLeaveTo] = useState<"details" | "list" | null>(null);
   const sectionId = useId();
   const record = typeof employee === "string" ? null : employee;
+  useUnsavedChangesWarning(isDirty);
 
   function close() {
     router.replace(closeHref, { scroll: false });
+  }
+
+  function goTo(to: "details" | "list") {
+    setLeaveTo(null);
+    if (to === "details") setIsEditing(false);
+    else close();
+  }
+
+  function leave(to: "details" | "list") {
+    if (isDirty) setLeaveTo(to);
+    else goTo(to);
   }
 
   return (
@@ -118,7 +135,7 @@ export function EmployeeViewDialog({ employee, canEdit, lookups, closeHref }: Em
       <Dialog
         open={!isAssigning}
         onOpenChange={(open) => {
-          if (!open) close();
+          if (!open) leave("list");
         }}
       >
         <DialogContent className={EMPLOYEE_DIALOG_CLASS}>
@@ -198,9 +215,15 @@ export function EmployeeViewDialog({ employee, canEdit, lookups, closeHref }: Em
                 toast.success("Employee updated");
                 router.refresh();
               }}
-              onCancel={() => setIsEditing(false)}
+              onCancel={() => leave("details")}
+              onDirtyChange={setIsDirty}
             />
           )}
+          <UnsavedChangesDialog
+            open={leaveTo !== null}
+            onStay={() => setLeaveTo(null)}
+            onLeave={() => leaveTo && goTo(leaveTo)}
+          />
         </DialogContent>
       </Dialog>
       {record?.guid && (

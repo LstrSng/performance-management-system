@@ -11,7 +11,7 @@ vi.mock("@/features/employees/api/employee-requests", () => ({
   fetchEmployee: (...args: unknown[]) => fetchEmployee(...args),
 }));
 
-import { DEFAULT_EMPLOYEE_PARAMS } from "@/features/employees/services/employee-list-params";
+import { DEFAULT_EMPLOYEE_PARAMS, toEmployeeApiQuery } from "@/features/employees/services/employee-list-params";
 import { getEmployee, getEmployees } from "@/features/employees/services/employee-reader";
 import { RECORD } from "../utils/employee-fixtures";
 
@@ -27,7 +27,7 @@ describe("employee reader", () => {
   it("reads a page with the filters as the API query", async () => {
     fetchEmployees.mockResolvedValue({ status: 200, data: PAGE });
 
-    const result = await getEmployees({ ...DEFAULT_EMPLOYEE_PARAMS, q: "iging", status: "active" });
+    const result = await getEmployees(toEmployeeApiQuery({ ...DEFAULT_EMPLOYEE_PARAMS, q: "iging", status: "active" }));
 
     expect(fetchEmployees).toHaveBeenCalledWith("token", "page=1&pageSize=10&search=iging&status=active");
     expect(result).toEqual({ kind: "ok", data: PAGE });
@@ -45,7 +45,7 @@ describe("employee reader", () => {
 
   it("is signed out without a session cookie, and asks nothing of the API", async () => {
     cookieGet.mockReturnValue(undefined);
-    expect(await getEmployees(DEFAULT_EMPLOYEE_PARAMS)).toEqual({ kind: "signed_out" });
+    expect(await getEmployees(toEmployeeApiQuery(DEFAULT_EMPLOYEE_PARAMS))).toEqual({ kind: "signed_out" });
     expect(fetchEmployees).not.toHaveBeenCalled();
   });
 
@@ -61,6 +61,6 @@ describe("employee reader", () => {
 
   it("is unavailable, with no error text, when the request throws", async () => {
     fetchEmployees.mockRejectedValue(new Error("connect ECONNREFUSED Authorization: Bearer token"));
-    expect(await getEmployees(DEFAULT_EMPLOYEE_PARAMS)).toEqual({ kind: "unavailable" });
+    expect(await getEmployees(toEmployeeApiQuery(DEFAULT_EMPLOYEE_PARAMS))).toEqual({ kind: "unavailable" });
   });
 });

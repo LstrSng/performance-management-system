@@ -83,12 +83,12 @@ describe("EmployeesPage", () => {
     role = "MANAGER";
     await renderEmployees({ department: "Finance", position: "Analyst", status: "active" });
 
-    expect(getEmployees).toHaveBeenCalledWith(expect.objectContaining({ department: "", position: "", status: "active" }));
+    expect(getEmployees).toHaveBeenCalledWith("page=1&pageSize=10&status=active");
   });
 
   it("keeps the department and position filters for an admin", async () => {
     await renderEmployees({ department: "Finance", position: "Analyst" });
 
-    expect(getEmployees).toHaveBeenCalledWith(expect.objectContaining({ department: "Finance", position: "Analyst" }));
+    expect(getEmployees).toHaveBeenCalledWith("page=1&pageSize=10&department=Finance&position=Analyst");
   });
 });

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 import type { EmployeeStatus, EmploymentStatus } from "@pms/shared-types";
 
 import { FILTER_ALL, FilterBar } from "@/components/molecules/filter-bar";
@@ -9,20 +8,14 @@ import { ListingPagination } from "@/components/molecules/listing-pagination";
 import { TableCard } from "@/components/molecules/table-card";
 import { PAGE_SIZE_OPTIONS } from "@/constants/page-size";
 import { EmployeeTable } from "@/features/employees/components/employee-table";
-import {
-  MAX_EMPLOYEE_FILTER_LENGTH,
-  buildEmployeeHref,
-  type EmployeeListParams,
-} from "@/features/employees/services/employee-list-params";
+import { useListUrl } from "@/features/employees/hooks/use-list-url";
+import { buildEmployeeHref, type EmployeeListParams } from "@/features/employees/services/employee-list-params";
 import {
   EMPLOYEE_STATUS_OPTIONS,
   EMPLOYMENT_STATUS_OPTIONS,
 } from "@/features/employees/services/employee-options";
 import type { EmployeePage } from "@/features/employees/services/employee-records";
 import { withCurrentOption, type Lookups } from "@/features/lookups/services/lookup-types";
-import { savePageSize } from "@/services/save-page-size";
-
-const SEARCH_DELAY_MS = 300;
 
 /** The lookup filters, shown to admins only. */
 const LOOKUP_FILTERS = [
@@ -46,46 +39,11 @@ interface EmployeeListingProps {
  * change to a filter goes back to page 1.
  */
 export function EmployeeListing({ result, params, lookups, emptyAction }: EmployeeListingProps) {
-  const router = useRouter();
-  const [search, setSearch] = useState(params.q);
-  const latest = useRef(params);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useEffect(() => {
-    latest.current = params;
-  }, [params]);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  function apply(changes: Partial<EmployeeListParams>) {
-    latest.current = { ...latest.current, ...changes };
-  router.replace(buildEmployeeHref(latest.current), { scroll: false });
-  }
-
-  /** The size goes to the shared page size cookie, so the URL never shows it; the server reads it on the new render. */
-  async function changePageSize(pageSize: number) {
-    await savePageSize(pageSize);
-    apply({ pageSize, page: 1 });
-  }
-
-  function changeSearch(value: string) {
-    setSearch(value);
-    clearTimeout(timer.current);
-    if (value === "") {
-      apply({ q: "", page: 1 });
-      return;
-    }
-    timer.current = setTimeout(
-      () => apply({ q: value.trim().slice(0, MAX_EMPLOYEE_FILTER_LENGTH), page: 1 }),
-      SEARCH_DELAY_MS,
-    );
-  }
-
-
-  /** Clears the search first, so a search still waiting for its pause never comes back. */
-  function clearFilters() {
-    changeSearch("");
-    apply({ department: "", position: "", employmentStatus: "all", status: "all", page: 1 });
-  }
+  const { search, apply, changePageSize, changeSearch, clearFilters } = useListUrl({
+    params,
+    buildHref: buildEmployeeHref,
+    clearValues: { department: "", position: "", employmentStatus: "all", status: "all" },
+  });
 
   const isFiltered =
     params.q !== "" ||
@@ -143,6 +101,7 @@ export function EmployeeListing({ result, params, lookups, emptyAction }: Employ
           />
         }
       >
+        <h2 className="border-b border-border px-5 py-4 text-pms-card-title">Employee List</h2>
         <EmployeeTable
           employees={result.items}
           isFiltered={isFiltered}

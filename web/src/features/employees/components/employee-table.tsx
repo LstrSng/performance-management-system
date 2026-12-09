@@ -70,19 +70,11 @@ export function EmployeeTable({
             heading: "Employee",
             renderCell: (row) =>
               row.guid ? (
-                <Link
-                  href={viewHref(row)}
-                  scroll={false}
-                  className={`inline-grid gap-0.5 ${TABLE_NAME_LINK_CLASS}`}
-                >
-                  <span>{employeeFullName(row)}</span>
-                  <span className="text-pms-label font-normal text-muted-foreground">{row.employeeCode}</span>
+                <Link href={viewHref(row)} scroll={false} className={TABLE_NAME_LINK_CLASS}>
+                  {employeeFullName(row)}
                 </Link>
               ) : (
-                <span className="inline-grid gap-0.5">
-                  <span className="font-semibold">{employeeFullName(row)}</span>
-                  <span className="text-pms-label text-muted-foreground">{row.employeeCode}</span>
-                </span>
+                <span className="font-semibold">{employeeFullName(row)}</span>
               ),
           },
           { id: "branch", heading: "Branch", renderCell: (row) => shownValue(row.branch) },

@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 
 import { RequiredMark } from "@/components/atoms/required-mark";
 import { FormField } from "@/components/molecules/form-field";
+import { UnsavedChangesDialog } from "@/components/molecules/unsaved-changes-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -35,6 +36,7 @@ import {
   managerAssignmentRequestSchema,
   type ManagerAssignmentDraft,
 } from "@/features/employees/services/employee-requests";
+import { useUnsavedChangesWarning } from "@/hooks/use-unsaved-changes-warning";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -118,8 +120,23 @@ export function EmployeeAssignManagerDialog({
   employee,
   currentManager = null,
 }: EmployeeAssignManagerDialogProps) {
+  const [isDirty, setIsDirty] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  useUnsavedChangesWarning(isDirty);
+
+  function leave() {
+    if (isDirty) setIsLeaving(true);
+    else onOpenChange(false);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) onOpenChange(true);
+        else leave();
+      }}
+    >
       <DialogContent className={EMPLOYEE_DIALOG_CLASS}>
         <DialogHeader className={EMPLOYEE_DIALOG_HEADER_CLASS}>
           <DialogTitle className="text-pms-section-title">
@@ -135,9 +152,19 @@ export function EmployeeAssignManagerDialog({
           <AssignManagerForm
             employee={employee}
             currentManager={currentManager}
-            onDone={() => onOpenChange(false)}
+            onCancel={leave}
+            onSaved={() => onOpenChange(false)}
+            onDirtyChange={setIsDirty}
           />
         )}
+        <UnsavedChangesDialog
+          open={isLeaving}
+          onStay={() => setIsLeaving(false)}
+          onLeave={() => {
+            setIsLeaving(false);
+            onOpenChange(false);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -146,13 +173,18 @@ export function EmployeeAssignManagerDialog({
 interface AssignManagerFormProps {
   employee: EmployeeChoice;
   currentManager: EmployeeChoice | null;
-  onDone: () => void;
+  onCancel: () => void;
+  onSaved: () => void;
+  /** Told whether the pick or the date changed; told false when the form closes. */
+  onDirtyChange: (isDirty: boolean) => void;
 }
 
 function AssignManagerForm({
   employee,
   currentManager,
-  onDone,
+  onCancel,
+  onSaved,
+  onDirtyChange,
 }: AssignManagerFormProps) {
   const router = useRouter();
   // Today in the browser's time zone; the backend refuses a date before its own today.
@@ -173,7 +205,7 @@ function AssignManagerForm({
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<ManagerAssignmentDraft>({
     mode: "onTouched",
     defaultValues: {
@@ -183,6 +215,10 @@ function AssignManagerForm({
     },
     resolver: zodResolver(managerAssignmentRequestSchema),
   });
+  useEffect(() => {
+    onDirtyChange(isDirty);
+    return () => onDirtyChange(false);
+  }, [isDirty, onDirtyChange]);
 
   const submit = handleSubmit(
     async (draft) => {
@@ -204,7 +240,7 @@ function AssignManagerForm({
       }
       router.refresh();
       toast.success(currentManager ? "Manager reassigned" : "Manager assigned");
-      onDone();
+      onSaved();
     },
   );
 
@@ -290,7 +326,7 @@ function AssignManagerForm({
           variant="outline"
           className="min-h-pms-touch"
           disabled={isSubmitting}
-          onClick={onDone}
+          onClick={onCancel}
         >
           Cancel
         </Button>

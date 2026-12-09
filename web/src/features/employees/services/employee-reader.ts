@@ -8,10 +8,6 @@ import type { ZodType } from "zod";
 import { SESSION_COOKIE } from "@/features/auth/services/session-cookie";
 import { fetchEmployee, fetchEmployees } from "@/features/employees/api/employee-requests";
 import {
-  toEmployeeApiQuery,
-  type EmployeeListParams,
-} from "@/features/employees/services/employee-list-params";
-import {
   employeePageSchema,
   employeeRecordSchema,
   type EmployeePage,
@@ -54,8 +50,9 @@ async function readEmployees<Data>(
   }
 }
 
-export function getEmployees(params: EmployeeListParams): Promise<EmployeeReadResult<EmployeePage>> {
-  return readEmployees((accessToken) => fetchEmployees(accessToken, toEmployeeApiQuery(params)), employeePageSchema);
+/** One page of GET /employees; the query string comes from the list's params (Employees or My Team). */
+export function getEmployees(query: string): Promise<EmployeeReadResult<EmployeePage>> {
+  return readEmployees((accessToken) => fetchEmployees(accessToken, query), employeePageSchema);
 }
 
 export async function getEmployee(guid: string): Promise<EmployeeReadResult<EmployeeRecord>> {

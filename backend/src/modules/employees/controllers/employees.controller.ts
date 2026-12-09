@@ -37,6 +37,7 @@ import { CreateEmployeeDto, GUID_PATTERN } from "../dtos/create-employee.dto.js"
 import { EmployeePageDto } from "../dtos/employee-page.dto.js";
 import {
   DEFAULT_EMPLOYEE_PAGE_SIZE,
+  LIST_ASSIGNMENT_STATUSES,
   listEmployeesQuerySchema,
   MAX_EMPLOYEE_PAGE_SIZE,
 } from "../dtos/list-employees-query.dto.js";
@@ -72,6 +73,7 @@ export class EmployeeController {
     required: false,
     schema: { type: "integer", minimum: 1, maximum: MAX_EMPLOYEE_PAGE_SIZE, default: DEFAULT_EMPLOYEE_PAGE_SIZE },
   })
+  @ApiQuery({ name: "assignmentStatus", required: false, enum: LIST_ASSIGNMENT_STATUSES })
   @ApiOkResponse({
     description: "List of Employees",
     type: EmployeePageDto,

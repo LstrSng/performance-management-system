@@ -5,10 +5,15 @@ import {
   employmentStatusSchema,
   genderSchema,
   idSchema,
+  type ManagerAssignmentStatus,
   maritalStatusSchema,
   roleCodeSchema,
 } from "@pms/shared-types";
 import { z } from "zod";
+
+/** The assignment states GET /employees reports and filters on: pending while a change is ahead, else applied. */
+export const LIST_ASSIGNMENT_STATUSES = ["applied", "pending"] as const satisfies readonly ManagerAssignmentStatus[];
+export type ListAssignmentStatus = (typeof LIST_ASSIGNMENT_STATUSES)[number];
 
 /** The PMS performance manager: the manager of the employee's latest applied assignment. */
 export const performanceManagerSchema = z.object({ guid: idSchema, name: z.string() });
@@ -47,6 +52,8 @@ export const employeeRecordSchema = z.object({
   userType: roleCodeSchema.nullable().optional(),
   /** Only the reads send it (list and detail); null means no applied assignment yet. */
   performanceManager: performanceManagerSchema.nullable().optional(),
+  /** Only the list sends it; null means no applied or pending assignment. */
+  assignmentStatus: z.enum(LIST_ASSIGNMENT_STATUSES).nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
