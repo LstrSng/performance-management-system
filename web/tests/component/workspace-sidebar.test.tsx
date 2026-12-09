@@ -16,7 +16,7 @@ beforeEach(() => usePathname.mockReturnValue("/"));
 
 function renderWorkspace(role: WorkspaceRole = "hr", companyName: string | null = "Mayon Consolidated Inc.") {
   render(
-    <WorkspaceLayout role={role} departmentName="ITI HRDotNet" companyName={companyName} accountName="Sam Reyes" firstName="Sam">
+    <WorkspaceLayout role={role} companyName={companyName} accountName="Sam Reyes" firstName="Sam">
       <p>Page content</p>
     </WorkspaceLayout>,
   );

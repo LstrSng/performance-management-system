@@ -3,18 +3,20 @@
 import { Menu } from "@base-ui/react/menu";
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
-import { ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, UserCog, UserRound } from "lucide-react";
 import { useState } from "react";
 import { ConfirmationDialog } from "@/components/molecules/confirmation-dialog";
 import { ThemeToggle } from "@/components/molecules/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { WORKSPACE_TIME_ZONE } from "@/layouts/workspace-clock";
+import { WORKSPACE_ROLE_LABELS } from "@/constants/workspace-navigation";
+import type { WorkspaceRole } from "@/types/role";
+import { WORKSPACE_TIME_ZONE } from "@/utils/workspace-date";
 
 interface WorkspaceAccountMenuProps {
   name: string;
   firstName: string;
-  email?: string | null;
+  role: WorkspaceRole;
   placement?: "header" | "sidebar";
   avatarSrc?: string;
   onProfile?: () => void;
@@ -28,7 +30,7 @@ const itemClass =
 export function WorkspaceAccountMenu({
   name,
   firstName,
-  email,
+  role,
   placement = "header",
   avatarSrc,
   onProfile,
@@ -44,8 +46,8 @@ export function WorkspaceAccountMenu({
     .map((part) => part.charAt(0))
     .join("")
     .toUpperCase();
-  const avatar = (
-    <Avatar aria-hidden="true">
+  const renderAvatar = (size: "default" | "lg") => (
+    <Avatar size={size} aria-hidden="true">
       {avatarSrc && <AvatarImage src={avatarSrc} alt={`Photo of ${name}`} />}
       <AvatarFallback className="text-pms-label">{initials}</AvatarFallback>
     </Avatar>
@@ -73,17 +75,21 @@ export function WorkspaceAccountMenu({
             className={
               placement === "sidebar"
                 ? "group/account min-h-pms-touch w-full justify-start gap-2 rounded-pms-control px-2 [&>svg:last-child]:ms-auto"
-                : "group/account min-h-pms-touch gap-2 rounded-pms-control px-2"
+                : "min-h-pms-touch min-w-pms-touch rounded-full p-0"
             }
           />
         }
       >
-        {avatar}
-        <span className="text-pms-label">Hello, {firstName}!</span>
-        <ChevronDown
-          aria-hidden="true"
-          className="size-pms-icon-inline motion-safe:transition-transform group-aria-expanded/account:rotate-180"
-        />
+        {renderAvatar(placement === "sidebar" ? "default" : "lg")}
+        {placement === "sidebar" && (
+          <>
+            <span className="text-pms-label">Hello, {firstName}!</span>
+            <ChevronDown
+              aria-hidden="true"
+              className="size-pms-icon-inline motion-safe:transition-transform group-aria-expanded/account:rotate-180"
+            />
+          </>
+        )}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner
@@ -96,15 +102,18 @@ export function WorkspaceAccountMenu({
             aria-label="Account actions"
             className="w-56 max-w-(--available-width) origin-(--transform-origin) rounded-pms-overlay border border-border bg-popover p-1 text-popover-foreground shadow-pms-float duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-open:ease-out data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:ease-in motion-reduce:animate-none"
           >
-            <div className="grid min-w-0 px-2 py-2 text-start">
-              <span className="wrap-break-word text-pms-label font-semibold">
+            <div className="grid min-w-0 justify-items-center gap-1 px-2 py-3 text-center">
+              {renderAvatar("lg")}
+              <span className="max-w-full wrap-break-word text-pms-label font-semibold">
                 {name}
               </span>
-              {email && (
-                <span className="wrap-break-word text-pms-label font-normal text-muted-foreground">
-                  {email}
-                </span>
-              )}
+              <span className="text-pms-label text-muted-foreground">
+                {WORKSPACE_ROLE_LABELS[role]}
+              </span>
+              <div className="mt-1 flex min-h-pms-touch items-center gap-2 text-pms-label">
+                Theme
+                <ThemeToggle />
+              </div>
             </div>
             {placement === "sidebar" && today && (
               <>
@@ -123,11 +132,6 @@ export function WorkspaceAccountMenu({
               </>
             )}
             <Menu.Separator className="my-1 border-t border-border" />
-            <div className="flex min-h-pms-touch items-center justify-between gap-2 px-2 text-pms-label">
-              Theme
-              <ThemeToggle />
-            </div>
-            <Menu.Separator className="my-1 border-t border-border" />
             <Menu.Item
               className={itemClass}
               disabled={!onProfile}
@@ -141,7 +145,7 @@ export function WorkspaceAccountMenu({
               disabled={!onAccountSettings}
               onClick={onAccountSettings}
             >
-              <Settings aria-hidden="true" className="size-pms-icon-inline" />
+              <UserCog aria-hidden="true" className="size-pms-icon-inline" />
               Account settings
             </Menu.Item>
             <Menu.Separator className="my-1 border-t border-border" />

@@ -1,5 +1,5 @@
-/** The workspace shows dates in Manila time, as `layouts/workspace-clock.tsx` does. */
-const WORKSPACE_TIME_ZONE = "Asia/Manila";
+/** The workspace shows dates in Manila time. */
+export const WORKSPACE_TIME_ZONE = "Asia/Manila";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-PH", {
   dateStyle: "medium",

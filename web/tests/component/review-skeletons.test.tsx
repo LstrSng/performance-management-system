@@ -165,7 +165,7 @@ describe("the review details skeleton", () => {
 describe("the role of the workspace", () => {
   it("reaches a loading state under the layout, so it can hold the places of that role", () => {
     const { container } = render(
-      <WorkspaceLayout role="manager" departmentName="HR" accountName="Iging ManagerDotTech" firstName="Iging">
+      <WorkspaceLayout role="manager" accountName="Iging ManagerDotTech" firstName="Iging">
         <ReviewListSkeleton />
       </WorkspaceLayout>,
     );

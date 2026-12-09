@@ -30,7 +30,6 @@ it("removes the open desktop account menu when the viewport switches to mobile",
   render(
     <WorkspaceLayout
       role="employee"
-      departmentName="HR"
       accountName="Iging UserDotTech"
       firstName="Iging"
     >
@@ -70,7 +69,7 @@ it("shows the account identity and the current Manila date in the menu", async (
     <WorkspaceAccountMenu
       name="Iging UserDotTech"
       firstName="Iging"
-      email="iging@example.com"
+      role="employee"
       placement="sidebar"
     />,
   );
@@ -80,25 +79,65 @@ it("shows the account identity and the current Manila date in the menu", async (
 
   const menu = await screen.findByRole("menu", { name: "Account actions" });
   expect(menu).toHaveTextContent(
-    /Iging UserDotTech\s*iging@example\.com\s*Today\s*Friday, Nov 13/,
+    /Iging UserDotTech\s*Employee[\s\S]*Today\s*Friday, Nov 13/,
   );
   expect(within(menu).getByText("Friday, Nov 13")).toHaveAttribute(
     "datetime",
     "2026-11-13",
   );
-  const [beforeToday, afterToday] = within(menu).getAllByRole("separator");
-  expect(beforeToday?.previousElementSibling).toHaveTextContent(
-    "iging@example.com",
+});
+
+it("shows only the avatar on the header trigger", () => {
+  render(
+    <WorkspaceAccountMenu name="Iging UserDotTech" firstName="Iging" role="hr" />,
   );
-  expect(beforeToday?.nextElementSibling).toHaveTextContent("Today");
-  expect(afterToday?.nextElementSibling).toHaveTextContent("Theme");
-  expect(within(menu).queryByText("IU")).not.toBeInTheDocument();
-  expect(menu).not.toHaveTextContent(/Employee|ITI-003/);
+
+  const trigger = screen.getByRole("button", {
+    name: "Account menu for Iging UserDotTech",
+  });
+  expect(trigger).toHaveTextContent(/^IU$/);
+});
+
+it("shows avatar, name, role, then the theme switch at the top of the menu", async () => {
+  const user = userEvent.setup();
+  render(
+    <WorkspaceAccountMenu name="Iging UserDotTech" firstName="Iging" role="hr" />,
+  );
+
+  await user.click(
+    screen.getByRole("button", { name: "Account menu for Iging UserDotTech" }),
+  );
+
+  const menu = await screen.findByRole("menu", { name: "Account actions" });
+  expect(menu).toHaveTextContent(
+    /^IU\s*Iging UserDotTech\s*HR Administrator\s*Theme/,
+  );
+  expect(within(menu).getByRole("switch", { name: /Theme:/ })).toBeInTheDocument();
+});
+
+it("lists Profile, Account settings, then Log out", async () => {
+  const user = userEvent.setup();
+  render(
+    <WorkspaceAccountMenu name="Iging UserDotTech" firstName="Iging" role="hr" />,
+  );
+
+  await user.click(
+    screen.getByRole("button", { name: "Account menu for Iging UserDotTech" }),
+  );
+
+  const menu = await screen.findByRole("menu", { name: "Account actions" });
+  expect(
+    within(menu)
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent),
+  ).toEqual(["Profile", "Account settings", "Log out"]);
 });
 
 it("omits Today from the desktop account menu", async () => {
   const user = userEvent.setup();
-  render(<WorkspaceAccountMenu name="Iging UserDotTech" firstName="Iging" />);
+  render(
+    <WorkspaceAccountMenu name="Iging UserDotTech" firstName="Iging" role="hr" />,
+  );
 
   const trigger = screen.getByRole("button", {
     name: "Account menu for Iging UserDotTech",
@@ -112,7 +151,7 @@ it("omits Today from the desktop account menu", async () => {
     "data-closed:animate-out",
     "data-[side=bottom]:slide-in-from-top-2",
   );
-  expect(within(menu).getAllByRole("separator")).toHaveLength(3);
+  expect(within(menu).getAllByRole("separator")).toHaveLength(2);
 });
 
 it("logs out only after the user confirms", async () => {
@@ -122,6 +161,7 @@ it("logs out only after the user confirms", async () => {
     <WorkspaceAccountMenu
       name="Iging UserDotTech"
       firstName="Iging"
+      role="employee"
       onLogout={onLogout}
     />,
   );
