@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { WORKSPACE_CONFIG } from "@/constants/workspace-config";
 import { WORKSPACE_ROLE_BY_CODE } from "@/constants/workspace-navigation";
 import { getCurrentUser } from "@/features/auth/services/current-user";
 import { signOut } from "@/features/auth/services/sign-out";
@@ -32,11 +31,9 @@ async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
   return (
     <WorkspaceLayout
       role={WORKSPACE_ROLE_BY_CODE[user.role]}
-      departmentName={WORKSPACE_CONFIG.departmentName}
       companyName={user.company}
       accountName={accountName}
       firstName={firstName}
-      accountEmail={user.email}
     >
       {children}
     </WorkspaceLayout>

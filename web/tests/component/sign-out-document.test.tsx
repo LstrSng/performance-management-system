@@ -21,7 +21,7 @@ describe("the login page after a signed-in page (CWE-524)", () => {
 
   it("loads again in full, so the pages of the last user leave the browser", () => {
     render(
-      <WorkspaceLayout role="employee" departmentName="HR" accountName="Iging UserDotTech" firstName="Iging">
+      <WorkspaceLayout role="employee" accountName="Iging UserDotTech" firstName="Iging">
         <main>Workspace</main>
       </WorkspaceLayout>,
     ).unmount();

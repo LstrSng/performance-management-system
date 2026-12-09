@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { Bell, Settings } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import { startTransition, useEffect, useState } from "react";
 import { useStore } from "zustand";
@@ -23,7 +23,6 @@ import { signOut } from "@/features/auth/services/sign-out";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { WorkspaceRoleProvider } from "@/hooks/use-workspace-role";
 import { WorkspaceAccountMenu } from "@/layouts/workspace-account-menu";
-import { WorkspaceClock } from "@/layouts/workspace-clock";
 import { WorkspaceSidebar } from "@/layouts/workspace-sidebar";
 import { createWorkspaceStore } from "@/stores/workspace-store";
 import type { WorkspaceRole } from "@/types/role";
@@ -45,11 +44,9 @@ function WorkspaceSidebarTrigger() {
 interface WorkspaceLayoutProps {
   children: ReactNode;
   role: WorkspaceRole;
-  departmentName: string;
   companyName?: string | null;
   accountName: string;
   firstName: string;
-  accountEmail?: string | null;
   /** True while the session data loads: the header shows skeletons. */
   isLoading?: boolean;
 }
@@ -57,15 +54,12 @@ interface WorkspaceLayoutProps {
 export function WorkspaceLayout({
   children,
   role,
-  departmentName,
   companyName,
   accountName,
   firstName,
-  accountEmail,
   isLoading = false,
 }: WorkspaceLayoutProps) {
   useEffect(() => markWorkspaceShown(), []);
-  const departmentLabel = departmentName.trim().replace(/\s+Department$/i, "");
   const isMobile = useIsMobile();
   const [store] = useState(createWorkspaceStore);
   const isSidebarOpen = useStore(store, (state) => state.isSidebarOpen);
@@ -73,7 +67,7 @@ export function WorkspaceLayout({
   const accountMenuProps = {
     name: accountName,
     firstName,
-    email: accountEmail,
+    role,
     onLogout: () => startTransition(signOut),
   };
 
@@ -93,21 +87,9 @@ export function WorkspaceLayout({
         }
       />
       <SidebarInset className="min-w-0">
-        <header className="grid min-h-pms-header shrink-0 grid-cols-[var(--spacing-pms-touch)_minmax(0,1fr)_var(--spacing-pms-touch)] items-center gap-2 border-b bg-background px-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-          <div className="contents lg:col-start-1 lg:row-start-1 lg:flex lg:min-w-0 lg:items-center lg:gap-2">
-            <WorkspaceSidebarTrigger />
-            {isLoading ? (
-              <div className="col-start-2 row-start-1 flex justify-center">
-                <Skeleton aria-hidden="true" className="h-[1lh] w-40 text-pms-label" />
-              </div>
-            ) : (
-              <span className="col-start-2 row-start-1 min-w-0 wrap-break-word text-center text-pms-label font-semibold lg:text-start">
-                {departmentLabel} Department
-              </span>
-            )}
-          </div>
-          <WorkspaceClock />
-          <div className="col-start-3 row-start-1 flex items-center justify-end gap-1">
+        <header className="flex min-h-pms-header shrink-0 items-center justify-between gap-2 border-b bg-background px-3">
+          <WorkspaceSidebarTrigger />
+          <div className="flex items-center justify-end gap-1">
             <Popover>
               <PopoverTrigger
                 aria-label="Notifications"
@@ -134,15 +116,40 @@ export function WorkspaceLayout({
                 </p>
               </PopoverContent>
             </Popover>
+            <Popover>
+              <PopoverTrigger
+                aria-label="Settings"
+                render={
+                  <Button
+                    type="button"
+                    variant="plain"
+                    size="icon"
+                    className="min-h-pms-touch min-w-pms-touch"
+                  />
+                }
+              >
+                <Settings aria-hidden="true" className="size-pms-icon-control" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="max-w-(--available-width) rounded-pms-overlay p-3"
+              >
+                <PopoverTitle className="text-pms-section-title">
+                  Settings
+                </PopoverTitle>
+                <p className="text-pms-label text-muted-foreground">
+                  Settings will appear here once connected.
+                </p>
+              </PopoverContent>
+            </Popover>
             {!isMobile && (
               <div className="hidden lg:block">
                 {isLoading ? (
                   <div
                     aria-hidden="true"
-                    className="flex min-h-pms-touch items-center gap-2 px-2"
+                    className="flex min-h-pms-touch min-w-pms-touch items-center justify-center"
                   >
-                    <Skeleton className="size-8 rounded-full" />
-                    <Skeleton className="h-[1lh] w-24 text-pms-label" />
+                    <Skeleton className="size-10 rounded-full" />
                   </div>
                 ) : (
                   <WorkspaceAccountMenu {...accountMenuProps} />
