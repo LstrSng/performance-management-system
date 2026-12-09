@@ -59,7 +59,7 @@ describe("EmployeeTable", () => {
     render(<EmployeeTable employees={[RECORD]} viewHref={() => "/employees"} />);
 
     expect(screen.getAllByRole("columnheader").map((heading) => heading.textContent)).toEqual([
-      "Employee",
+      "Employee name",
       "Branch",
       "Department",
       "Position",

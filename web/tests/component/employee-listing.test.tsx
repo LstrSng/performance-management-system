@@ -37,19 +37,10 @@ describe("EmployeeListing", () => {
     expect(card!.contains(screen.getByRole("combobox", { name: "Rows per page" }))).toBe(true);
   });
 
-  it("names the table at the top of its card", () => {
+  it("starts the card with the table, with no title above it (2026-12-09)", () => {
     renderWithUser(<EmployeeListing result={RESULT} params={{ ...DEFAULT_EMPLOYEE_PARAMS, page: 2 }} />);
 
-    const card = screen.getByRole("table").closest('[data-slot="card"]');
-    expect(card!.firstElementChild).toBe(screen.getByRole("heading", { level: 2, name: "Employee List" }));
-  });
-
-  it("keeps the table name when the list is empty", () => {
-    renderWithUser(
-      <EmployeeListing result={{ ...RESULT, items: [], total: 0, page: 1, pageCount: 0 }} params={DEFAULT_EMPLOYEE_PARAMS} />,
-    );
-
-    expect(screen.getByRole("heading", { level: 2, name: "Employee List" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Employee List" })).toBeNull();
   });
 
   it("goes to the next page through the URL", async () => {

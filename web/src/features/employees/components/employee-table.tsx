@@ -67,7 +67,7 @@ export function EmployeeTable({
         columns={[
           {
             id: "name",
-            heading: "Employee",
+            heading: "Employee name",
             renderCell: (row) =>
               row.guid ? (
                 <Link href={viewHref(row)} scroll={false} className={TABLE_NAME_LINK_CLASS}>

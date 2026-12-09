@@ -101,7 +101,6 @@ export function EmployeeListing({ result, params, lookups, emptyAction }: Employ
           />
         }
       >
-        <h2 className="border-b border-border px-5 py-4 text-pms-card-title">Employee List</h2>
         <EmployeeTable
           employees={result.items}
           isFiltered={isFiltered}
